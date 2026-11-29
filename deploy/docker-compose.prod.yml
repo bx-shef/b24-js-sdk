@@ -48,6 +48,10 @@ services:
     pids_limit: 256
     networks:
       - proxy-net
+    # Чат читает MCP b24-ui на этом же сервере. Запрос на внешний IP своего хоста из Docker-сети не проходит
+    # (hairpin NAT, bx-shef/b24-js-sdk#166) — домен соседа ведём сразу на хост, где прокси слушает 443.
+    extra_hosts:
+      - "b24-ui.bx-shef.by:host-gateway"
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
 

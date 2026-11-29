@@ -38,6 +38,16 @@
   - Description: `JS SDK для REST API Битрикс24 — форк bitrix24/b24jssdk: пакеты @bxshefby/b24jssdk и @bxshefby/b24jssdk-nuxt, документация на русском, MCP для AI-агентов`
   - Website: `https://b24-js-sdk.bx-shef.by`
   - Topics: `bitrix24`, `bitrix24-rest-api`, `sdk`, `javascript`, `typescript`, `nuxt`, `mcp`
+- **Сервер, чат → MCP b24-ui (#166).** Из контейнера сайта соседний `b24-ui.bx-shef.by` не открывается (hairpin NAT,
+  проверено на проде: чат отвечает «документация Bitrix24 UI недоступна»). В compose добавлено `extra_hosts`; на сервере
+  от `bitrix` обновить compose и пересоздать контейнер, затем проверить:
+  ```bash
+  cd /home/bitrix/b24-js-sdk-docs && curl -fsSLo docker-compose.prod.yml https://raw.githubusercontent.com/bx-shef/b24-js-sdk/main/deploy/docker-compose.prod.yml && docker compose -f docker-compose.prod.yml up -d
+  ```
+  ```bash
+  docker exec b24-js-sdk-docs node -e "fetch('https://b24-ui.bx-shef.by/llms.txt').then(r=>console.log('status',r.status),e=>console.log('error',e.cause||e))"
+  ```
+  Ожидается `status 200`.
 
 ## Решено
 
