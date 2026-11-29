@@ -6,7 +6,8 @@ import { AbstractFormatter } from './abstract-formatter'
  */
 export type TelegramParseMode = 'HTML' | 'Markdown' | 'MarkdownV2'
 
-const LEGACY_MARKDOWN_RESERVED = new Set(['_', '*', '`', '['])
+// Обратная кавычка — через \u0060: одиночная «`» в коде ломает проверку справочника API (она вырезает шаблонные строки)
+const LEGACY_MARKDOWN_RESERVED = new Set(['_', '*', '\u0060', '['])
 
 /**
  * TelegramFormatter
