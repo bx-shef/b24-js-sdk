@@ -77,6 +77,21 @@ describe('обрезка в Markdown-режимах', () => {
   })
 })
 
+describe('обрезка на заборе блока JSON', () => {
+  it('ни при какой длине не остаётся обрывка «`» / «``» и незакрытого блока', () => {
+    for (const formatter of [v2, legacy]) {
+      const full = formatter().format(record('m', { a: 1 }))
+      const start = full.indexOf('```')
+      for (let max = start - 2; max < start + 12; max++) {
+        const text = formatter().setMaxMessageLength(max).format(record('m', { a: 1 }))
+        const body = text.replace(/(\\\.){3}$|\.\.\.$/, '')
+        expect(body, `max=${max}`).not.toMatch(/(^|[^`])`{1,2}$/)
+        expect((body.match(/```/g) ?? []).length % 2, `max=${max}`).toBe(0)
+      }
+    }
+  })
+})
+
 describe('TelegramHandler', () => {
   const handler = (parseMode: 'HTML' | 'Markdown' | 'MarkdownV2') => new TelegramHandler(LogLevel.DEBUG, { botToken: 't', chatId: 1, parseMode, warnInBrowser: false })
 

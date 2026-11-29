@@ -70,6 +70,9 @@ export class TelegramFormatter extends AbstractFormatter implements Formatter {
       cut = cut.slice(0, -1)
     }
 
+    // Обрывок забора (одна или две «`» в конце) — не код и не текст, Telegram его отвергнет
+    cut = cut.replace(/(?<!`)`{1,2}$/, '')
+
     // Разрез внутри блока ``` — закрыть его, многоточие уже снаружи
     const fences = cut.match(/```/g)?.length ?? 0
     if (fences % 2 === 1) {
