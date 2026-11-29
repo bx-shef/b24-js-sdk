@@ -17,7 +17,9 @@ x-logging: &default-logging
     compress: "true"
 
 services:
-  docs:
+  # Имя сервиса — не «docs»: compose даёт его контейнеру как имя в общей сети proxy-net, а у b24-ui сервис
+  # тоже «docs» — имя указывало бы на оба контейнера, и прокси по нему отдавал бы то один сайт, то другой (#166).
+  sdk-docs:
     logging: *default-logging
     image: ghcr.io/bx-shef/b24-js-sdk-docs:latest
     container_name: b24-js-sdk-docs

@@ -66,7 +66,8 @@ curl -fsSLO https://raw.githubusercontent.com/bx-shef/b24-js-sdk/main/deploy/ins
 - **Соседи на этом же сервере из контейнера недоступны по внешнему адресу** (hairpin NAT, #166): запрос из Docker-сети
   на публичный IP своего же хоста висит до таймаута. Чат читает MCP b24-ui, поэтому в compose — `extra_hosts`
   `b24-ui.bx-shef.by:host-gateway` (домен → хост, где прокси слушает 443). Новый сосед, к которому ходит сервер, —
-  строка туда же. Проверка из контейнера:
+  строка туда же. Сервис в compose называется `sdk-docs`, а не `docs`: имя сервиса становится именем в общей
+  сети `proxy-net`, и у b24-ui оно тоже `docs` — одно имя на два контейнера. Проверка из контейнера:
 
   ```bash
   docker exec b24-js-sdk-docs node -e "fetch('https://b24-ui.bx-shef.by/llms.txt').then(r=>console.log('status',r.status),e=>console.log('error',e.cause||e))"
