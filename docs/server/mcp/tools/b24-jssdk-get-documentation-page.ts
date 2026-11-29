@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { withoutTrailingSlash } from 'ufo'
+import { withTrailingSlash, withoutTrailingSlash } from 'ufo'
 
 export default defineMcpTool({
   title: 'Страница документации',
@@ -21,7 +21,11 @@ export default defineMcpTool({
 
       const result = await $fetch<string>(`/raw${fixPath}.md`)
       return {
-        content: [{ type: 'text' as const, text: result }]
+        content: [{ type: 'text' as const, text: result }],
+        structuredContent: knowledgeMeta(
+          config.public.version,
+          `${config.public.canonicalUrl}${config.public.baseUrl}${withTrailingSlash(fixPath)}`
+        )
       }
     } catch (error) {
       return errorResult(`Failed to fetch documentation page: ${error}`)

@@ -24,13 +24,18 @@ export default defineMcpTool({
     const hits = rankSections(sections as any, query, limit ?? 8)
 
     return jsonResult({
-      product: '@bxshefby/b24jssdk',
-      version: config.public.version,
-      results: hits.map(hit => ({
-        ...hit,
-        path: `${config.public.baseUrl}${hit.path}`,
-        url: `${config.public.canonicalUrl}${config.public.baseUrl}${hit.path}`
-      })),
+      ...knowledgeMeta(config.public.version),
+      results: hits.map((hit) => {
+        const url = `${config.public.canonicalUrl}${config.public.baseUrl}${hit.path}`
+        const restVersion = restVersionOf(hit.restApiVersion)
+        return {
+          ...hit,
+          path: `${config.public.baseUrl}${hit.path}`,
+          url,
+          sourceUrl: url,
+          ...(restVersion ? { restVersion } : {})
+        }
+      }),
       total: hits.length
     })
   }

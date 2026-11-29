@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://b24-js-sdk.bx-shef.by/ai/knowledge-contract.v1.json",
+  "title": "Контракт знаний семейства bx-shef (UI, JS SDK, Icons), версия 1",
+  "description": "Поля, которые справочные инструменты MCP и чата сайтов b24-ui, b24-js-sdk и b24-icons отдают рядом с ответом. Неприменимое поле отсутствует, а не пустое. Только чтение документации: инструменты не выполняют REST на портале.",
+  "$defs": {
+    "meta": {
+      "type": "object",
+      "properties": {
+        "product": { "type": "string", "description": "Имя пакета: @bxshefby/b24ui-nuxt, @bxshefby/b24jssdk, коллекция иконок" },
+        "version": { "type": "string", "description": "Версия пакета, к которой относится ответ (semver)" },
+        "sourceUrl": { "type": "string", "format": "uri", "description": "Канонический адрес страницы-источника" },
+        "framework": { "enum": ["nuxt", "vue", "node"], "description": "Для какой среды пример или раздел" },
+        "restVersion": { "enum": ["v2", "v3"], "description": "Версия REST API Битрикс24, если раздел относится к одной" },
+        "iconVersion": { "type": "string", "description": "Версия коллекции иконок bx24" }
+      }
+    }
+  },
+  "type": "object",
+  "allOf": [{ "$ref": "#/$defs/meta" }],
+  "required": ["product", "version"],
+  "properties": {
+    "results": {
+      "type": "array",
+      "description": "Найденные разделы; у каждого — свои sourceUrl и, если есть, restVersion/framework",
+      "items": { "allOf": [{ "$ref": "#/$defs/meta" }], "required": ["sourceUrl"] }
+    }
+  }
+}
