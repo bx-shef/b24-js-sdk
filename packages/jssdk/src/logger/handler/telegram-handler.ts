@@ -61,7 +61,7 @@ export class TelegramHandler extends AbstractHandler implements Handler {
     this.warnInBrowser = options.warnInBrowser !== false // By default, we warn you in the browser
 
     // Set the default formatter
-    this.setFormatter(new TelegramFormatter(this.parseMode === 'HTML'))
+    this.setFormatter(new TelegramFormatter().setParseMode(this.parseMode))
   }
 
   /**
@@ -158,7 +158,14 @@ export class TelegramHandler extends AbstractHandler implements Handler {
   public updateSettings(options: Partial<TelegramHandlerOptions>): this {
     if (options.botToken) this.botToken = options.botToken
     if (options.chatId) this.chatId = options.chatId
-    if (options.parseMode) this.parseMode = options.parseMode
+    if (options.parseMode) {
+      this.parseMode = options.parseMode
+      // Форматтер экранирует под режим (#127): без этого после смены режима уходил бы текст под прежний
+      const formatter = this.getFormatter()
+      if (formatter instanceof TelegramFormatter) {
+        formatter.setParseMode(options.parseMode)
+      }
+    }
     if (options.disableNotification !== undefined) {
       this.disableNotification = options.disableNotification
     }
