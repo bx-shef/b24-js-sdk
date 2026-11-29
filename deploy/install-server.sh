@@ -106,6 +106,57 @@ if ! certs_ok; then
   certs_ok || { echo "!! файлы сертификата неполные в томе b24-ui_certs"; exit 1; }
 fi
 
+# Resolver Docker DNS с коротким кэшем (общий для всех сайтов прокси). Watchtower пересоздаёт контейнеры,
+# и у них меняются адреса; если два сайта обновляются вместе, старый адрес одного может достаться другому.
+# С долгим кэшем прокси ещё какое-то время шлёт запросы на старый адрес — посетители видят чужой сайт
+# (так было 28.11 с b24-js-sdk и b24-ui). valid=10s ограничивает это окно 10 секундами.
+# Смотрит всю конфигурацию прокси (nginx -T), правит только default.conf; что не может поправить сам — сообщает.
+RESOLVER_RE='^[[:space:]]*resolver[[:space:]]'
+RESOLVER_OK='valid=([1-9]|10)s[[:space:]]*(;|[[:space:]])'
+resolver_lines() { grep -E "$RESOLVER_RE" || true; }
+resolver_bad() { resolver_lines | grep -vE "$RESOLVER_OK" || true; }
+ensure_resolver() {
+  local all bad_all bad_conf orig new out
+  all=$(docker exec proxy nginx -T 2>/dev/null | resolver_lines) || true
+  if printf '%s\n' "$all" | grep -E "$RESOLVER_RE" | grep -qv ';'; then
+    echo "?? resolver записан на нескольких строках — поставьте valid=10s вручную"; return 0
+  fi
+  bad_all=$(printf '%s\n' "$all" | resolver_bad | grep -c . || true)
+  bad_conf=$(resolver_bad < "$CONF" | grep -c . || true)
+  if [ -n "$all" ] && [ "$bad_all" = 0 ]; then
+    echo "resolver: valid ≤ 10s"; return 0
+  fi
+  if [ "$bad_all" -gt "$bad_conf" ]; then
+    echo "?? resolver без valid=10s есть вне $CONF (nginx -T | grep resolver) — поправьте вручную"; return 0
+  fi
+  orig=$(mktemp "$P/.conf-resolver.XXXXXX"); new=$(mktemp "$P/.conf-resolver.XXXXXX")
+  cp "$CONF" "$orig"
+  if [ -n "$all" ]; then
+    sed -E "/$RESOLVER_RE/{s/[[:space:]]+valid=[^[:space:];]+//;s/[[:space:]]*;/ valid=10s;/}" "$orig" > "$new"
+  else
+    { cat "$orig"; printf '\n# Docker DNS для proxy_pass с переменной; valid=10s — новый адрес пересозданного контейнера за 10 с\nresolver 127.0.0.11 valid=10s ipv6=off;\n'; } > "$new"
+  fi
+  # файл смонтирован в контейнер — пишем в тот же inode (cat >), а не mv/sed -i
+  if ! cat "$new" > "$CONF"; then
+    cat "$orig" > "$CONF"; rm -f "$orig" "$new"
+    echo "?? не удалось записать $CONF — возвращён как был, продолжаю без resolver valid=10s"; return 0
+  fi
+  if out=$(docker exec proxy nginx -t 2>&1); then
+    docker exec proxy nginx -s reload >/dev/null 2>&1 || echo "?? nginx -s reload не прошёл — перезагрузите прокси вручную"
+    if [ -n "$(resolver_bad < "$CONF")" ]; then
+      echo "?? после правки в $CONF остался resolver без valid=10s — проверьте вручную"
+    else
+      echo "resolver: $(resolver_lines < "$CONF" | head -1 | sed -E 's/^[[:space:]]+//')"
+    fi
+  else
+    cat "$orig" > "$CONF"
+    echo "?? nginx -t не прошёл с resolver valid=10s — $CONF возвращён как был, продолжаю без этой правки:"
+    printf '%s\n' "$out" | tail -3
+  fi
+  rm -f "$orig" "$new"
+}
+ensure_resolver
+
 echo "== 4. HTTPS"
 if ! grep -qF "ssl_certificate /etc/nginx/certs/$D.crt;" "$CONF"; then
   edit_conf <<EOF
@@ -131,7 +182,7 @@ server {
 EOF
   reload
 fi
-grep -q '^resolver ' "$CONF" || echo "!! в default.conf нет resolver — proxy_pass с переменной ответит 502"
+grep -qE "$RESOLVER_RE" "$CONF" || echo "!! в default.conf нет resolver — proxy_pass с переменной ответит 502"
 
 echo "== 5. Продление сертификата"
 short=${D%.bx-shef.by}
