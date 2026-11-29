@@ -5,7 +5,6 @@ import { DefaultChatTransport, isToolUIPart, isReasoningUIPart, isTextUIPart, ge
 import { Chat } from '@ai-sdk/vue'
 import { isPartStreaming, isToolStreaming } from '@bitrix24/b24ui-nuxt/utils/ai'
 import { useMemoize } from '@vueuse/core'
-import * as theme from '#build/b24ui'
 import AlertIcon from '@bitrix24/b24icons-vue/outline/AlertIcon'
 import UndoIcon from '@bitrix24/b24icons-vue/outline/UndoIcon'
 import CloseChatIcon from '@bitrix24/b24icons-vue/outline/CloseChatIcon'
@@ -56,7 +55,8 @@ const chat = new Chat({
   transport: new DefaultChatTransport({
     api: `${config.public.baseUrl}/api/ai`,
     // api: '/api/ai',
-    body: () => ({ theme, restApiVersion: restApiVersion.value, currentPage: route.path.startsWith('/docs/') ? route.path : null })
+    // Версия REST — отдельным полем от фреймворка (#134); тему UI не шлём: сервер её не читает, а тело ограничено
+    body: () => ({ restVersion: restApiVersion.value === 'rest-api-ver3' ? 'v3' : 'v2', currentPage: route.path.startsWith('/docs/') ? route.path : null })
   }),
   onError: (error) => {
     let message = error.message
