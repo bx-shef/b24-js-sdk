@@ -101,6 +101,9 @@ function getToolMessage(state: ToolState, toolName: string, input: Record<string
     'b24-jssdk-list-documentation-pages': done ? 'Просмотрел список страниц документации' : 'Смотрю список страниц документации…',
     'b24-jssdk-list-getting-started-guides': done ? 'Просмотрел руководства «Быстрый старт»' : 'Смотрю руководства «Быстрый старт»…',
     'b24-jssdk-get-documentation-page': done ? `Прочитал страницу${page}` : `Читаю страницу${page}…`,
+    'b24-ui-search-components': done ? 'Поискал компоненты Bitrix24 UI' : 'Ищу компоненты Bitrix24 UI…',
+    'b24-ui-get-component': done ? `Прочитал компонент${input.componentName ? ` «${input.componentName}»` : ''}` : `Читаю компонент${input.componentName ? ` «${input.componentName}»` : ''}…`,
+    'b24-ui-search-icons': done ? `Поискал иконки${input.query ? ` «${input.query}»` : ''}` : `Ищу иконки${input.query ? ` «${input.query}»` : ''}…`,
     'request_development': done ? 'Подготовил заявку на разработку' : state === 'output-error' ? 'Не удалось подготовить заявку' : 'Готовлю заявку на разработку…',
     'b24-jssdk-get-example': done ? `Прочитал пример${input.exampleName ? ` «${input.exampleName}»` : ''}` : `Читаю пример${input.exampleName ? ` «${input.exampleName}»` : ''}…`
   }[toolName] || (done ? 'Поискал в документации' : 'Ищу в документации…')
