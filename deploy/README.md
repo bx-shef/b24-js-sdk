@@ -63,6 +63,14 @@ curl -fsSLO https://raw.githubusercontent.com/bx-shef/b24-js-sdk/main/deploy/ins
 - Адрес посетителя прокси передаёт последним в `X-Forwarded-For` (глобальные `proxy_set_header` в начале
   `default.conf`) — на нём держится лимит частоты чата (`NUXT_TRUST_PROXY=true`).
 - MCP (`/mcp/`) принимает POST от AI-клиентов; браузер он перенаправляет на страницу «MCP-сервер», `curl` без `Accept: text/html` получает 405.
+- **Соседи на этом же сервере из контейнера недоступны по внешнему адресу** (hairpin NAT, #166): запрос из Docker-сети
+  на публичный IP своего же хоста висит до таймаута. Чат читает MCP b24-ui, поэтому в compose — `extra_hosts`
+  `b24-ui.bx-shef.by:host-gateway` (домен → хост, где прокси слушает 443). Новый сосед, к которому ходит сервер, —
+  строка туда же. Проверка из контейнера:
+
+  ```bash
+  docker exec b24-js-sdk-docs node -e "fetch('https://b24-ui.bx-shef.by/llms.txt').then(r=>console.log('status',r.status),e=>console.log('error',e.cause||e))"
+  ```
 
 Проверка: `https://<домен>/` и `/llms.txt` — 200, на странице есть номер Метрики (`yandexMetrikaId`),
 чат отвечает (`POST /api/ai` — поток `data: …`).
