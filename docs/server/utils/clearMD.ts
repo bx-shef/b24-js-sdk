@@ -3,6 +3,8 @@
  * @see docs/server/plugins/llms.ts
  * @see docs/server/routes/raw/[...slug].md.get.ts
  */
+import { parseFragment } from 'parse5'
+import type { DefaultTreeAdapterMap } from 'parse5'
 
 function fixBr(content: string): string {
   return content
@@ -56,73 +58,96 @@ function clearLangTsType(content: string): string {
   return content.replace(/\{[^}]*?lang="ts-type"[^}]*\}/g, '').trim()
 }
 
+// Таблицы приходят из MDC как HTML. Разбираем их парсером (parse5), а не регулярками: снятие тегов `/<[^>]+>/g`
+// неполное (CodeQL js/incomplete-multi-character-sanitization, #131) — `<scr<script>ipt>` переживает один проход.
+// На входе только наши страницы, но текст ячейки теперь собирается из узлов дерева, тегам в нём взяться неоткуда.
+type HtmlNode = DefaultTreeAdapterMap['node']
+
+function isElement(node: HtmlNode, ...names: string[]): node is DefaultTreeAdapterMap['element'] {
+  return 'tagName' in node && names.includes(node.tagName)
+}
+
+function childrenOf(node: HtmlNode): HtmlNode[] {
+  return 'childNodes' in node ? node.childNodes : []
+}
+
+function textOf(node: HtmlNode): string {
+  if (node.nodeName === '#text') {
+    return (node as DefaultTreeAdapterMap['textNode']).value
+  }
+  return childrenOf(node).map(textOf).join('')
+}
+
+// Текст ячейки: `code` — в обратных кавычках без пробелов внутри, `strong` — в `**`, остальное — текст
+function cellText(node: HtmlNode): string {
+  if (isElement(node, 'code')) {
+    return codeSpan(textOf(node).trim().replace(/\s+/g, ''))
+  }
+  if (isElement(node, 'strong')) {
+    return '**' + childrenOf(node).map(cellText).join('').trim().replace(/\s+/g, ' ') + '**'
+  }
+  if (node.nodeName === '#text') {
+    return escapeHtml((node as DefaultTreeAdapterMap['textNode']).value)
+  }
+  return childrenOf(node).map(cellText).join('')
+}
+
+// parse5 раскрывает сущности: `&lt;script&gt;` в тексте ячейки стал бы тегом в выводе. Вне `code` возвращаем `<`
+// обратно в `&lt;` — тег начинается только с него; `&` и `>` оставляем, как было при снятии тегов регуляркой.
+function escapeHtml(text: string): string {
+  return text.replace(/</g, '&lt;')
+}
+
+// Code span по CommonMark: забор из обратных кавычек длиннее самой длинной серии внутри, иначе кавычка из
+// содержимого (в том числе раскрытая `&#96;`) закрыла бы span и вынесла остаток — с тегом — наружу.
+function codeSpan(text: string): string {
+  const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map(run => run.length))
+  const fence = '`'.repeat(longest + 1)
+  const pad = text.startsWith('`') || text.endsWith('`') ? ' ' : ''
+  return `${fence}${pad}${text}${pad}${fence}`
+}
+
+function findAll(node: HtmlNode, names: string[], out: DefaultTreeAdapterMap['element'][] = []): DefaultTreeAdapterMap['element'][] {
+  for (const child of childrenOf(node)) {
+    if (isElement(child, ...names)) {
+      out.push(child)
+    } else {
+      findAll(child, names, out)
+    }
+  }
+  return out
+}
+
 function convertHtmlTablesToMarkdown(input: string): string {
   return input.replace(/<table>[\s\S]*?<\/table>/g, (tableHtml: string) => {
-    const cleanHtml = tableHtml
-      .replace(/\n/g, ' ')
-      .replace(/\s{2,}/g, ' ')
-      .trim()
-
-    const rowRegex = /<tr[^>]*>([\s\S]*?)<\/tr>/g
-    const rows: string[] = []
-    let rowMatch: RegExpExecArray | null
-
-    while ((rowMatch = rowRegex.exec(cleanHtml ?? '')) !== null) {
-      rows.push(rowMatch[1] ?? '')
-    }
-
+    const rows = findAll(parseFragment(tableHtml), ['tr'])
     if (rows.length === 0) return tableHtml
 
     const markdownRows: string[] = []
 
-    for (let i = 0; i < rows.length; i++) {
-      const cells: string[] = []
-      const cellRegex = /<(?:th|td)[^>]*>([\s\S]*?)<\/(?:th|td)>/g
-      let cellMatch: RegExpExecArray | null
-
-      cellRegex.lastIndex = 0
-      while ((cellMatch = cellRegex.exec(rows[i] ?? '')) !== null) {
-        let cellContent = cellMatch[1] ?? ''
-
-        cellContent = extractTextFromHtml(cellContent || '')
-        cells.push(cellContent.trim())
-      }
+    rows.forEach((row, i) => {
+      const cells = findAll(row, ['th', 'td']).map(cell => normalizeCell(cellText(cell)))
 
       if (cells.length > 0) {
         markdownRows.push(`| ${cells.join(' | ')} |`)
 
         if (i === 0) {
-          const separator = cells.map(() => '---').join(' | ')
-          markdownRows.push(`| ${separator} |`)
+          markdownRows.push(`| ${cells.map(() => '---').join(' | ')} |`)
         }
       }
-    }
+    })
 
     return markdownRows.join('\n')
   })
 }
 
-function extractTextFromHtml(html: string): string {
-  html = html.replace(/<code[^>]*>([\s\S]*?)<\/code>/g, (match, content) => {
-    return '`' + content.trim().replace(/\s+/g, '') + '`'
-  })
-
-  html = html.replace(/<strong[^>]*>([\s\S]*?)<\/strong>/g, (match, content) => {
-    return '**' + content.trim().replace(/\s+/g, ' ') + '**'
-  })
-
-  html = html
-    .replace(/<[^>]+>/g, '')
+function normalizeCell(text: string): string {
+  return text
     .replace(/\s+/g, ' ')
     .trim()
-
-  html = html
     .replace(/\*\*\s*`/g, '**`')
     .replace(/`\s*\*\*/g, '`**')
-    .replace(/\*\*(\S+)\*\*/g, '**$1**')
-    .replace(/`(\S+)`/g, '`$1`')
-
-  return html.trim()
+    .trim()
 }
 
 export function clearMD(content: string): string {
