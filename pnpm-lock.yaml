@@ -239,6 +239,9 @@ importers:
       dotenv:
         specifier: ^18.0.10
         version: 18.0.10
+      esbuild:
+        specifier: '>=0.28.1 <0.29'
+        version: 0.28.2
       eslint:
         specifier: ^10.15.0
         version: 10.15.0(jiti@2.7.0)(supports-color@10.2.2)
