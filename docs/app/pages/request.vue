@@ -10,10 +10,10 @@ const title = 'Заявка на разработку'
 const description = 'Нужна интеграция с Битрикс24, доработка, приложение или помощь со SDK — опишите задачу, мы свяжемся с вами.'
 
 useSeoMeta({
-  titleTemplate: '%s - Bitrix24 JS SDK',
+  titleTemplate: '%s - JS SDK для Битрикс24',
   title,
   description,
-  ogTitle: `${title} - Bitrix24 JS SDK`,
+  ogTitle: `${title} - JS SDK для Битрикс24`,
   ogDescription: description
 })
 

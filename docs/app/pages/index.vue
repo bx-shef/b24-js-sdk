@@ -17,7 +17,7 @@ if (import.meta.server) {
 
   useSchemaOrg([
     defineSoftwareApp({
-      name: 'Bitrix24 JS SDK',
+      name: 'JS SDK для Битрикс24',
       operatingSystem: 'Web',
       applicationCategory: 'DeveloperApplication',
       offers: { price: 0, priceCurrency: 'USD' }
@@ -28,10 +28,10 @@ if (import.meta.server) {
 useCanonical(`/raw/index.md`)
 
 useSeoMeta({
-  titleTemplate: '%s - Bitrix24 JS SDK',
+  titleTemplate: '%s - JS SDK для Битрикс24',
   title: page.value.title,
   description: page.value.description,
-  ogTitle: `${page.value.title} - Bitrix24 JS SDK`,
+  ogTitle: `${page.value.title} - JS SDK для Битрикс24`,
   ogDescription: page.value.description
 })
 
