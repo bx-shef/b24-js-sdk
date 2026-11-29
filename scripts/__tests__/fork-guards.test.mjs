@@ -426,3 +426,10 @@ test('сайт: заголовки и og:site_name — «JS SDK для Битр�
   }
   assert.ok(read('docs/nuxt.config.ts').includes('name: \'JS SDK для Битрикс24\''), 'site.name не «JS SDK для Битрикс24»')
 })
+
+// SEO (#134, A5): og:url совпадает с canonical, у сайта задан язык превью; подвал ведёт на исходный проект.
+test('сайт: og:url рядом с canonical, og:locale ru_RU, ссылка на bitrix24/b24jssdk в подвале', () => {
+  assert.match(read('docs/app/composables/useCanonical.ts'), /ogUrl:/, 'useCanonical не задаёт og:url')
+  assert.match(read('docs/app/app.vue'), /ogLocale: 'ru_RU'/, 'нет og:locale ru_RU')
+  assert.ok(read('docs/app/components/Footer.vue').includes('to="https://github.com/bitrix24/b24jssdk"'), '«Основано на» не ведёт на bitrix24/b24jssdk')
+})

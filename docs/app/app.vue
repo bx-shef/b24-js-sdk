@@ -44,6 +44,8 @@ if (import.meta.server) {
   const ogImage = `${useRuntimeConfig().public.siteUrl || ''}/og-image.png`
   useSeoMeta({
     ogSiteName: 'JS SDK для Битрикс24',
+    ogType: 'website',
+    ogLocale: 'ru_RU',
     twitterCard: 'summary_large_image',
     ogImage,
     ogImageWidth: 1200,
