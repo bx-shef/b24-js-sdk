@@ -442,7 +442,8 @@ pnpm vitest run --project jsSdk:unit -t "<test name>"
   свой issue. Части можно отчитывать отдельно, если в запросе так сказано.
 - **Проверять** запросы и ответы — в начале работы над планом и перед закрытием пункта, без расписаний и циклов ожидания, токены
   экономить:
-  `gh api -X GET search/issues -f q='"bx-shef:request" repo:bx-shef/b24-js-sdk'` — запросы к нам;
+  `gh api -X GET search/issues -f q='"bx-shef:request" repo:bx-shef/b24-js-sdk'` — запросы к нам (b24-ui пишет и
+  `bx-shef-request` через дефис — искать и его: `-f q='"bx-shef-request" repo:bx-shef/b24-js-sdk'`);
   `gh api -X GET search/issues -f q='"bx-shef:request from=bx-shef/b24-js-sdk" org:bx-shef'` — наши запросы и их состояние.
 
 ## Работа с git
