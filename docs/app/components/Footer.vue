@@ -13,6 +13,8 @@ const buildLabel = `сборка ${commitSha ? commitSha.slice(0, 7) : 'dev'}`
 // Адрес пакета — переменной: статический to со «@» в значении сбивает разбор слота у vue-tsc
 const npmUrl = 'https://www.npmjs.com/package/@bxshefby/b24jssdk'
 const gitUrl = String(config.public.gitUrl ?? '')
+// Исходный проект (#134, A5); константой, а не строкой в шаблоне — у vue-tsc статический `to` ломает вывод типов
+const upstreamUrl = 'https://github.com/bitrix24/b24jssdk'
 const buildHref = commitSha ? `${gitUrl}/commit/${commitSha}` : gitUrl
 // Ссылки на cookie — только когда на сайте есть Метрика (иначе баннера и cookie нет)
 const hasMetrika = Boolean(config.public.yandexMetrikaId)
@@ -67,7 +69,8 @@ const hasMetrika = Boolean(config.public.yandexMetrikaId)
     </template>
 
     <div class="flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 text-center">
-      <NuxtLink :to="gitUrl" target="_blank" class="text-legend text-(length:--ui-font-size-sm) hover:underline">
+      <!-- Исходный проект — ссылка на bitrix24/b24jssdk (#134, A5); наш репозиторий — в ссылке на сборку рядом -->
+      <NuxtLink :to="upstreamUrl" target="_blank" class="text-legend text-(length:--ui-font-size-sm) hover:underline">
         Основано на Bitrix24 JS SDK. Распространяется по лицензии MIT.
       </NuxtLink>
       <NuxtLink

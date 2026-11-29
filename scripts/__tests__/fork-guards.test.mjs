@@ -321,8 +321,9 @@ test('сайт: /raw/* не отражает путь запроса в отве
 const stripComments = src => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
 test('сайт: sitemap.xml и canonical — адрес страницы без «/» на конце', () => {
   const canonical = stripComments(read('docs/app/composables/useCanonical.ts'))
-  assert.match(canonical, /const pathNormal = withoutTrailingSlash\(route\.path\)/, 'canonical больше не без «/»')
-  assert.match(canonical, /rel: 'canonical', href: joinURL\(siteUrl, pathNormal\)/, 'canonical строится не из pathNormal')
+  assert.match(canonical, /const pageUrl = computed\(\(\) => joinURL\(withoutTrailingSlash\(`\$\{config\.public\.canonicalUrl\}\$\{config\.public\.baseUrl\}`\), withoutTrailingSlash\(route\.path\)\)\)/, 'canonical больше не без «/»')
+  assert.match(canonical, /rel: 'canonical', href: pageUrl\.value/, 'canonical строится не из pageUrl')
+  assert.match(canonical, /ogUrl: \(\) => .*pageUrl\.value/, 'og:url не совпадает с canonical')
   const sitemap = stripComments(read('docs/server/routes/sitemap.xml.get.ts'))
   assert.match(sitemap, /<loc>\$\{xmlEscape\(`\$\{baseUrl\}\$\{page\.path\}`\)\}<\/loc>/, 'sitemap.xml снова со «/» на конце')
 })
@@ -425,4 +426,12 @@ test('сайт: заголовки и og:site_name — «JS SDK для Битр�
     assert.ok(!src.includes('Bitrix24 JS SDK'), `${file}: старое название в заголовке или og`)
   }
   assert.ok(read('docs/nuxt.config.ts').includes('name: \'JS SDK для Битрикс24\''), 'site.name не «JS SDK для Битрикс24»')
+})
+
+// SEO (#134, A5): og:url совпадает с canonical, у сайта задан язык превью; подвал ведёт на исходный проект.
+test('сайт: og:url рядом с canonical, og:locale ru_RU, ссылка на bitrix24/b24jssdk в подвале', () => {
+  assert.match(read('docs/app/composables/useCanonical.ts'), /ogUrl:/, 'useCanonical не задаёт og:url')
+  assert.match(read('docs/app/app.vue'), /ogLocale: 'ru_RU'/, 'нет og:locale ru_RU')
+  const footer = read('docs/app/components/Footer.vue')
+  assert.ok(footer.includes('const upstreamUrl = \'https://github.com/bitrix24/b24jssdk\'') && footer.includes(':to="upstreamUrl"'), '«Основано на» не ведёт на bitrix24/b24jssdk')
 })
