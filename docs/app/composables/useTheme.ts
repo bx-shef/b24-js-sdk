@@ -3,9 +3,6 @@ import { useLocalStorage } from '@vueuse/core'
 // import { themeIcons, cssVariableDefaults } from '../utils/theme'
 import { omit } from '#b24ui/utils'
 import colors from 'tailwindcss/colors'
-import ContrastIcon from '@bitrix24/b24icons-vue/outline/ContrastIcon'
-import SunIcon from '@bitrix24/b24icons-vue/outline/SunIcon'
-import MoonIcon from '@bitrix24/b24icons-vue/outline/MoonIcon'
 
 // function readLocalStorage<T>(key: string, fallback: T): T {
 //   if (!import.meta.client) return fallback
@@ -86,9 +83,9 @@ export function useTheme() {
   })
 
   const modes = computed(() => [
-    { label: 'light', icon: SunIcon },
-    { label: 'dark', icon: MoonIcon },
-    { label: 'system', icon: ContrastIcon }
+    { label: 'light', icon: 'i-bx24-outline-sun' },
+    { label: 'dark', icon: 'i-bx24-outline-moon' },
+    { label: 'system', icon: 'i-bx24-outline-contrast' }
   ])
   const mode = computed({
     get() {
@@ -131,7 +128,7 @@ export function useTheme() {
 
     const lines = [
       '@import "tailwindcss";',
-      '@import "@bitrix24/b24ui-nuxt";'
+      '@import "@bxshefby/b24ui-nuxt";'
     ]
 
     return lines.join('\n')

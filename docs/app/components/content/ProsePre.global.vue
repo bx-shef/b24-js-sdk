@@ -4,7 +4,7 @@
 // Блок кода документации — штатный ProsePre из b24ui плюс пометка, где выполняется пример (#113).
 // Среда видна только по точке входа в самом коде (B24Hook, B24OAuth, initializeB24Frame…); у примеров,
 // где `$b24` уже создан, точки входа нет — они работают в любой среде, и пометки у них нет (иначе шум).
-import B24ProsePre from '@bitrix24/b24ui-nuxt/runtime/components/prose/Pre.vue'
+import B24ProsePre from '@bxshefby/b24ui-nuxt/runtime/components/prose/Pre.vue'
 import { codeRuntime } from '~/utils/codeRuntime'
 
 defineOptions({ inheritAttrs: false })

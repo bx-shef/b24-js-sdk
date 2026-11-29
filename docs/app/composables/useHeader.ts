@@ -1,13 +1,5 @@
-import type { NavigationMenuItem } from '@bitrix24/b24ui-nuxt'
+import type { NavigationMenuItem } from '@bxshefby/b24ui-nuxt'
 import { createSharedComposable } from '@vueuse/core'
-import PlayLIcon from '@bitrix24/b24icons-vue/outline/PlayLIcon'
-import BrowserIcon from '@bitrix24/b24icons-vue/outline/BrowserIcon'
-import GitHubIcon from '@bitrix24/b24icons-vue/social/GitHubIcon'
-import BarcodeIcon from '@bitrix24/b24icons-vue/outline/BarcodeIcon'
-import EarthIcon from '@bitrix24/b24icons-vue/outline/EarthIcon'
-import TerminalIcon from '@bitrix24/b24icons-vue/file-type/TerminalIcon'
-import ItemIcon from '@bitrix24/b24icons-vue/crm/ItemIcon'
-import Bitrix24Icon from '@bitrix24/b24icons-vue/common-service/Bitrix24Icon'
 
 const _useHeader = () => {
   const route = useRoute()
@@ -22,28 +14,28 @@ const _useHeader = () => {
     {
       label: 'B24 UI',
       description: 'Интерфейс приложений в стиле Битрикс24',
-      icon: BrowserIcon,
+      icon: 'i-bx24-outline-browser',
       to: 'https://b24-ui.bx-shef.by/',
       target: '_blank'
     },
     {
       label: 'B24 Icons',
       description: 'Иконки Битрикс24 для Vue и React',
-      icon: BarcodeIcon,
+      icon: 'i-bx24-outline-barcode',
       to: 'https://b24-icons.bx-shef.by/',
       target: '_blank'
     },
     {
       label: 'Сообщество',
       description: 'Сообщество в Telegram',
-      icon: EarthIcon,
+      icon: 'i-bx24-outline-earth',
       to: tgLink.value,
       target: '_blank'
     },
     {
       label: 'REST API',
       description: 'REST API Битрикс24 и приложения Маркета',
-      icon: Bitrix24Icon,
+      icon: 'i-bx24-common-service-bitrix24',
       to: b24DocsLink.value,
       target: '_blank'
     }
@@ -91,55 +83,55 @@ const _useHeader = () => {
     {
       label: 'Быстрый старт',
       to: '/docs/getting-started',
-      icon: PlayLIcon,
+      icon: 'i-bx24-outline-play-l',
       active: route.path.startsWith('/docs/getting-started')
     },
     {
       label: 'Действия',
       to: '/docs/actions',
-      icon: TerminalIcon,
+      icon: 'i-bx24-file-type-terminal',
       active: route.path.startsWith('/docs/actions')
     },
     {
       label: 'Точки входа',
       to: '/docs/entry-points',
-      icon: TerminalIcon,
+      icon: 'i-bx24-file-type-terminal',
       active: route.path.startsWith('/docs/entry-points')
     },
     {
       label: 'Инструменты',
       to: '/docs/tools',
-      icon: TerminalIcon,
+      icon: 'i-bx24-file-type-terminal',
       active: route.path.startsWith('/docs/tools')
     },
     {
       label: 'Справочник API',
       to: '/docs/api-reference',
-      icon: TerminalIcon,
+      icon: 'i-bx24-file-type-terminal',
       active: route.path.startsWith('/docs/api-reference')
     },
     {
       label: 'Примеры',
       to: '/docs/examples',
-      icon: ItemIcon,
+      icon: 'i-bx24-crm-item',
       active: route.path === '/docs/examples' || route.path.startsWith('/docs/examples/')
     },
     {
       label: 'Ресурсы',
-      icon: EarthIcon,
+      icon: 'i-bx24-outline-earth',
       defaultOpen: false,
       children: resourceLinks.value
     },
     {
       label: 'Заявка на разработку',
       to: '/request?source=header',
-      icon: ItemIcon,
+      icon: 'i-bx24-crm-item',
       active: route.path === '/request'
     },
     {
       label: 'GitHub',
       to: 'https://github.com/bx-shef/b24-js-sdk',
-      icon: GitHubIcon,
+      icon: 'i-bx24-social-github',
       target: '_blank',
       b24ui: {
         linkLeadingIcon: 'size-[20px] ms-[4px] me-[4px]'

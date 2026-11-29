@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { AnimatePresence, motion } from 'motion-v'
-import ArrowTopLIcon from '@bitrix24/b24icons-vue/outline/ArrowTopLIcon'
 
 const route = useRoute()
 const appConfig = useAppConfig()
@@ -94,7 +93,7 @@ defineShortcuts(shortcuts)
 
                 <B24Button
                   type="submit"
-                  :icon="ArrowTopLIcon"
+                  icon="i-bx24-outline-arrow-top-l"
                   color="air-primary-copilot"
                   size="xs"
                   :disabled="!input.trim()"

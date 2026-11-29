@@ -26,7 +26,8 @@ const CONTENT_SECURITY_POLICY = [
   `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://mc.yandex.ru https://mc.yandex.com`,
   // 'unsafe-inline' — Nuxt inlines critical CSS.
   `style-src 'self' 'unsafe-inline'`,
-  `img-src 'self' https://mc.yandex.ru https://mc.yandex.com`,
+  // data: — строковые иконки bx24 (@nuxt/icon) рисуются CSS-маской из data:-SVG; без него иконки пустые (#150).
+  `img-src 'self' data: https://mc.yandex.ru https://mc.yandex.com`,
   `font-src 'self'`,
   `connect-src 'self' https://mc.yandex.ru https://mc.yandex.com`,
   // Stated rather than left to fall back to `script-src`, which would drag

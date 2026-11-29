@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { BreadcrumbItem } from '@bitrix24/b24ui-nuxt'
+import type { BreadcrumbItem } from '@bxshefby/b24ui-nuxt'
 import type { ContentNavigationItem } from '@nuxt/content'
 import { findPageBreadcrumb } from '@nuxt/content/utils'
 import { withoutTrailingSlash } from 'ufo'

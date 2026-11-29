@@ -1,7 +1,5 @@
 <script setup lang="ts">
 // Блок «Для AI-агентов» (#97): MCP-сервер, навыки, llms.txt
-import CopyIcon from '@bitrix24/b24icons-vue/outline/CopyIcon'
-import CheckLIcon from '@bitrix24/b24icons-vue/outline/CheckLIcon'
 
 const config = useRuntimeConfig()
 // Адрес сайта из настроек сборки; без них (локальный запуск) — адрес открытой страницы, чтобы копировался полный URL
@@ -41,7 +39,7 @@ async function copyMcp() {
       <B24Button
         size="sm"
         color="air-secondary"
-        :icon="copied ? CheckLIcon : CopyIcon"
+        :icon="copied ? 'i-bx24-outline-check-l' : 'i-bx24-outline-copy'"
         :label="copied ? 'Скопировано' : 'Скопировать адрес'"
         @click="copyMcp"
       />

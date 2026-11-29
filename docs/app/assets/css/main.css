@@ -1,5 +1,5 @@
 @import "tailwindcss" theme(static) source("../../../..");
-@import "@bitrix24/b24ui-nuxt";
+@import "@bxshefby/b24ui-nuxt";
 
 @source "../../../content/**/*";
 
@@ -137,6 +137,7 @@ html[data-restapiver="rest-api-ver3"] .rest-api-ver2-only {
 /** region focus ring
  * Кольцо фокуса с клавиатуры (приёмка #134). У кнопок b24ui `focus:outline-none` перебивает `focus-visible:outline-2`,
  * а цвет обводки равен фону кнопки — у `air-tertiary*` он прозрачный: на кнопках шапки и в меню фокус не виден.
+ * С b24ui 2.17.0 кнопки исправлены в библиотеке (bx-shef/b24-ui#130); правило остаётся для ссылок меню и навигации.
  * Правило вне слоёв, поэтому сильнее утилит Tailwind. Цвета — акцент «Василька» (#49): контраст с фоном не ниже 3:1.
  */
 :where(a, button, [role="button"], summary):focus-visible {

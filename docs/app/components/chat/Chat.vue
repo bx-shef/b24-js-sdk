@@ -1,18 +1,10 @@
 <script setup lang="ts">
 import type { ToolUIPart, DynamicToolUIPart } from 'ai'
-import type { IconComponent } from '@bitrix24/b24ui-nuxt'
 import { DefaultChatTransport, isToolUIPart, isReasoningUIPart, isTextUIPart, getToolName } from 'ai'
 import { Chat } from '@ai-sdk/vue'
-import { isPartStreaming, isToolStreaming } from '@bitrix24/b24ui-nuxt/utils/ai'
+import { isPartStreaming, isToolStreaming } from '@bxshefby/b24ui-nuxt/utils/ai'
 import { useMemoize } from '@vueuse/core'
 import { devRequestFromPart } from '~~/shared/devRequest'
-import AlertIcon from '@bitrix24/b24icons-vue/outline/AlertIcon'
-import CloseChatIcon from '@bitrix24/b24icons-vue/outline/CloseChatIcon'
-import AiStarsIcon from '@bitrix24/b24icons-vue/outline/AiStarsIcon'
-import SearchIcon from '@bitrix24/b24icons-vue/outline/SearchIcon'
-import FileIcon from '@bitrix24/b24icons-vue/outline/FileIcon'
-import TrashcanIcon from '@bitrix24/b24icons-vue/outline/TrashcanIcon'
-import CopilotAi2Icon from '@bitrix24/b24icons-vue/main/CopilotAi2Icon'
 
 const input = ref('')
 
@@ -48,7 +40,7 @@ const chat = new Chat({
 
     toast.add({
       description: message,
-      icon: AlertIcon,
+      icon: 'i-bx24-outline-alert',
       color: 'air-primary-alert',
       duration: 0
     })
@@ -121,19 +113,19 @@ function getDevRequest(part: ToolPart) {
   return devRequestFromPart(getToolName(part), part)
 }
 
-function getToolIcon(part: ToolPart): IconComponent {
+function getToolIcon(part: ToolPart): string {
   const toolName = getToolName(part)
 
-  const iconMap: Record<string, IconComponent> = {
-    'b24-ui-get-component': FileIcon,
-    'b24-ui-get-component-metadata': FileIcon,
-    'b24-ui-get-template': FileIcon,
-    'b24-ui-get-documentation-page': FileIcon,
-    'b24-ui-get-migration-guide': FileIcon,
-    'b24-ui-get-example': FileIcon
+  const iconMap: Record<string, string> = {
+    'b24-ui-get-component': 'i-bx24-outline-file',
+    'b24-ui-get-component-metadata': 'i-bx24-outline-file',
+    'b24-ui-get-template': 'i-bx24-outline-file',
+    'b24-ui-get-documentation-page': 'i-bx24-outline-file',
+    'b24-ui-get-migration-guide': 'i-bx24-outline-file',
+    'b24-ui-get-example': 'i-bx24-outline-file'
   }
 
-  return iconMap[toolName] || SearchIcon
+  return iconMap[toolName] || 'i-bx24-outline-search'
 }
 
 function askQuestion(question: string) {
@@ -219,7 +211,7 @@ function closeChat() {
     <template #actions>
       <B24Tooltip v-if="canClear" text="Очистить переписку">
         <B24Button
-          :icon="TrashcanIcon"
+          icon="i-bx24-outline-trashcan"
           aria-label="Очистить переписку"
           size="sm"
           color="air-tertiary"
@@ -232,7 +224,7 @@ function closeChat() {
     <template #close>
       <B24Tooltip text="Закрыть" :kbds="['meta', 'i']">
         <B24Button
-          :icon="CloseChatIcon"
+          icon="i-bx24-outline-close-chat"
           aria-label="Закрыть"
           size="sm"
           color="air-tertiary"
@@ -270,7 +262,7 @@ function closeChat() {
         :user="{ b24ui: { container: 'max-w-full' } }"
       >
         <template #indicator>
-          <B24ChatTool :icon="CopilotAi2Icon" text="Думаю…" streaming />
+          <B24ChatTool icon="i-bx24-main-copilot-ai-2" text="Думаю…" streaming />
         </template>
 
         <template #content="{ message }">
@@ -279,7 +271,7 @@ function closeChat() {
               v-if="isReasoningUIPart(part)"
               :text="part.text"
               :streaming="isPartStreaming(part)"
-              :icon="AiStarsIcon"
+              icon="i-bx24-outline-ai-stars"
               chevron="leading"
             >
               <ChatComark

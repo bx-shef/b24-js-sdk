@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import AiStarsIcon from '@bitrix24/b24icons-vue/outline/AiStarsIcon'
-
 /**
  * @see https://github.com/nuxt-modules/mcp-toolkit/blob/main/apps/docs/app/components/DocsAsideRightBottom.vue
  */
@@ -13,7 +11,7 @@ const { open } = useAIChat()
 <template>
   <div>
     <B24Button
-      :icon="AiStarsIcon"
+      icon="i-bx24-outline-ai-stars"
       target="_blank"
       label="Объяснить с AI"
       color="air-selection"
