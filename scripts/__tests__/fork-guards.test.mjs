@@ -414,3 +414,12 @@ test('сайт: меню шапки закрывается, когда окно 
   const header = read('docs/app/components/header/Header.vue')
   assert.ok(header.includes('v-model:open="menuOpen"') && header.includes('useMediaQuery(\'(min-width: 1280px)\')'), 'открытое меню после растягивания окна держит блокировку прокрутки')
 })
+
+// Заголовки вкладок и превью ссылок (решение владельца 29.11): «… - JS SDK для Битрикс24».
+test('сайт: заголовки и og:site_name — «JS SDK для Битрикс24»', () => {
+  for (const file of ['docs/app/app.vue', 'docs/app/error.vue', 'docs/app/pages/index.vue', 'docs/app/pages/request.vue', 'docs/app/pages/docs/[...slug]/index.vue']) {
+    const src = read(file)
+    assert.ok(!src.includes('Bitrix24 JS SDK'), `${file}: старое название в заголовке или og`)
+  }
+  assert.ok(read('docs/nuxt.config.ts').includes('name: \'JS SDK для Битрикс24\''), 'site.name не «JS SDK для Битрикс24»')
+})

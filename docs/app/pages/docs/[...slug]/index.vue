@@ -71,9 +71,9 @@ const suffix = page.value?.path.includes('components/') ? 'Component ' : page.va
 const description = page.value?.seo?.description ? page.value.seo.description : page.value?.description
 
 useSeoMeta({
-  titleTemplate: `${prefix}%s ${suffix}- Bitrix24 JS SDK${page.value?.restApiVersion === 'rest-api-ver3' ? ' restApi:v3' : ''}`,
+  titleTemplate: `${prefix}%s ${suffix}- JS SDK для Битрикс24${page.value?.restApiVersion === 'rest-api-ver3' ? ' restApi:v3' : ''}`,
   title,
-  ogTitle: `${prefix}${title} ${suffix}- Bitrix24 JS SDK${page.value?.restApiVersion === 'rest-api-ver3' ? ' restApi:v3' : ''}`,
+  ogTitle: `${prefix}${title} ${suffix}- JS SDK для Битрикс24${page.value?.restApiVersion === 'rest-api-ver3' ? ' restApi:v3' : ''}`,
   description,
   ogDescription: description
 })

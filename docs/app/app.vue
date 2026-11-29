@@ -43,7 +43,7 @@ if (import.meta.server) {
   // Адрес абсолютный: превью-боты относительные не понимают; без адреса сайта (сборка без SITE_URL) — от корня.
   const ogImage = `${useRuntimeConfig().public.siteUrl || ''}/og-image.png`
   useSeoMeta({
-    ogSiteName: 'Bitrix24 JS SDK',
+    ogSiteName: 'JS SDK для Битрикс24',
     twitterCard: 'summary_large_image',
     ogImage,
     ogImageWidth: 1200,
