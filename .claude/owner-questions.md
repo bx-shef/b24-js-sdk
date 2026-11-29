@@ -43,7 +43,7 @@
   причина — у обоих compose сервис называется `docs`, и в общей сети `proxy-net` это имя ведёт на оба контейнера.
   1. Проверка причины (вывод пришлите):
      ```bash
-     docker exec proxy getent hosts docs; grep -n "b24-ui.bx-shef.by" -A20 /home/bitrix/b24-proxy/conf.d/default.conf | grep -n "proxy_pass\|set \$up"
+     docker exec proxy getent hosts docs; grep -n "b24-ui.bx-shef.by" -A20 /home/bitrix/b24-proxy/conf.d/default.conf | grep "proxy_pass\|set \$up"
      ```
      Два адреса у `docs` и `docs:3000` в блоке b24-ui — причина подтверждена.
   2. Исправление с нашей стороны (сервис переименован в `sdk-docs`) — от `bitrix`, контейнер пересоздаётся, сайт SDK
