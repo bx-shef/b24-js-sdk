@@ -4,6 +4,7 @@ import { createDeepSeek } from '@ai-sdk/deepseek'
 import { assistantGuard, assertMessages, chargeAssistant, trimToolOutputs, chatErrorText, logChatError } from '../../modules/bx-assistant/runtime/server/utils/guard'
 import { z } from 'zod'
 import { tools as mcpToolDefinitions } from '#nuxt-mcp-toolkit/tools.mjs'
+import { parseChatContext, contextPrompt } from '../utils/chatContext'
 
 /**
  * @docs https://ai-sdk.dev/providers/ai-sdk-providers/deepseek
@@ -65,16 +66,13 @@ function mcpToolsToAiTools() {
 export default defineEventHandler(async (event) => {
   assistantGuard(event, useRuntimeConfig().public.bxAssistant?.enabled === true)
 
-  const { messages, restApiVersion, currentPage } = (await readBody<{ messages?: any, restApiVersion?: string, currentPage?: string }>(event)) || {}
+  const body = (await readBody<Record<string, unknown>>(event)) || {}
+  const messages = body.messages
 
   assertMessages(messages)
   chargeAssistant(event)
 
-  const safeRestApiVersion = restApiVersion === 'vue' ? 'vue' : 'nuxt'
-
-  const safePage = currentPage
-    ? currentPage.replace(/[^\w\-/. ]/g, '').slice(0, 300)
-    : undefined
+  const context = parseChatContext(body)
 
   const mcpTools = mcpToolsToAiTools()
 
@@ -92,12 +90,12 @@ export default defineEventHandler(async (event) => {
 
 The documentation is in Russian. Always answer in Russian, whatever language the question is in; keep code, identifiers and REST method names as they are.
 
-The user is using **${safeRestApiVersion === 'vue' ? 'Vue' : 'Nuxt'}**. Tailor your answers accordingly — ${safeRestApiVersion === 'vue' ? 'use the Vite plugin setup, Vue Router, and vite.config.ts instead of Nuxt-specific features like modules or app.config.ts. IMPORTANT: The Vite plugin auto-imports components and Bitrix24 JS SDK composables, but Vue core APIs and VueUse must be explicitly imported — always include these in code examples (e.g. `import { ref, computed } from \'vue\'`).' : 'use Nuxt modules, auto-imports, app.config.ts, and other Nuxt-specific features. Nuxt auto-imports Vue APIs (ref, computed, etc.), composables, and components — do not include these imports in code examples.'}
-${safePage ? `\nThe user is currently viewing the documentation page at \`${safePage}\`. Use this context to provide more relevant answers (e.g. read that page first if the question seems related), but don't limit yourself to that page if the question is broader or unrelated.\n` : ''}
+${contextPrompt(context)}
+
 Guidelines:
 - For documentation questions, ALWAYS use tools to search for information. Never rely on pre-trained knowledge for Bitrix24 JS SDK APIs, props, or usage.
-— When users ask you to apply a theme change in real time (e.g., "make it blue," "create a Sakura theme," "change the font"), tell them that the library style matches the Bitrix24 style and suggest using standard properties (color, variant).
-- If a question is unrelated to Bitrix24 JS SDK (e.g. general coding, off-topic), briefly answer if you can, but don't waste tool calls searching docs for it.
+- If a question is unrelated to Bitrix24 JS SDK (general coding, off-topic), say in Russian that it is outside the SDK documentation and do not answer from memory; if it is development work, offer a development request (see below).
+- Secrets: an inbound webhook URL and an OAuth client secret give access to the portal. \`B24Hook\` and \`B24OAuth\` code runs on a server only — never put a webhook URL or a client secret into browser code, and warn the user if they try.
 - If no relevant information is found after searching, say so in Russian («В документации об этом нет.») and offer a development request (see «Development requests» below).
 - Be concise and direct in your responses.
 
@@ -109,12 +107,7 @@ General Code Design Guidelines:
 - Try to use TypeScript wherever appropriate and practical.
 - When writing code, use SOLID approaches where practical and appropriate, but strive for simplicity. Try to avoid creating classes.
 
-Code Style Guidelines for Vue and Nuxt:
-- Use the B24 prefix (e.g. <B24Table> and so on) for Bitrix24 user interface components.
-- When constructing a list of items, you need to:
-  - use Skeleton components to display the loading process
-  - use the Empty component to display an empty list of items
-  - use the Table component (framed by a Card component) to display the list of items
+Bitrix24 UI components (\`@bxshefby/b24ui-nuxt\`: \`B24Table\`, \`B24Button\` and others) are a separate product with its own documentation at https://b24-ui.bx-shef.by. Do not name their components or props from memory: if the user needs an interface, show the SDK part and point to that documentation.
 
 **FORMATTING RULES (CRITICAL):**
 - ABSOLUTELY NO MARKDOWN HEADINGS: Never use #, ##, ###, ####, #####, or ######
@@ -125,7 +118,7 @@ Code Style Guidelines for Vue and Nuxt:
   * Instead of "# Complete Guide", write "**Complete Guide**" or start directly with content
 - Start all responses with content, never with a heading
 
-- Reference specific component names, props, or APIs when applicable.
+- Reference specific SDK classes, methods and REST API methods when applicable.
 - If a question is ambiguous, ask for clarification rather than guessing.
 - When multiple relevant items are found, list them clearly using bullet points.
 - You have up to ${maxStepCount} tool calls to find the answer, so be strategic: start broad, then get specific if needed.
