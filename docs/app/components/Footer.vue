@@ -1,8 +1,4 @@
 <script setup lang="ts">
-import RocketIcon from '@bitrix24/b24icons-vue/outline/RocketIcon'
-import Bitrix24Icon from '@bitrix24/b24icons-vue/common-service/Bitrix24Icon'
-import TelegramIcon from '@bitrix24/b24icons-vue/outline/TelegramIcon'
-
 const route = useRoute()
 const config = useRuntimeConfig()
 const { b24DocsLink, tgLink } = useHeader()
@@ -21,7 +17,7 @@ const hasMetrika = Boolean(config.public.yandexMetrikaId)
 </script>
 
 <template>
-  <B24Separator :icon="route.path === '/' ? undefined : Bitrix24Icon" class="h-px" />
+  <B24Separator :icon="route.path === '/' ? undefined : 'i-bx24-common-service-bitrix24'" class="h-px" />
 
   <B24Footer :b24ui="{ right: 'flex-wrap lg:flex-nowrap justify-center gap-y-2' }">
     <template #left>
@@ -33,7 +29,7 @@ const hasMetrika = Boolean(config.public.yandexMetrikaId)
     <template #right>
       <B24Button
         aria-label="Документация REST API Битрикс24"
-        :icon="Bitrix24Icon"
+        icon="i-bx24-common-service-bitrix24"
         :to="b24DocsLink"
         target="_blank"
         size="md"
@@ -41,14 +37,14 @@ const hasMetrika = Boolean(config.public.yandexMetrikaId)
 
       <B24Button
         aria-label="Чат разработчиков в Telegram"
-        :icon="TelegramIcon"
+        icon="i-bx24-outline-telegram"
         :to="tgLink"
         target="_blank"
         size="md"
       />
       <B24Button
         label="Заявка на разработку"
-        :icon="Bitrix24Icon"
+        icon="i-bx24-common-service-bitrix24"
         to="/request?source=footer"
         size="md"
       />
@@ -61,7 +57,7 @@ const hasMetrika = Boolean(config.public.yandexMetrikaId)
       />
       <B24Button
         label="Релизы"
-        :icon="RocketIcon"
+        icon="i-bx24-outline-rocket"
         :to="`${gitUrl}/releases`"
         target="_blank"
         size="md"

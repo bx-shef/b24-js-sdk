@@ -5,14 +5,6 @@ import { Chat } from '@ai-sdk/vue'
 import { DefaultChatTransport } from 'ai'
 import { devRequestFromPart } from '../../../../shared/devRequest'
 import { createReusableTemplate } from '@vueuse/core'
-import AlertIcon from '@bitrix24/b24icons-vue/outline/AlertIcon'
-import AiStarsIcon from '@bitrix24/b24icons-vue/outline/AiStarsIcon'
-import TrashcanIcon from '@bitrix24/b24icons-vue/outline/TrashcanIcon'
-import CrossMIcon from '@bitrix24/b24icons-vue/outline/CrossMIcon'
-import MicrophoneOnIcon from '@bitrix24/b24icons-vue/outline/MicrophoneOnIcon'
-import StopLIcon from '@bitrix24/b24icons-vue/outline/StopLIcon'
-import ExpandLIcon from '@bitrix24/b24icons-vue/outline/ExpandLIcon'
-import CollapseLIcon from '@bitrix24/b24icons-vue/outline/CollapseLIcon'
 
 const components: Record<string, any> = {
   pre: defineAsyncComponent(() => import('./AssistantPreStream.vue'))
@@ -56,7 +48,7 @@ const chat = new Chat({
 
     toast.add({
       description: message,
-      icon: AlertIcon,
+      icon: 'i-bx24-outline-alert',
       color: 'air-primary-alert',
       duration: 0
     })
@@ -221,7 +213,7 @@ onMounted(() => {
             :text="isExpanded ? 'Collapse' : 'Expand'"
           >
             <B24Button
-              :icon="isExpanded ? CollapseLIcon : ExpandLIcon"
+              :icon="isExpanded ? 'i-bx24-outline-collapse-l' : 'i-bx24-outline-expand-l'"
               color="air-tertiary"
               size="sm"
               @click="toggleExpanded"
@@ -232,7 +224,7 @@ onMounted(() => {
             text="Очистить чат"
           >
             <B24Button
-              :icon="TrashcanIcon"
+              icon="i-bx24-outline-trashcan"
               color="air-tertiary"
               size="sm"
               @click="resetChat"
@@ -240,7 +232,7 @@ onMounted(() => {
           </B24Tooltip>
           <B24Tooltip text="Закрыть">
             <B24Button
-              :icon="CrossMIcon"
+              icon="i-bx24-outline-cross-m"
               color="air-tertiary"
               size="sm"
               @click="close"
@@ -306,7 +298,7 @@ onMounted(() => {
             class="flex h-full flex-col items-center justify-center py-12 text-center"
           >
             <B24Avatar
-              :icon="AiStarsIcon"
+              icon="i-bx24-outline-ai-stars"
               alt="AI"
               size="xs"
               :b24ui="{
@@ -387,7 +379,7 @@ onMounted(() => {
               <template v-if="speechIsAvailable">
                 <B24Button
                   v-if="!speechIsListening"
-                  :icon="MicrophoneOnIcon"
+                  icon="i-bx24-outline-microphone-on"
                   color="air-tertiary-no-accent"
                   size="sm"
                   class="shrink-0 hidden md:flex"
@@ -395,7 +387,7 @@ onMounted(() => {
                 />
                 <B24Button
                   v-if="speechIsListening"
-                  :icon="StopLIcon"
+                  icon="i-bx24-outline-stop-l"
                   color="air-secondary"
                   size="sm"
                   class="shrink-0 rounded-lg"

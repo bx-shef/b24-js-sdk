@@ -2,15 +2,6 @@
 import type { ContentNavigationItem } from '@nuxt/content'
 import { withoutTrailingSlash, joinURL } from 'ufo'
 import { kebabCase } from 'scule'
-import DesignIcon from '@bitrix24/b24icons-vue/outline/DesignIcon'
-import FavoriteIcon from '@bitrix24/b24icons-vue/outline/FavoriteIcon'
-import GitHubIcon from '@bitrix24/b24icons-vue/social/GitHubIcon'
-import MoreMIcon from '@bitrix24/b24icons-vue/outline/MoreMIcon'
-import NuxtIcon from '@bitrix24/b24icons-vue/file-type/NuxtIcon'
-import DemonstrationOnIcon from '@bitrix24/b24icons-vue/outline/DemonstrationOnIcon'
-import Bitrix24Icon from '@bitrix24/b24icons-vue/common-service/Bitrix24Icon'
-import AiStarsIcon from '@bitrix24/b24icons-vue/outline/AiStarsIcon'
-import MdnwebdocsIcon from '@bitrix24/b24icons-vue/social/MdnwebdocsIcon'
 
 // const isDev = import.meta.dev
 
@@ -119,13 +110,13 @@ useSchemaOrg([
 
 const communityLinks = computed(() => [
   {
-    icon: DesignIcon,
+    icon: 'i-bx24-outline-design',
     label: 'Редактировать страницу',
     to: `${config.public.gitUrl}/edit/main/docs/content/${page?.value?.stem}.md`,
     target: '_blank'
   },
   {
-    icon: FavoriteIcon,
+    icon: 'i-bx24-outline-favorite',
     label: 'Звезда на GitHub',
     to: config.public.gitUrl,
     target: '_blank'
@@ -138,17 +129,17 @@ const iconFromIconName = (iconName?: string) => {
   }
 
   switch (iconName) {
-    case 'Bitrix24Icon': return Bitrix24Icon
-    case 'GitHubIcon': return GitHubIcon
-    case 'NuxtIcon': return NuxtIcon
-    case 'DemonstrationOnIcon': return DemonstrationOnIcon
-    case 'MdnwebdocsIcon': return MdnwebdocsIcon
+    case 'Bitrix24Icon': return 'i-bx24-common-service-bitrix24'
+    case 'GitHubIcon': return 'i-bx24-social-github'
+    case 'NuxtIcon': return 'i-bx24-file-type-nuxt'
+    case 'DemonstrationOnIcon': return 'i-bx24-outline-demonstration-on'
+    case 'MdnwebdocsIcon': return 'i-bx24-social-mdnwebdocs'
   }
 
   return undefined
 }
 
-const explainIcon = computed(() => appConfig.bxAssistant?.icons?.explain || AiStarsIcon)
+const explainIcon = computed(() => appConfig.bxAssistant?.icons?.explain || 'i-bx24-outline-ai-stars')
 
 const showExplainWithAi = computed(() => {
   return isEnabled.value && appConfig.bxAssistant?.explainWithAi !== false
@@ -225,7 +216,7 @@ function makeExplain() {
           :items="communityLinks"
           :content="{ side: 'bottom', align: 'end', sideOffset: 4 }"
         >
-          <B24Button size="sm" :icon="MoreMIcon" color="air-secondary-accent" />
+          <B24Button size="sm" icon="i-bx24-outline-more-m" color="air-secondary-accent" />
         </B24DropdownMenu>
       </template>
       <template #links>

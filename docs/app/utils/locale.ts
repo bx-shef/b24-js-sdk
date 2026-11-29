@@ -1,4 +1,4 @@
-import { ru } from '@bitrix24/b24ui-nuxt/locale'
+import { ru } from '@bxshefby/b24ui-nuxt/locale'
 
 /**
  * Русская локаль b24ui с правками сайта (#71). «Размышление заняло {duration}»: длительность b24ui собирает

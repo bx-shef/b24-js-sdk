@@ -337,6 +337,8 @@ test('сайт: CSP пускает Метрику и iframe формы заяв�
     assert.ok(line && line.includes('https://mc.yandex.ru'), `${directive} без Яндекс Метрики`)
   }
   assert.match(csp, /`frame-src 'self'/, 'frame-src без self — форма заявки (b24-form.html) не встроится')
+  // Строковые иконки bx24 (@nuxt/icon) — CSS-маска из data:-SVG (#150): без data: в img-src все иконки пустые
+  assert.match(csp, /`img-src 'self' data: /, 'img-src без data: — строковые иконки bx24 не отрисуются')
 })
 test('сайт: заявка различает источники шапка/подвал/главная/чат, главная и /request в sitemap.xml', () => {
   const sources = read('docs/app/pages/request.vue').match(/const SOURCES = \[([^\]]*)\]/)

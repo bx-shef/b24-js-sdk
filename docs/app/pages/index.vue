@@ -1,9 +1,5 @@
 <script setup lang="ts">
 // import { joinURL } from 'ufo'
-import EncloseTextInCodeTagIcon from '@bitrix24/b24icons-vue/editor/EncloseTextInCodeTagIcon'
-import InfoCircleIcon from '@bitrix24/b24icons-vue/outline/InfoCircleIcon'
-import PlayLIcon from '@bitrix24/b24icons-vue/outline/PlayLIcon'
-import DemonstrationOnIcon from '@bitrix24/b24icons-vue/outline/DemonstrationOnIcon'
 
 const { data: page } = await useAsyncData('index', () => queryCollection('index').first())
 if (!page.value) {
@@ -63,10 +59,10 @@ const iconFromIconName = (iconName?: string) => {
   }
 
   switch (iconName) {
-    case 'EncloseTextInCodeTagIcon': return EncloseTextInCodeTagIcon
-    case 'InfoCircleIcon': return InfoCircleIcon
-    case 'PlayLIcon': return PlayLIcon
-    case 'DemonstrationOnIcon': return DemonstrationOnIcon
+    case 'EncloseTextInCodeTagIcon': return 'i-bx24-editor-enclose-text-in-code-tag'
+    case 'InfoCircleIcon': return 'i-bx24-outline-info-circle'
+    case 'PlayLIcon': return 'i-bx24-outline-play-l'
+    case 'DemonstrationOnIcon': return 'i-bx24-outline-demonstration-on'
   }
 
   return undefined

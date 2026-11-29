@@ -1,27 +1,13 @@
 import type { ContentNavigationItem } from '@nuxt/content'
-import type { NavigationMenuItem } from '@bitrix24/b24ui-nuxt'
+import type { NavigationMenuItem } from '@bxshefby/b24ui-nuxt'
 import { findPageChildren, findPageBreadcrumb } from '@nuxt/content/utils'
-import { mapContentNavigation } from '@bitrix24/b24ui-nuxt/utils/content'
+import { mapContentNavigation } from '@bxshefby/b24ui-nuxt/utils/content'
 import { withoutTrailingSlash } from 'ufo'
 import { navigationCategories as categories, OTHER_CATEGORY_TITLE } from '../utils/navigation-categories'
-// import ALetterIcon from '@bitrix24/b24icons-vue/outline/ALetterIcon'
-import LayersIcon from '@bitrix24/b24icons-vue/outline/LayersIcon'
-import ItemIcon from '@bitrix24/b24icons-vue/crm/ItemIcon'
-// import FormIcon from '@bitrix24/b24icons-vue/crm/FormIcon'
-// import BulletedListIcon from '@bitrix24/b24icons-vue/outline/BulletedListIcon'
-// import LinkIcon from '@bitrix24/b24icons-vue/outline/LinkIcon'
-// import OpenChatIcon from '@bitrix24/b24icons-vue/outline/OpenChatIcon'
-// import PageIcon from '@bitrix24/b24icons-vue/button/PageIcon'
-// import TaskListIcon from '@bitrix24/b24icons-vue/outline/TaskListIcon'
-// import CodeIcon from '@bitrix24/b24icons-vue/common-service/CodeIcon'
-// import AiStarsIcon from '@bitrix24/b24icons-vue/outline/AiStarsIcon'
-// import BrushIcon from '@bitrix24/b24icons-vue/actions/BrushIcon'
-// import EarthLanguageIcon from '@bitrix24/b24icons-vue/main/EarthLanguageIcon'
-// import EditPencilIcon from '@bitrix24/b24icons-vue/main/EditPencilIcon'
 
 const ICONS = {
-  layers: LayersIcon,
-  item: ItemIcon,
+  layers: 'i-bx24-outline-layers',
+  item: 'i-bx24-crm-item',
   none: undefined
 }
 

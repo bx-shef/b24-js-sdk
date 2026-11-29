@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import QuestionIcon from '@bitrix24/b24icons-vue/outline/QuestionIcon'
-
 const { restApiVersion, restApiVersions } = useRestApiVersions()
 const { track } = useAnalytics()
 
@@ -35,7 +33,7 @@ function onRestApiVersionChange(newRestApiVersion: string) {
     <!-- Пояснение к переключателю (#89): что такое v3 и что меняют вкладки -->
     <B24Popover :content="{ side: 'bottom', align: 'end' }">
       <B24Button
-        :icon="QuestionIcon"
+        icon="i-bx24-outline-question"
         color="air-tertiary-no-accent"
         size="xs"
         aria-label="Что такое версии REST API"

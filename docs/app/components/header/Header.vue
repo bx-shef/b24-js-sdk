@@ -1,8 +1,4 @@
 <script setup lang="ts">
-import GitHubIcon from '@bitrix24/b24icons-vue/social/GitHubIcon'
-import AiStarsIcon from '@bitrix24/b24icons-vue/outline/AiStarsIcon'
-import SunIcon from '@bitrix24/b24icons-vue/outline/SunIcon'
-import MoonIcon from '@bitrix24/b24icons-vue/outline/MoonIcon'
 import { useMediaQuery, useMounted } from '@vueuse/core'
 
 const route = useRoute()
@@ -94,7 +90,7 @@ defineShortcuts({
         <B24Button
           v-if="isAssistantEnabled"
           color="air-selection"
-          :icon="AiStarsIcon"
+          icon="i-bx24-outline-ai-stars"
           aria-label="Спросить AI"
           @click="toggleChat"
         />
@@ -105,7 +101,7 @@ defineShortcuts({
 
       <B24Button
         color="air-tertiary-no-accent"
-        :icon="isDarkMode ? SunIcon : MoonIcon"
+        :icon="isDarkMode ? 'i-bx24-outline-sun' : 'i-bx24-outline-moon'"
         :aria-label="isDarkMode ? 'Переключить на светлую тему' : 'Переключить на тёмную тему'"
         @click="toggleMode"
       />
@@ -113,7 +109,7 @@ defineShortcuts({
       <div class="hidden sm:flex flex-nowrap flex-row items-center justify-end gap-3">
         <B24Button
           aria-label="Исходный код на GitHub"
-          :icon="GitHubIcon"
+          icon="i-bx24-social-github"
           :to="config.public.gitUrl"
           target="_blank"
           size="sm"

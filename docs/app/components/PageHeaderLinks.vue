@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import { withoutTrailingSlash } from 'ufo'
 import { useClipboard } from '@vueuse/core'
-import CopyIcon from '@bitrix24/b24icons-vue/outline/CopyIcon'
-import CircleCheckIcon from '@bitrix24/b24icons-vue/outline/CircleCheckIcon'
-import LinkIcon from '@bitrix24/b24icons-vue/outline/LinkIcon'
-import MarkdownIcon from '@bitrix24/b24icons-vue/file-type/MarkdownIcon'
 
 const route = useRoute()
 const toast = useToast()
@@ -20,19 +16,19 @@ const aiPrompt = computed(() => `Я читаю документацию JS SDK �
 const items = [
   {
     label: 'Скопировать ссылку на Markdown',
-    avatar: { icon: LinkIcon },
+    avatar: { icon: 'i-bx24-outline-link' },
     onSelect() {
       track('Page Action', { action: 'Copy Markdown Link', page: route.path })
       copy(mdPath.value)
       toast.add({
         title: 'Скопировано',
-        icon: CircleCheckIcon
+        icon: 'i-bx24-outline-circle-check'
       })
     }
   },
   {
     label: 'Открыть как Markdown',
-    avatar: { icon: MarkdownIcon },
+    avatar: { icon: 'i-bx24-file-type-markdown' },
     target: '_blank',
     to: `${withoutTrailingSlash(`${config.public.baseUrl}/raw${route.path}`)}.md`,
     onSelect() {
@@ -71,7 +67,7 @@ async function copyPage() {
     <B24Button
       color="air-secondary-accent"
       label="Скопировать страницу"
-      :icon="copied ? CircleCheckIcon : CopyIcon"
+      :icon="copied ? 'i-bx24-outline-circle-check' : 'i-bx24-outline-copy'"
       :b24ui="{
         leadingIcon: [copied ? 'text-(--ui-color-accent-main-success)' : 'text-(--ui-btn-color)']
       }"
