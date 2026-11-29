@@ -92,6 +92,7 @@
     "@vitest/ui": "4.1.12",
     "axios": "catalog:",
     "dotenv": "^18.0.10",
+    "esbuild": "0.28.2",
     "eslint": "^10.15.0",
     "js-yaml": "^5.4.2",
     "markdownlint-cli2": "^0.23.3",
