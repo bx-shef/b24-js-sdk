@@ -174,7 +174,9 @@ function initConfig(formatTypeParam: string): BuildConfig {
           ...baseConfig.rollup,
           esbuild: {
             ...baseConfig.rollup.esbuild,
-            minifyIdentifiers: false
+            // UMD-min (CDN): без `keepNames` — 144,7 → 133,3 КБ gzip (#63). Имена классов в коде читает только текст
+            // предупреждения логгера. Прежнее `minifyIdentifiers: false` не действовало: сборка побайтно та же.
+            keepNames: !isMinify
           },
           emitCJS: true,
           cjsBridge: true,
