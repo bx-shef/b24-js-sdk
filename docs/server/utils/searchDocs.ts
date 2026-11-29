@@ -32,12 +32,34 @@ export interface DocHit {
 }
 
 const SNIPPET_LENGTH = 240
+// Не больше слов из запроса: длинный запрос не должен стоить анониму полный проход на каждое слово
+const MAX_TERMS = 12
+
+// Русская задача ↔ имена SDK: синоним добавляет очки, но не входит в условие «найдены все слова запроса».
+// Ключ — начало слова, как его режет terms() (кириллица — до 5 букв).
+const SYNONYMS: Record<string, string[]> = {
+  батч: ['batch'],
+  пакет: ['batch'],
+  batch: ['пакет'],
+  выгру: ['fetchlist', 'calllist'],
+  списо: ['calllist', 'fetchlist'],
+  вебху: ['b24hook', 'webhook'],
+  webhook: ['вебху', 'b24hook'],
+  токен: ['oauth'],
+  событ: ['pull', 'event'],
+  встро: ['placement', 'b24frame'],
+  фрейм: ['b24frame'],
+  лимит: ['limiter'],
+  ошибк: ['error']
+}
 const MIGRATION_WEIGHT = 0.5
 
 interface Term {
   text: string
   /** Точное имя: метод SDK, метод REST, класс */
   exact: boolean
+  /** Синоним слова запроса: добавляет очки, но не обязателен */
+  synonym?: boolean
 }
 
 function terms(query: string): Term[] {
@@ -54,6 +76,14 @@ function terms(query: string): Term[] {
     if (seen.has(text)) continue
     seen.add(text)
     result.push({ text, exact })
+    if (result.filter(term => !term.synonym).length >= MAX_TERMS) break
+  }
+  for (const term of [...result]) {
+    for (const synonym of SYNONYMS[term.text] ?? []) {
+      if (seen.has(synonym)) continue
+      seen.add(synonym)
+      result.push({ text: synonym, exact: false, synonym: true })
+    }
   }
   return result
 }
@@ -91,19 +121,20 @@ export function rankSections(sections: DocSection[], query: string, limit = 8): 
 
     let score = 0
     let matched = 0
+    const required = list.filter(term => !term.synonym).length
     for (const term of list) {
       const inTitle = title.includes(term.text)
       const inTitles = titles.includes(term.text)
       const inContent = count(content, term.text)
       if (!inTitle && !inTitles && !inContent) continue
-      matched++
+      if (!term.synonym) matched++
       score += (inTitle ? (isPage ? 11 : 5) : 0) + (inTitles ? 2 : 0) + inContent
       if (term.exact) {
         score += (inTitle || inTitles ? 8 : 0) + (inContent ? 4 : 0)
       }
     }
     if (!score) continue
-    if (matched === list.length && list.length > 1) {
+    if (matched === required && required > 1) {
       score += 5
     }
     if (section.id.includes('/migration/')) {
@@ -113,7 +144,7 @@ export function rankSections(sections: DocSection[], query: string, limit = 8): 
     hits.push({
       title: [...section.titles, section.title].filter(Boolean).filter((value, index, all) => all.indexOf(value) === index).join(' › '),
       path: section.id,
-      snippet: snippet(section.content, list.map(term => term.text)),
+      snippet: snippet(section.content, list.filter(term => !term.synonym).map(term => term.text)),
       score,
       ...(section.restApiVersion ? { restApiVersion: section.restApiVersion } : {})
     })

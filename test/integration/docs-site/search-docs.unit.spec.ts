@@ -53,6 +53,16 @@ describe('rankSections', () => {
     expect(rankSections(sections, 'Call v3').find(hit => hit.path === '/docs/actions/call')!.restApiVersion).toBe('rest-api-ver3')
   })
 
+  it('синонимы: «батч» находит batch, «выгрузить список» — callList', () => {
+    expect(rankSections(sections, 'батч')[0]!.path).toBe('/docs/actions/batch')
+    expect(rankSections(sections, 'выгрузить список')[0]!.path).toBe('/docs/actions/call-list')
+  })
+
+  it('слова сверх 12 не учитываются', () => {
+    const query = Array.from({ length: 12 }, (_, i) => `слово${i}`).join(' ') + ' batch'
+    expect(rankSections(sections, query)).toEqual([])
+  })
+
   it('пустой или бессмысленный запрос — пусто; лимит соблюдается', () => {
     expect(rankSections(sections, '  ')).toEqual([])
     expect(rankSections(sections, 'zzzqqq')).toEqual([])
