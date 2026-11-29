@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- Источник: bx-shef/toolsai, site/landing/b24-form.html (обёртка CRM-формы Битрикс24).
-     Отличия от оригинала: белые списки PRODUCTS = ['b24-js-sdk'] и TYPES = ['request'] —
+     Отличия от оригинала: белые списки PRODUCTS = ['b24-js-sdk'] и TYPES = ['dev'] (тип общий с b24-ui, #44) —
      заявка с этого сайта должна записаться в сделку как продукт b24-js-sdk, а не shef.toolsai;
      комментарии про посадочные shef.toolsai заменены на этот сайт. Остальной код не менять,
      чтобы копия сходилась с оригиналом.
@@ -26,7 +26,7 @@
   Dedicated host document for the Bitrix24 CRM web-form embed.
 
   Loaded in an iframe by app/pages/request.vue with a query string:
-    /b24-form.html?script=<loader url>&form=inline/<id>/<secret>&product=b24-js-sdk&type=request
+    /b24-form.html?script=<loader url>&form=inline/<id>/<secret>&product=b24-js-sdk&type=dev
   product/type fill the hidden deal comment `product:%param_product%|type:%param_type%` (#460):
   setProperty() in b24:form:init, plus the same values in this document's URL (GET fallback).
   The parent page updates them via postMessage when a visitor clicks another CTA.
@@ -75,7 +75,7 @@
 
   // Form properties (#460). Only whitelisted values pass: they land in the deal comment as is.
   var PRODUCTS = ['b24-js-sdk']
-  var TYPES = ['request']
+  var TYPES = ['dev']
   var props = { product: PRODUCTS[0], type: TYPES[0] }
   var formObj = null
   function take(p) {

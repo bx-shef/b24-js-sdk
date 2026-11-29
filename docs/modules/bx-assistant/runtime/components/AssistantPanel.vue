@@ -3,6 +3,7 @@ import type { UIMessage } from 'ai'
 import { defineAsyncComponent } from 'vue'
 import { Chat } from '@ai-sdk/vue'
 import { DefaultChatTransport } from 'ai'
+import { devRequestFromPart } from '../../../../shared/devRequest'
 import { createReusableTemplate } from '@vueuse/core'
 import AlertIcon from '@bitrix24/b24icons-vue/outline/AlertIcon'
 import AiStarsIcon from '@bitrix24/b24icons-vue/outline/AiStarsIcon'
@@ -29,6 +30,15 @@ const input = ref('')
 const displayTitle = computed(() => 'Спросить AI')
 const displayPlaceholder = computed(() => 'Задайте вопрос о JS SDK…')
 
+// Заявка на разработку рисуется карточкой (#44). Беседа, восстановленная из памяти, показ не засчитывает.
+const restoredMessageIds = new Set(messages.value.map(message => message.id))
+
+function getDevRequest(part: any) {
+  return typeof part?.type === 'string' && part.type === 'tool-request_development'
+    ? devRequestFromPart('request_development', part)
+    : null
+}
+
 const chat = new Chat({
   messages: messages.value,
   transport: new DefaultChatTransport({
@@ -52,6 +62,7 @@ const chat = new Chat({
     })
   },
   onFinish: () => {
+    for (const message of chat.messages) restoredMessageIds.add(message.id)
     messages.value = chat.messages
   }
 })
@@ -267,8 +278,14 @@ onMounted(() => {
                 v-for="(part, index) in message.parts"
                 :key="`${message.id}-${part.type}-${index}${'state' in part ? `-${part.state}` : ''}`"
               >
+                <ChatDevRequest
+                  v-if="getDevRequest(part)"
+                  :summary="getDevRequest(part)!.summary"
+                  :kind="getDevRequest(part)!.kind"
+                  :announce="!restoredMessageIds.has(message.id)"
+                />
                 <MDCCached
-                  v-if="part.type === 'text' && part.text"
+                  v-else-if="part.type === 'text' && part.text"
                   :value="part.text"
                   :cache-key="`${message.id}-${index}`"
                   :components="components"

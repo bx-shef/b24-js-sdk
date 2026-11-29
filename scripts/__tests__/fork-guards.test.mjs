@@ -351,7 +351,10 @@ test('сайт: заявка различает источники шапка/п
 test('сайт: чат на DeepSeek и предлагает заявку на разработку', () => {
   const ai = stripComments(read('docs/server/api/ai.post.ts'))
   assert.match(ai, /createDeepSeek\(/, 'чат больше не на DeepSeek')
-  assert.ok(ai.includes('/request?source=chat'), 'чат не ведёт на заявку (/request?source=chat)')
+  // С #44 заявка — инструментом с карточкой, адрес формы — константа окна (docs/shared/devRequest.ts)
+  assert.match(ai, /request_development: requestDevelopmentTool/, 'чат не предлагает заявку (инструмент request_development)')
+  const shared = stripComments(read('docs/shared/devRequest.ts'))
+  assert.ok(shared.includes("DEV_REQUEST_URL = '/request/?source=chat'"), 'карточка заявки не ведёт на /request/?source=chat')
 })
 
 // Ядро без luxon (#115): вызов одного метода синглтона Text или luxon в форматтере логгера

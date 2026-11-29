@@ -5,6 +5,7 @@ import { DefaultChatTransport, isToolUIPart, isReasoningUIPart, isTextUIPart, ge
 import { Chat } from '@ai-sdk/vue'
 import { isPartStreaming, isToolStreaming } from '@bitrix24/b24ui-nuxt/utils/ai'
 import { useMemoize } from '@vueuse/core'
+import { devRequestFromPart } from '~~/shared/devRequest'
 import AlertIcon from '@bitrix24/b24icons-vue/outline/AlertIcon'
 import CloseChatIcon from '@bitrix24/b24icons-vue/outline/CloseChatIcon'
 import AiStarsIcon from '@bitrix24/b24icons-vue/outline/AiStarsIcon'
@@ -23,6 +24,9 @@ const route = useRoute()
 const { open, messages } = useChat()
 const { restApiVersion } = useRestApiVersions()
 let _skipSync = false
+
+// Заявка на разработку рисуется карточкой (#44). Беседа, восстановленная из памяти, показ не засчитывает.
+const restoredMessageIds = new Set(messages.value.map(message => message.id))
 
 const chat = new Chat({
   messages: messages.value,
@@ -50,6 +54,8 @@ const chat = new Chat({
     })
   },
   onFinish: () => {
+    // Показ карточки заявки считается один раз: при повторной отрисовке (панель открыли снова) — уже нет
+    for (const message of chat.messages) restoredMessageIds.add(message.id)
     _skipSync = true
     messages.value = chat.messages
     nextTick(() => {
@@ -95,6 +101,7 @@ function getToolMessage(state: ToolState, toolName: string, input: Record<string
     'b24-jssdk-list-documentation-pages': done ? 'Просмотрел список страниц документации' : 'Смотрю список страниц документации…',
     'b24-jssdk-list-getting-started-guides': done ? 'Просмотрел руководства «Быстрый старт»' : 'Смотрю руководства «Быстрый старт»…',
     'b24-jssdk-get-documentation-page': done ? `Прочитал страницу${page}` : `Читаю страницу${page}…`,
+    'request_development': done ? 'Подготовил заявку на разработку' : state === 'output-error' ? 'Не удалось подготовить заявку' : 'Готовлю заявку на разработку…',
     'b24-jssdk-get-example': done ? `Прочитал пример${input.exampleName ? ` «${input.exampleName}»` : ''}` : `Читаю пример${input.exampleName ? ` «${input.exampleName}»` : ''}…`
   }[toolName] || (done ? 'Поискал в документации' : 'Ищу в документации…')
 }
@@ -105,6 +112,10 @@ const getCachedToolMessage = useMemoize((state: ToolState, toolName: string, inp
 
 function getToolText(part: ToolPart) {
   return getCachedToolMessage(part.state, getToolName(part), JSON.stringify(part.input || {}))
+}
+
+function getDevRequest(part: ToolPart) {
+  return devRequestFromPart(getToolName(part), part)
 }
 
 function getToolIcon(part: ToolPart): IconComponent {
@@ -170,6 +181,7 @@ function undoClear(saved: typeof chat.messages) {
     return
   }
   chat.messages = saved
+  for (const message of saved) restoredMessageIds.add(message.id)
   // Без _skipSync наблюдатель за messages переотправил бы последний вопрос (очистку могли нажать посреди ответа)
   _skipSync = true
   messages.value = saved
@@ -283,6 +295,13 @@ function closeChat() {
                 {{ part.text }}
               </p>
             </template>
+
+            <ChatDevRequest
+              v-else-if="isToolUIPart(part) && getDevRequest(part)"
+              :summary="getDevRequest(part)!.summary"
+              :kind="getDevRequest(part)!.kind"
+              :announce="!restoredMessageIds.has(message.id)"
+            />
 
             <B24ChatTool
               v-else-if="isToolUIPart(part)"
