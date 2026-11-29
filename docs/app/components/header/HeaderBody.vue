@@ -9,6 +9,8 @@ const { navigationMenuByCategory } = useNavigation(navigation!)
 </script>
 
 <template>
+  <HeaderFamilySwitch block class="mb-4" />
+
   <B24NavigationMenu
     orientation="vertical"
     :items="mobileLinks"
