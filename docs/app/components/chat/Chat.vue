@@ -6,7 +6,6 @@ import { Chat } from '@ai-sdk/vue'
 import { isPartStreaming, isToolStreaming } from '@bitrix24/b24ui-nuxt/utils/ai'
 import { useMemoize } from '@vueuse/core'
 import AlertIcon from '@bitrix24/b24icons-vue/outline/AlertIcon'
-import UndoIcon from '@bitrix24/b24icons-vue/outline/UndoIcon'
 import CloseChatIcon from '@bitrix24/b24icons-vue/outline/CloseChatIcon'
 import AiStarsIcon from '@bitrix24/b24icons-vue/outline/AiStarsIcon'
 import SearchIcon from '@bitrix24/b24icons-vue/outline/SearchIcon'
@@ -23,32 +22,7 @@ const { track } = useAnalytics()
 const route = useRoute()
 const { open, messages } = useChat()
 const { restApiVersion } = useRestApiVersions()
-const { resetTheme, applyThemeSettings, hasCSSChanges, hasConfigChanges } = useTheme()
-
-const hasThemeChanges = computed(() => hasCSSChanges.value || hasConfigChanges.value)
-
 let _skipSync = false
-const _themeApplied = new Set<string>()
-function processThemeToolCalls() {
-  for (const message of chat.messages) {
-    if (message.role !== 'assistant') continue
-
-    for (const part of message.parts || []) {
-      if (!isToolUIPart(part)) continue
-      if (_themeApplied.has(part.toolCallId)) continue
-      if (part.state !== 'output-available' && part.state !== 'input-available') continue
-
-      const name = getToolName(part)
-      if (name === 'applyTheme' && part.input) {
-        _themeApplied.add(part.toolCallId)
-        applyThemeSettings(part.input)
-      } else if (name === 'resetTheme') {
-        _themeApplied.add(part.toolCallId)
-        resetTheme()
-      }
-    }
-  }
-}
 
 const chat = new Chat({
   messages: messages.value,
@@ -76,18 +50,11 @@ const chat = new Chat({
     })
   },
   onFinish: () => {
-    processThemeToolCalls()
     _skipSync = true
     messages.value = chat.messages
     nextTick(() => {
       _skipSync = false
     })
-  }
-})
-
-watchEffect(() => {
-  if (chat.status === 'streaming' && chat.messages.length) {
-    processThemeToolCalls()
   }
 })
 
@@ -175,10 +142,8 @@ function clearMessages() {
     chat.stop()
   }
   const saved = [...chat.messages]
-  const savedApplied = new Set(_themeApplied)
   messages.value = []
   chat.messages = []
-  _themeApplied.clear()
 
   if (clearToastId) {
     toast.remove(clearToastId)
@@ -194,12 +159,12 @@ function clearMessages() {
       label: 'Отменить',
       color: 'air-secondary-accent',
       size: 'sm',
-      onClick: () => undoClear(saved, savedApplied)
+      onClick: () => undoClear(saved)
     }]
   })
 }
 
-function undoClear(saved: typeof chat.messages, savedApplied: Set<string>) {
+function undoClear(saved: typeof chat.messages) {
   // Пока плашка висела, могли начать новую переписку — тогда возвращать нечего, чтобы не смешать её со старой
   if (chat.messages.length) {
     return
@@ -211,9 +176,6 @@ function undoClear(saved: typeof chat.messages, savedApplied: Set<string>) {
   nextTick(() => {
     _skipSync = false
   })
-  for (const id of savedApplied) {
-    _themeApplied.add(id)
-  }
 }
 
 defineShortcuts({
@@ -240,17 +202,6 @@ function closeChat() {
     :b24ui="{ root: 'base-mode bg-(--ui-color-gray-02) dark:bg-(--ui-color-base-black-fixed)', header: '', body: 'scrollbar-thin scrollbar-transparent custom-scrollbar-transparent', actions: 'gap-0.5' }"
   >
     <template #actions>
-      <B24Tooltip v-if="hasThemeChanges" text="Сбросить тему">
-        <B24Button
-          :icon="UndoIcon"
-          aria-label="Сбросить тему"
-          size="sm"
-          color="air-tertiary"
-          :b24ui="{ baseLine: '[--ui-btn-icon-size:20px]' }"
-          @click="resetTheme"
-        />
-      </B24Tooltip>
-
       <B24Tooltip v-if="canClear" text="Очистить переписку">
         <B24Button
           :icon="TrashcanIcon"

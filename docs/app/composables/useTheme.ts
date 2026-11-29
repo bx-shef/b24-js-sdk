@@ -147,14 +147,6 @@ export function useTheme() {
     return `export default defineAppConfig(${configString})`
   }
 
-  function applyThemeSettings(_settings: Record<string, any>) {
-    track('AI Theme Applied')
-  }
-
-  function resetTheme() {
-    track('Theme Reset')
-  }
-
   return {
     style,
     link,
@@ -176,8 +168,6 @@ export function useTheme() {
     hasConfigChanges,
     configLabel: computed(() => restApiVersion.value === 'vue' ? 'vite.config.ts' : 'app.config.ts'),
     exportCSS,
-    exportConfig,
-    applyThemeSettings,
-    resetTheme
+    exportConfig
   }
 }
