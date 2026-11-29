@@ -13,6 +13,8 @@ const props = withDefaults(defineProps<LogoWithVersionProps>(), {
 </script>
 
 <template>
+  <!-- В шапке на экранах уже 390 px значок версии не помещается рядом с кнопками AI, поиска и темы: страница уезжала
+       вбок на 21 px (приёмка #134, 360 px). Версия видна на главной (HomeHero). -->
   <div
     class="h-[58px] overflow-hidden flex items-center relative my-0"
     :class="[
@@ -33,6 +35,7 @@ const props = withDefaults(defineProps<LogoWithVersionProps>(), {
         color="air-primary-copilot"
         size="xs"
         class="mb-4"
+        :class="props.noPadding && 'max-[389px]:hidden'"
       />
     </div>
   </div>
