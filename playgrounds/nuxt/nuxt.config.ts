@@ -4,7 +4,7 @@ export default defineNuxtConfig({
   modules: [
     // '@bxshefby/b24jssdk-nuxt',
     '../../packages/jssdk-nuxt/src/module',
-    '@bitrix24/b24ui-nuxt'
+    '@bxshefby/b24ui-nuxt'
   ],
 
   ssr: true,

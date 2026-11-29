@@ -130,7 +130,7 @@ overrides:
   form-data: '>=4.0.6 <5'
   # GHSA-cp6q-959q-f8rh — mergeAttributes() turns an own `__proto__` key into
   # inherited executable DOM attributes. Reaches us only through the docs app
-  # (`@bitrix24/b24ui-nuxt`), which is still a dev dependency that executes
+  # (`@bxshefby/b24ui-nuxt`), which is still a dev dependency that executes
   # during the docs build in CI.
   '@tiptap/core': '>=3.30.4 <4'
   # nuxt 4.5.1's `@nuxt/vite-builder` declares `vite: ^8.1.5` and imports
@@ -148,7 +148,7 @@ overrides:
   nuxt: '>=4.5.2 <5'
   # Dedupe pins, not security floors. `nuxt` alone is not enough: `@nuxt/kit` and
   # `@nuxt/schema` are separate packages that the `nuxt` override does not reach, and
-  # dependents declaring `^4.5.1` (`@bitrix24/b24ui-nuxt`, `@nuxt/content`, `@nuxt/image`,
+  # dependents declaring `^4.5.1` (`@bxshefby/b24ui-nuxt`, `@nuxt/content`, `@nuxt/image`,
   # `@nuxtjs/mdc`) otherwise keep a second 4.5.1 copy alive next to nuxt's own 4.5.2 —
   # two `Nuxt`/`NuxtConfig` types in one `nuxt typecheck`. Move all three in lockstep.
   '@nuxt/kit': '>=4.5.2 <5'
@@ -167,7 +167,7 @@ overrides:
   '@unhead/vue': '>=3.3.2 <4'
   # Dedupe pin. Nothing in this repository declares `vue`, so its version is
   # decided entirely by transitive resolution — and a bump can split it: `nuxt`,
-  # `vue-router` and `@nuxt/vite-builder` held 3.5.40 while `@bitrix24/b24ui-nuxt`,
+  # `vue-router` and `@nuxt/vite-builder` held 3.5.40 while `@bxshefby/b24ui-nuxt`,
   # `@vueuse/core`, `@comark/vue` and friends resolved 3.5.43, so the tree carried
   # two copies of vue at once.
   #
