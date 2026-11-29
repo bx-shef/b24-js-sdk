@@ -5,6 +5,7 @@ import { assistantGuard, assertMessages, chargeAssistant, trimToolOutputs, chatE
 import { z } from 'zod'
 import { tools as mcpToolDefinitions } from '#nuxt-mcp-toolkit/tools.mjs'
 import { parseChatContext, contextPrompt } from '../utils/chatContext'
+import { requestDevelopmentTool } from '../utils/devRequestTool'
 
 /**
  * @docs https://ai-sdk.dev/providers/ai-sdk-providers/deepseek
@@ -82,9 +83,6 @@ export default defineEventHandler(async (event) => {
 
   const abortController = abortOnDisconnect(event)
 
-  // Ссылка на страницу заявки: baseURL сайта (на GitHub Pages — с префиксом) + /request
-  const requestUrl = `${(useRuntimeConfig().app?.baseURL ?? '/').replace(/\/$/, '')}/request?source=chat`
-
   const system = `You are a helpful assistant for Bitrix24 JS SDK, a JavaScript/TypeScript SDK for the Bitrix24 REST API. Use your knowledge base tools to search for relevant information before answering questions.
 
 The documentation is in Russian. Always answer in Russian, whatever language the question is in; keep code, identifiers and REST method names as they are. Do not narrate tool use (no "I'll look up…", "Let me search…") in any language: the reader sees only the answer, so start straight with it.
@@ -99,8 +97,8 @@ Guidelines:
 - Be concise and direct in your responses.
 
 **Development requests:**
-- If the question calls for custom development (an integration, an application, portal customization, a migration, anything the SDK or the documentation does not cover), or the user reports an SDK bug, or asks for a specialist, or you found no answer in the documentation — answer briefly with whatever you can and offer to leave a development request, with the Markdown link \`[Оставить заявку на разработку](${requestUrl})\`.
-- Do not push the link on ordinary documentation questions. Write the offer in Russian.
+- If the question calls for custom development (an integration, an application, portal customization, a migration, anything the SDK or the documentation does not cover), or the user reports an SDK bug, or asks for a specialist, or you found no answer in the documentation — answer briefly with whatever you can and call the \`request_development\` tool (\`kind\`: feature, bug or question; \`summary\` — a draft request in Russian up to 1500 characters: what is needed and why, a code sample or reproduction steps, no personal data). The window shows the draft in a card with a button that opens the request form; do not repeat the draft in your answer and do not write any link to the form yourself.
+- Do not offer a request on ordinary documentation questions.
 
 General Code Design Guidelines:
 - Try to use TypeScript wherever appropriate and practical.
@@ -135,7 +133,8 @@ Bitrix24 UI components (\`@bxshefby/b24ui-nuxt\`: \`B24Table\`, \`B24Button\` an
     experimental_transform: smoothStream(),
     stopWhen: stepCountIs(maxStepCount),
     tools: {
-      ...mcpTools
+      ...mcpTools,
+      request_development: requestDevelopmentTool
     },
     onError: ({ error }) => logChatError(error)
   }).toUIMessageStreamResponse({

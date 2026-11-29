@@ -3,6 +3,7 @@ import type { UIMessageStreamWriter, ToolCallPart, ToolSet } from 'ai'
 import { createMCPClient } from '@ai-sdk/mcp'
 import { createDeepSeek } from '@ai-sdk/deepseek'
 import { assistantGuard, assertMessages, chargeAssistant, trimToolOutputs, chatErrorText, logChatError, readJsonBody, abortOnDisconnect } from '../utils/guard'
+import { requestDevelopmentTool } from '../../../../../server/utils/devRequestTool'
 
 const MAX_STEPS = 10
 
@@ -19,7 +20,7 @@ function stopWhenResponseComplete({ steps }: { steps: any[] }): boolean {
   return steps.length >= MAX_STEPS
 }
 
-function getSystemPrompt(siteName: string, requestUrl: string) {
+function getSystemPrompt(siteName: string) {
   return `You are the documentation assistant for ${siteName}. Help users navigate and understand the project documentation.
 
 **Your identity:**
@@ -44,8 +45,8 @@ function getSystemPrompt(siteName: string, requestUrl: string) {
 - Stick to URLs from tool results (\`url\` / \`path\`) so links stay valid
 
 **Development requests:**
-- If the question calls for custom development (an integration, an application, portal customization, a migration, anything the SDK or the documentation does not cover), or the user reports an SDK bug, or asks for a specialist, or you found no answer in the documentation — answer briefly with whatever you can and offer to leave a development request, with the Markdown link \`[Оставить заявку на разработку](${requestUrl})\`.
-- Do not push the link on ordinary documentation questions. Write the offer in Russian.
+- If the question calls for custom development (an integration, an application, portal customization, a migration, anything the SDK or the documentation does not cover), or the user reports an SDK bug, or asks for a specialist, or you found no answer in the documentation — answer briefly with whatever you can and call the \`request_development\` tool (\`kind\`: feature, bug or question; \`summary\` — a draft request in Russian up to 1500 characters: what is needed and why, a code sample or reproduction steps, no personal data). The window shows the draft in a card with a button that opens the request form; do not repeat the draft in your answer and do not write any link to the form yourself.
+- Do not offer a request on ordinary documentation questions.
 
 **FORMATTING RULES (CRITICAL):**
 - NEVER use markdown headings (#, ##, ###, etc.)
@@ -77,7 +78,6 @@ export default defineEventHandler(async (event) => {
   const mcpServer = config.bxAssistant.mcpServer
   const isExternalUrl = mcpServer.startsWith('http://') || mcpServer.startsWith('https://')
   const baseURL = config.app?.baseURL?.replace(/\/$/, '') || ''
-  const requestUrl = `${baseURL}/request?source=chat`
   const mcpUrl = isExternalUrl
     ? mcpServer
     : import.meta.dev
@@ -105,9 +105,9 @@ export default defineEventHandler(async (event) => {
         maxRetries: 2,
         abortSignal: abortController.signal,
         stopWhen: stopWhenResponseComplete,
-        system: getSystemPrompt(siteName, requestUrl),
+        system: getSystemPrompt(siteName),
         messages: modelMessages,
-        tools: mcpTools as ToolSet,
+        tools: { ...(mcpTools as ToolSet), request_development: requestDevelopmentTool },
         onError: ({ error }) => logChatError(error),
         onStepFinish: ({ toolCalls }: { toolCalls: ToolCallPart[] }) => {
           if (toolCalls.length === 0) return

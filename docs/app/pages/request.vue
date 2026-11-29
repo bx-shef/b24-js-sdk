@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // Заявка на разработку: CRM-форма Битрикс24 в iframe страницы-обёртки
 // (docs/public/b24-form.html, копия bx-shef/toolsai site/landing/b24-form.html).
-// Продукт и тип заявки — b24-js-sdk / request: так сделка в CRM отличается от заявок shef.toolsai.
+// Продукт и тип заявки — b24-js-sdk / dev (тип общий с b24-ui, #44): так сделка в CRM отличается от заявок shef.toolsai.
+import { DEV_REQUEST_GOALS, DEV_REQUEST_TYPE } from '~~/shared/devRequest'
+
 const config = useRuntimeConfig()
 const route = useRoute()
 const { track } = useAnalytics()
@@ -38,7 +40,7 @@ const frameSrc = computed(() => {
     + `?script=${e(FORM.script)}`
     + `&form=${e(`inline/${FORM.id}/${FORM.secret}`)}`
     + `&product=${e('b24-js-sdk')}`
-    + `&type=${e('request')}`
+    + `&type=${e(DEV_REQUEST_TYPE)}`
 })
 
 const frame = useTemplateRef<HTMLIFrameElement>('frame')
@@ -91,12 +93,12 @@ function onMessage(event: MessageEvent) {
     return
   }
   if (event.data === 'b24:form:submit') {
-    track('Development Request Sent', { source: source.value })
+    track(DEV_REQUEST_GOALS.submitted, { source: source.value })
   }
 }
 
 onMounted(() => {
-  track('Development Request Opened', { source: source.value })
+  track(DEV_REQUEST_GOALS.opened, { source: source.value })
   window.addEventListener('message', onMessage)
   watchConsent()
 })
