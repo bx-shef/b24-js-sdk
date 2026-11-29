@@ -38,13 +38,9 @@
   - Description: `JS SDK для REST API Битрикс24 — форк bitrix24/b24jssdk: пакеты @bxshefby/b24jssdk и @bxshefby/b24jssdk-nuxt, документация на русском, MCP для AI-агентов`
   - Website: `https://b24-js-sdk.bx-shef.by`
   - Topics: `bitrix24`, `bitrix24-rest-api`, `sdk`, `javascript`, `typescript`, `nuxt`, `mcp`
-- **Сервер, не срочно (#170).** Compose на сервере привести к репозиторию (сервис `sdk-docs` вместо `docs`, чтобы с соседом
-  не было общего имени). Сайт SDK недоступен несколько секунд:
-  ```bash
-  cd /home/bitrix/b24-js-sdk-docs && curl -fsSLo docker-compose.prod.yml https://raw.githubusercontent.com/bx-shef/b24-js-sdk/main/deploy/docker-compose.prod.yml && docker rm -f b24-js-sdk-docs && docker compose -f docker-compose.prod.yml up -d
-  ```
-
 ## Решено
+
+- 2026-11-29 — #170: на сервере сервис `sdk-docs`, контейнер пересоздан владельцем; сайт и MCP SDK — 200, домен b24-ui стабилен.
 
 - 2026-11-29 — #166: чат SDK читает MCP b24-ui на том же сервере — `extra_hosts` (#169), проверка из контейнера `status 200`.
 
