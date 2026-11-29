@@ -38,21 +38,15 @@
   - Description: `JS SDK для REST API Битрикс24 — форк bitrix24/b24jssdk: пакеты @bxshefby/b24jssdk и @bxshefby/b24jssdk-nuxt, документация на русском, MCP для AI-агентов`
   - Website: `https://b24-js-sdk.bx-shef.by`
   - Topics: `bitrix24`, `bitrix24-rest-api`, `sdk`, `javascript`, `typescript`, `nuxt`, `mcp`
-- **Сервер: домен b24-ui через раз открывает сайт SDK (#166) — срочно.** Снаружи `https://b24-ui.bx-shef.by/` по очереди
-  отдаёт то сайт UI, то сайт SDK (10 запросов: 5 и 5), и чат SDK получает от «b24-ui» наши же инструменты. Вероятная
-  причина — у обоих compose сервис называется `docs`, и в общей сети `proxy-net` это имя ведёт на оба контейнера.
-  1. Проверка причины (вывод пришлите):
-     ```bash
-     docker exec proxy getent hosts docs; grep -n "b24-ui.bx-shef.by" -A20 /home/bitrix/b24-proxy/conf.d/default.conf | grep "proxy_pass\|set \$up"
-     ```
-     Два адреса у `docs` и `docs:3000` в блоке b24-ui — причина подтверждена.
-  2. Исправление с нашей стороны (сервис переименован в `sdk-docs`) — от `bitrix`, контейнер пересоздаётся, сайт SDK
-     недоступен несколько секунд:
-     ```bash
-     cd /home/bitrix/b24-js-sdk-docs && curl -fsSLo docker-compose.prod.yml https://raw.githubusercontent.com/bx-shef/b24-js-sdk/main/deploy/docker-compose.prod.yml && docker rm -f b24-js-sdk-docs && docker compose -f docker-compose.prod.yml up -d
-     ```
+- **Сервер, не срочно (#170).** Compose на сервере привести к репозиторию (сервис `sdk-docs` вместо `docs`, чтобы с соседом
+  не было общего имени). Сайт SDK недоступен несколько секунд:
+  ```bash
+  cd /home/bitrix/b24-js-sdk-docs && curl -fsSLo docker-compose.prod.yml https://raw.githubusercontent.com/bx-shef/b24-js-sdk/main/deploy/docker-compose.prod.yml && docker rm -f b24-js-sdk-docs && docker compose -f docker-compose.prod.yml up -d
+  ```
 
 ## Решено
+
+- 2026-11-29 — #166: чат SDK читает MCP b24-ui на том же сервере — `extra_hosts` (#169), проверка из контейнера `status 200`.
 
 - 2026-11-29 — #44: заявка с обоих сайтов — тип `dev`, в чате инструмент `request_development` с карточкой (адрес формы —
   константа окна), цели Метрики `Dev Request Suggested` / `Dev Request Form Opened` / `Dev Request Form Submitted` — как у
