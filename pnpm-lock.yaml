@@ -239,6 +239,9 @@ importers:
       dotenv:
         specifier: ^18.0.10
         version: 18.0.10
+      esbuild:
+        specifier: '>=0.28.1 <0.29'
+        version: 0.28.2
       eslint:
         specifier: ^10.15.0
         version: 10.15.0(jiti@2.7.0)(supports-color@10.2.2)
@@ -359,6 +362,9 @@ importers:
       nuxt-schema-org:
         specifier: ^6.4.3
         version: 6.4.3(a4c5ff832264bc926ecb646cb6d86499)
+      parse5:
+        specifier: ^8.1.1
+        version: 8.1.1
       pathe:
         specifier: ^2.0.3
         version: 2.0.3

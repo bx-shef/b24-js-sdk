@@ -1,0 +1,60 @@
+/**
+ * clearMD (сайт документации, `/raw/*.md` и llms.txt): HTML-таблицы из MDC в Markdown (#131).
+ *
+ * Ячейки собираются обходом дерева parse5, а не снятием тегов регуляркой: `/<[^>]+>/g` за один проход
+ * оставлял хвосты вроде `ipt>` из `<scr<script>ipt>` (CodeQL js/incomplete-multi-character-sanitization).
+ *
+ * Portal-free (`jsSdk:unit`).
+ */
+import { describe, it, expect } from 'vitest'
+import { clearMD } from '../../../docs/server/utils/clearMD'
+
+const table = (body: string) => `До\n\n<table>${body}</table>\n\nПосле`
+
+describe('clearMD: HTML-таблицы в Markdown', () => {
+  it('заголовок, разделитель и строки', () => {
+    const out = clearMD(table('<thead><tr><th>Параметр</th><th>Тип</th></tr></thead><tbody><tr><td>id</td><td>number</td></tr></tbody>'))
+    expect(out).toBe('До\n\n| Параметр | Тип |\n| --- | --- |\n| id | number |\n\nПосле')
+  })
+
+  it('code — в обратных кавычках без пробелов, strong — в **, вложенный code внутри strong', () => {
+    const out = clearMD(table('<tr><th>a</th></tr><tr><td><strong> важно  <code> Promise&lt; T &gt; </code> </strong> и <code><span>a</span> <span>b</span></code></td></tr>'))
+    expect(out).toContain('| **важно `Promise<T>`** и `ab` |')
+  })
+
+  it('переносы и лишние пробелы в ячейке схлопываются', () => {
+    const out = clearMD(table('<tr><th>a</th></tr><tr><td>\n  один\n   два  </td></tr>'))
+    expect(out).toContain('| один два |')
+  })
+
+  it('из вложенных и обрезанных тегов в ячейке не остаётся ни одного тега', () => {
+    // `<scr<script>` по правилам HTML — тег с именем `scr<script`, а `ipt>alert(1)` — текст внутри него
+    const out = clearMD(table('<tr><th>a</th></tr><tr><td>x<scr<script>ipt>alert(1)</script>y<img src=x onerror=alert(1)></td></tr>'))
+    expect(out).toContain('| xipt>alert(1)y |')
+  })
+
+  it('< вне code остаётся сущностью, в code — текстом', () => {
+    const out = clearMD(table('<tr><th>a</th></tr><tr><td>&lt;script&gt; <code>a&lt;b</code></td></tr>'))
+    expect(out).toContain('| &lt;script> `a<b` |')
+    expect(out).not.toContain('<script')
+  })
+
+  it('обратная кавычка внутри code не закрывает span: забор длиннее', () => {
+    const out = clearMD(table('<tr><th>a</th></tr><tr><td><code>a&#96;&lt;img/src=x/onerror=alert(1)&gt;&#96;b</code></td></tr>'))
+    expect(out).toContain('| ``a`<img/src=x/onerror=alert(1)>`b`` |')
+    expect(clearMD(table('<tr><th>a</th></tr><tr><td><code>``x</code></td></tr>'))).toContain('| ``` ``x ``` |')
+  })
+
+  it('& и > в тексте вне code остаются как есть', () => {
+    expect(clearMD(table('<tr><th>a</th></tr><tr><td>Q &amp; A, 1 &gt; 0</td></tr>'))).toContain('| Q & A, 1 > 0 |')
+  })
+
+  it('code и strong рядом склеиваются без пробела, как раньше', () => {
+    expect(clearMD(table('<tr><th>a</th></tr><tr><td><code>x</code> <strong>y</strong> и <strong>z</strong> <code>w</code></td></tr>'))).toContain('| `x`**y** и **z**`w` |')
+  })
+
+  it('таблица без строк остаётся как есть', () => {
+    const src = table('')
+    expect(clearMD(src)).toContain('<table></table>')
+  })
+})
