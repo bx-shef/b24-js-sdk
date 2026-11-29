@@ -6,6 +6,8 @@ import { AbstractFormatter } from './abstract-formatter'
  */
 export type TelegramParseMode = 'HTML' | 'Markdown' | 'MarkdownV2'
 
+const LEGACY_MARKDOWN_RESERVED = new Set(['_', '*', '`', '['])
+
 /**
  * TelegramFormatter
  *
@@ -129,7 +131,9 @@ export class TelegramFormatter extends AbstractFormatter implements Formatter {
     if (this.parseMode === 'MarkdownV2') {
       return this._escapeMarkdownV2(text)
     }
-    return text.replace(/[_*`[]/g, '\\$&')
+    // В устаревшем Markdown «\» экранирует только `_`, `*`, `` ` ``, `[`, а перед другим символом остаётся буквой. Её не
+    // удваиваем: Telegram показал бы две косые. `a\_b` уходит как `a\\_b` и читается как «\» и «_»
+    return Array.from(text, char => LEGACY_MARKDOWN_RESERVED.has(char) ? `\\${char}` : char).join('')
   }
 
   // Текст внутри `code` и ```pre```: в MarkdownV2 экранируются только «`» и «\», в старом Markdown экранирования

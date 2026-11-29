@@ -48,6 +48,10 @@ describe('Markdown (устаревший)', () => {
     expect(text).toContain('a\\_b\\*c\\`d\\[e]f.g!')
   })
 
+  it('«\\» не удваивается: экранирует она только _ * ` [', () => {
+    expect(legacy().format(record('C:\\dir a\\_b'))).toContain('C:\\dir a\\\\_b')
+  })
+
   it('обратная кавычка в code и блоке JSON заменяется на \', экранировать её там нельзя', () => {
     const text = legacy().format(record('m', { q: 'x`y' }, 'c`h'))
     expect(text).toContain('`c\'h`')
