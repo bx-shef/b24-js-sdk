@@ -18,7 +18,7 @@ useHead({
 })
 
 useSeoMeta({
-  titleTemplate: '%s - Bitrix24 JS SDK',
+  titleTemplate: '%s - JS SDK для Битрикс24',
   title: props.error.status,
   // Страница ошибки в поиск не попадает
   robots: 'noindex'
@@ -26,7 +26,7 @@ useSeoMeta({
 
 if (import.meta.server) {
   useSeoMeta({
-    ogSiteName: 'Bitrix24 JS SDK',
+    ogSiteName: 'JS SDK для Битрикс24',
     twitterCard: 'summary_large_image'
   })
 }

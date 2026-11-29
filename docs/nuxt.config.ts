@@ -109,7 +109,7 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
 
   site: {
-    name: 'Bitrix24 JS SDK'
+    name: 'JS SDK для Битрикс24'
   },
 
   content: {
