@@ -81,7 +81,7 @@ function textOf(node: HtmlNode): string {
 // Текст ячейки: `code` — в обратных кавычках без пробелов внутри, `strong` — в `**`, остальное — текст
 function cellText(node: HtmlNode): string {
   if (isElement(node, 'code')) {
-    return '`' + textOf(node).trim().replace(/\s+/g, '') + '`'
+    return codeSpan(textOf(node).trim().replace(/\s+/g, ''))
   }
   if (isElement(node, 'strong')) {
     return '**' + childrenOf(node).map(cellText).join('').trim().replace(/\s+/g, ' ') + '**'
@@ -92,10 +92,19 @@ function cellText(node: HtmlNode): string {
   return childrenOf(node).map(cellText).join('')
 }
 
-// parse5 раскрывает сущности: `&lt;script&gt;` в тексте ячейки стал бы тегом в выводе. Вне `code` возвращаем их
-// обратно (как и было при снятии тегов регуляркой); внутри обратных кавычек это код, там текст как есть.
+// parse5 раскрывает сущности: `&lt;script&gt;` в тексте ячейки стал бы тегом в выводе. Вне `code` возвращаем `<`
+// обратно в `&lt;` — тег начинается только с него; `&` и `>` оставляем, как было при снятии тегов регуляркой.
 function escapeHtml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  return text.replace(/</g, '&lt;')
+}
+
+// Code span по CommonMark: забор из обратных кавычек длиннее самой длинной серии внутри, иначе кавычка из
+// содержимого (в том числе раскрытая `&#96;`) закрыла бы span и вынесла остаток — с тегом — наружу.
+function codeSpan(text: string): string {
+  const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map(run => run.length))
+  const fence = '`'.repeat(longest + 1)
+  const pad = text.startsWith('`') || text.endsWith('`') ? ' ' : ''
+  return `${fence}${pad}${text}${pad}${fence}`
 }
 
 function findAll(node: HtmlNode, names: string[], out: DefaultTreeAdapterMap['element'][] = []): DefaultTreeAdapterMap['element'][] {
