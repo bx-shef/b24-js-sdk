@@ -35,15 +35,6 @@ useSeoMeta({
   ogDescription: page.value.description
 })
 
-// Numeric-prefix ordering: recipe files are named "<n>.slug.md" so their stem
-// ("…/99.examples/10.error-handling") must be sorted by that leading number,
-// not lexicographically ("10" would otherwise sort before "2").
-const stemOrder = (stem?: string) => {
-  const seg = (stem ?? '').split('/').pop() ?? ''
-  const n = Number.parseInt(seg, 10)
-  return Number.isNaN(n) ? Number.MAX_SAFE_INTEGER : n
-}
-
 // Заголовки карточек — без приставки «Рецепт:» у страниц рецептов, с заглавной буквы
 const cardTitle = (title?: string) => {
   const text = (title ?? '').replace(/^(Recipe|Рецепт):\s*/, '')
@@ -65,37 +56,6 @@ const cookbookCards = computed(() =>
     (a, b) => (a.cookbookOrder ?? Number.MAX_SAFE_INTEGER) - (b.cookbookOrder ?? Number.MAX_SAFE_INTEGER)
   )
 )
-
-// Extended catalogue — every non-featured `category: examples` recipe that
-// declares `stack`/`scopes`, in file (numeric-prefix) order.
-const { data: catalogueData } = await useAsyncData('index-catalogue', () =>
-  queryCollection('docs')
-    .where('category', '=', 'examples')
-    .select('title', 'description', 'path', 'stem', 'stack', 'scopes', 'featured')
-    .all()
-)
-const catalogueRecipes = computed(() =>
-  [...(catalogueData.value ?? [])]
-    .filter(recipe => !recipe.featured && (recipe.stack || recipe.scopes))
-    .sort((a, b) => stemOrder(a.stem) - stemOrder(b.stem))
-)
-
-// "All recipes" filter by area, matched against the recipes' `scopes` field (#99)
-const recipeFilters = [
-  { label: 'Все', value: '' },
-  { label: 'CRM', value: 'crm' },
-  { label: 'Задачи', value: 'task' },
-  { label: 'Диск', value: 'disk' },
-  { label: 'Чаты', value: 'im' },
-  { label: 'OAuth', value: 'oauth' }
-]
-const recipeFilter = ref('')
-const filteredRecipes = computed(() => {
-  if (!recipeFilter.value) {
-    return catalogueRecipes.value
-  }
-  return catalogueRecipes.value.filter(recipe => String(recipe.scopes ?? '').toLowerCase().split(/[\s,]+/).includes(recipeFilter.value))
-})
 
 const iconFromIconName = (iconName?: string) => {
   if (!iconName) {
@@ -142,7 +102,7 @@ const iconFromIconName = (iconName?: string) => {
 
     <div class="pt-6">
       <!-- Cookbook -->
-      <B24Container class="px-[22px] lg:px-8 pb-10">
+      <B24Container class="px-[22px] lg:px-8 pb-16">
         <h2 class="text-2xl font-bold mb-2 text-label">
           Рецепты
         </h2>
@@ -171,60 +131,10 @@ const iconFromIconName = (iconName?: string) => {
             </B24Card>
           </NuxtLink>
         </div>
-      </B24Container>
-
-      <!-- Все рецепты — плиткой с фильтром по области (#99) -->
-      <B24Container class="px-[22px] lg:px-8 pb-16">
-        <h2 class="text-2xl font-bold mb-1 text-label">
-          Все рецепты
-        </h2>
-        <p class="text-muted mb-4">
-          Сквозные скрипты на TypeScript: укажите в <code>B24_HOOK</code> адрес входящего вебхука и запустите через <code>tsx</code>.
-        </p>
-        <div class="flex flex-wrap gap-2 mb-5" role="group" aria-label="Фильтр рецептов по области">
-          <B24Button
-            v-for="filter in recipeFilters"
-            :key="filter.value"
-            size="sm"
-            :color="recipeFilter === filter.value ? 'air-primary' : 'air-tertiary'"
-            :aria-pressed="recipeFilter === filter.value"
-            :label="filter.label"
-            @click="recipeFilter = filter.value"
-          />
-        </div>
-        <p v-if="filteredRecipes.length === 0" class="text-muted mb-4">
-          В этой области рецептов пока нет.
-        </p>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <NuxtLink
-            v-for="recipe in filteredRecipes"
-            :key="recipe.path"
-            :to="recipe.path"
-            class="group block"
-          >
-            <B24Card
-              :b24ui="{
-                root: 'h-full transition-[transform,box-shadow] duration-200 hover:shadow-xl hover:-translate-y-0.5 cursor-pointer',
-                body: 'p-4 flex flex-col gap-2 h-full'
-              }"
-            >
-              <p class="font-semibold text-label">
-                {{ cardTitle(recipe.title) }}
-              </p>
-              <p class="text-sm text-muted grow">
-                {{ recipe.description }}
-              </p>
-              <p class="text-xs text-legend">
-                {{ recipe.stack }}<template v-if="recipe.scopes">
-                  · права: <code>{{ recipe.scopes }}</code>
-                </template>
-              </p>
-            </B24Card>
-          </NuxtLink>
-        </div>
+        <!-- Полный каталог с фильтром — на странице «Примеры» (#134, A4) -->
         <div class="mt-6 flex flex-wrap items-center gap-3">
-          <B24Button to="/docs/examples" color="air-secondary">
-            Все примеры →
+          <B24Button to="/docs/examples/#расширенный-каталог" color="air-secondary">
+            Все рецепты →
           </B24Button>
           <B24Button to="/request?source=home" color="air-tertiary">
             Нужна доработка? Оставить заявку
