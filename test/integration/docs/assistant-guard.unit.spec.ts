@@ -6,7 +6,8 @@ vi.mock('h3', () => ({
   getHeader: () => undefined,
   getRequestIP: () => undefined
 }))
-import { assertMessages, messageText, trimToolOutputs } from '../../../docs/modules/bx-assistant/runtime/server/utils/guard'
+import { EventEmitter } from 'node:events'
+import { assertMessages, messageText, trimToolOutputs, readJsonBody, abortOnDisconnect } from '../../../docs/modules/bx-assistant/runtime/server/utils/guard'
 
 const user = (text: string) => ({ id: 'u', role: 'user', parts: [{ type: 'text', text }] })
 // What the chat window sends back after an answer that read a documentation page:
@@ -78,5 +79,85 @@ describe('assistant guard — chat errors', () => {
     expect(chatErrorStatus(retried)).toBe(429)
     expect(chatErrorText(retried)).toMatch(/слишком много запросов/)
     expect(chatErrorText(new Error('x'))).toMatch(/Не получилось ответить/)
+  })
+})
+
+// Событие h3 с телом из кусков: req — поток событий data / end, как IncomingMessage
+function bodyEvent(chunks: string[]) {
+  const req = Object.assign(new EventEmitter(), {
+    paused: false,
+    destroyed: false,
+    pause() {
+      this.paused = true
+    },
+    destroy() {
+      this.destroyed = true
+    }
+  })
+  const res = new EventEmitter()
+  setTimeout(() => {
+    for (const chunk of chunks) {
+      if (!req.paused) req.emit('data', Buffer.from(chunk))
+    }
+    if (!req.paused) req.emit('end')
+  })
+  return { node: { req, res }, req, res } as any
+}
+
+describe('assistant guard — readJsonBody (#134, A2)', () => {
+  it('читает JSON из кусков', async () => {
+    await expect(readJsonBody(bodyEvent(['{"messages":', '[1]}']))).resolves.toEqual({ messages: [1] })
+  })
+
+  it('слишком большое тело — 413 до разбора, соединение рвётся только после ответа', async () => {
+    const event = bodyEvent(['{"a":"', 'x'.repeat(60), '"}'])
+    await expect(readJsonBody(event, 50)).rejects.toMatchObject({ status: 413 })
+    expect(event.req.paused).toBe(true)
+    expect(event.req.destroyed).toBe(false)
+    event.res.emit('finish')
+    expect(event.req.destroyed).toBe(true)
+  })
+
+  it('пустое тело, не JSON, массив и null — 400', async () => {
+    for (const chunks of [[], ['{oops'], ['[1,2]'], ['null']]) {
+      await expect(readJsonBody(bodyEvent(chunks)), JSON.stringify(chunks)).rejects.toMatchObject({ status: 400 })
+    }
+  })
+})
+
+describe('assistant guard — abortOnDisconnect (#134, A2)', () => {
+  const connection = () => {
+    const socket = new EventEmitter()
+    const req = Object.assign(new EventEmitter(), { socket })
+    const res = Object.assign(new EventEmitter(), { writableFinished: false })
+    return { event: { node: { req, res } } as any, req, res, socket }
+  }
+
+  it('закрытие запроса после чтения тела генерацию не отменяет', () => {
+    const { event, req } = connection()
+    const controller = abortOnDisconnect(event)
+    req.emit('close')
+    expect(controller.signal.aborted).toBe(false)
+  })
+
+  it('ответ закрылся до конца потока — отмена', () => {
+    const { event, res } = connection()
+    const controller = abortOnDisconnect(event)
+    res.emit('close')
+    expect(controller.signal.aborted).toBe(true)
+  })
+
+  it('ответ дописан до конца — без отмены', () => {
+    const { event, res } = connection()
+    const controller = abortOnDisconnect(event)
+    res.writableFinished = true
+    res.emit('close')
+    expect(controller.signal.aborted).toBe(false)
+  })
+
+  it('на сокет не подписывается: он живёт между запросами', () => {
+    const { event, socket } = connection()
+    abortOnDisconnect(event)
+    expect(socket.listenerCount('close')).toBe(0)
   })
 })

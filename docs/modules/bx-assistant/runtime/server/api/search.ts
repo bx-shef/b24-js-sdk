@@ -2,7 +2,7 @@ import { streamText, convertToModelMessages, createUIMessageStream, createUIMess
 import type { UIMessageStreamWriter, ToolCallPart, ToolSet } from 'ai'
 import { createMCPClient } from '@ai-sdk/mcp'
 import { createDeepSeek } from '@ai-sdk/deepseek'
-import { assistantGuard, assertMessages, chargeAssistant, trimToolOutputs, chatErrorText, logChatError } from '../utils/guard'
+import { assistantGuard, assertMessages, chargeAssistant, trimToolOutputs, chatErrorText, logChatError, readJsonBody, abortOnDisconnect } from '../utils/guard'
 
 const MAX_STEPS = 10
 
@@ -67,7 +67,7 @@ function getSystemPrompt(siteName: string, requestUrl: string) {
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
   assistantGuard(event, config.public.bxAssistant?.enabled === true)
-  const { messages } = (await readBody<{ messages?: unknown }>(event)) || {}
+  const { messages } = await readJsonBody(event)
   assertMessages(messages)
   chargeAssistant(event)
 
@@ -93,8 +93,7 @@ export default defineEventHandler(async (event) => {
     apiKey: (process.env.DEEPSEEK_API_KEY ?? '').trim()
   })
 
-  const abortController = new AbortController()
-  event.node.req.on('close', () => abortController.abort())
+  const abortController = abortOnDisconnect(event)
 
   const stream = createUIMessageStream({
     onError: chatErrorText,

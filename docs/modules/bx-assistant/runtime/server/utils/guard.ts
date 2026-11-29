@@ -20,6 +20,8 @@ const MAX_MESSAGES = 30
 const MAX_MESSAGE_LENGTH = 32_000
 // The whole history, tool results included: bounds the request body.
 const MAX_HISTORY_LENGTH = 1_500_000
+// Тело запроса целиком, в байтах: проверяется ДО разбора JSON (readBody разбирает тело любого размера в память)
+export const MAX_BODY_BYTES = 2 * 1024 * 1024
 
 const perClient = new Map<string, { count: number, resetAt: number }>()
 let day = { count: 0, resetAt: 0 }
@@ -167,4 +169,69 @@ export function chatErrorText(error: unknown): string {
   return chatErrorStatus(error) === 429
     ? 'Сейчас слишком много запросов к помощнику. Попробуйте через минуту.'
     : 'Не получилось ответить. Попробуйте ещё раз или переформулируйте вопрос.'
+}
+
+/**
+ * Тело запроса как JSON, но не больше {@link MAX_BODY_BYTES}: тело читается кусками и обрывается на превышении,
+ * до разбора (#134, A2; так же в b24-ui — `docs/server/utils/chatGuard.ts`). Слишком большое — 413: чтение
+ * ставится на паузу, а соединение рвётся только после отправки ответа — иначе клиент вместо 413 получал обрыв.
+ * Пустое, не JSON или не объект — 400.
+ */
+export async function readJsonBody(event: H3Event, maxBytes: number = MAX_BODY_BYTES): Promise<Record<string, unknown>> {
+  const req = event.node.req
+  const raw = await new Promise<Buffer | 413 | 400>((resolve) => {
+    const chunks: Buffer[] = []
+    let size = 0
+    const done = (result: Buffer | 413 | 400) => {
+      req.off('data', onData)
+      req.off('end', onEnd)
+      req.off('error', onError)
+      resolve(result)
+    }
+    const onData = (chunk: Buffer | string) => {
+      const buffer = Buffer.from(chunk)
+      size += buffer.length
+      if (size > maxBytes) {
+        req.pause()
+        event.node.res.once('finish', () => req.destroy())
+        done(413)
+        return
+      }
+      chunks.push(buffer)
+    }
+    const onEnd = () => done(size ? Buffer.concat(chunks) : 400)
+    const onError = () => done(400)
+    req.on('data', onData)
+    req.on('end', onEnd)
+    req.on('error', onError)
+  })
+
+  if (raw === 413) {
+    throw createError({ status: 413, message: 'Request body is too large.' })
+  }
+  let body: unknown
+  try {
+    body = raw === 400 ? undefined : JSON.parse(raw.toString('utf-8'))
+  } catch {
+    // ниже — 400
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw createError({ status: 400, message: 'Invalid request body.' })
+  }
+  return body as Record<string, unknown>
+}
+
+/**
+ * Сигнал отмены генерации, когда посетитель ушёл: ответ закрылся до конца потока (так же и при обрыве сокета).
+ * `req.on('close')` для этого не годится — в Node 16+ он срабатывает сразу после чтения тела, а подписка после
+ * `readBody` не срабатывала никогда: ответ модели генерировался до конца и тратил ключ (#134, A2). На сокет не
+ * подписываемся: он живёт между запросами (keep-alive), и слушатели копились бы.
+ */
+export function abortOnDisconnect(event: H3Event): AbortController {
+  const controller = new AbortController()
+  const res = event.node.res
+  res.once('close', () => {
+    if (!res.writableFinished) controller.abort()
+  })
+  return controller
 }

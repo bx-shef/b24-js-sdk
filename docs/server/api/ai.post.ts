@@ -1,7 +1,7 @@
 // @memo we not use jsonSchema
 import { streamText, convertToModelMessages, smoothStream, stepCountIs, jsonSchema } from 'ai'
 import { createDeepSeek } from '@ai-sdk/deepseek'
-import { assistantGuard, assertMessages, chargeAssistant, trimToolOutputs, chatErrorText, logChatError } from '../../modules/bx-assistant/runtime/server/utils/guard'
+import { assistantGuard, assertMessages, chargeAssistant, trimToolOutputs, chatErrorText, logChatError, readJsonBody, abortOnDisconnect } from '../../modules/bx-assistant/runtime/server/utils/guard'
 import { z } from 'zod'
 import { tools as mcpToolDefinitions } from '#nuxt-mcp-toolkit/tools.mjs'
 import { parseChatContext, contextPrompt } from '../utils/chatContext'
@@ -66,7 +66,7 @@ function mcpToolsToAiTools() {
 export default defineEventHandler(async (event) => {
   assistantGuard(event, useRuntimeConfig().public.bxAssistant?.enabled === true)
 
-  const body = (await readBody<Record<string, unknown>>(event)) || {}
+  const body = await readJsonBody(event)
   const messages = body.messages
 
   assertMessages(messages)
@@ -80,8 +80,7 @@ export default defineEventHandler(async (event) => {
     apiKey: (process.env.DEEPSEEK_API_KEY ?? '').trim()
   })
 
-  const abortController = new AbortController()
-  event.node.req.on('close', () => abortController.abort())
+  const abortController = abortOnDisconnect(event)
 
   // Ссылка на страницу заявки: baseURL сайта (на GitHub Pages — с префиксом) + /request
   const requestUrl = `${(useRuntimeConfig().app?.baseURL ?? '/').replace(/\/$/, '')}/request?source=chat`
