@@ -82,16 +82,26 @@ describe('assistant guard — chat errors', () => {
   })
 })
 
-// Событие h3 с телом из кусков: req — асинхронный итератор, как IncomingMessage
+// Событие h3 с телом из кусков: req — поток событий data / end, как IncomingMessage
 function bodyEvent(chunks: string[]) {
-  const headers: Record<string, string> = {}
-  return {
-    node: {
-      req: (async function* () { yield* chunks.map(chunk => Buffer.from(chunk)) })(),
-      res: { setHeader: (name: string, value: string) => { headers[name] = value } }
+  const req = Object.assign(new EventEmitter(), {
+    paused: false,
+    destroyed: false,
+    pause() {
+      this.paused = true
     },
-    headers
-  } as any
+    destroy() {
+      this.destroyed = true
+    }
+  })
+  const res = new EventEmitter()
+  setTimeout(() => {
+    for (const chunk of chunks) {
+      if (!req.paused) req.emit('data', Buffer.from(chunk))
+    }
+    if (!req.paused) req.emit('end')
+  })
+  return { node: { req, res }, req, res } as any
 }
 
 describe('assistant guard — readJsonBody (#134, A2)', () => {
@@ -99,10 +109,13 @@ describe('assistant guard — readJsonBody (#134, A2)', () => {
     await expect(readJsonBody(bodyEvent(['{"messages":', '[1]}']))).resolves.toEqual({ messages: [1] })
   })
 
-  it('слишком большое тело — 413 и закрытие соединения, до разбора', async () => {
+  it('слишком большое тело — 413 до разбора, соединение рвётся только после ответа', async () => {
     const event = bodyEvent(['{"a":"', 'x'.repeat(60), '"}'])
     await expect(readJsonBody(event, 50)).rejects.toMatchObject({ status: 413 })
-    expect(event.headers.connection).toBe('close')
+    expect(event.req.paused).toBe(true)
+    expect(event.req.destroyed).toBe(false)
+    event.res.emit('finish')
+    expect(event.req.destroyed).toBe(true)
   })
 
   it('пустое тело, не JSON, массив и null — 400', async () => {
@@ -142,10 +155,9 @@ describe('assistant guard — abortOnDisconnect (#134, A2)', () => {
     expect(controller.signal.aborted).toBe(false)
   })
 
-  it('закрылся сокет — отмена', () => {
+  it('на сокет не подписывается: он живёт между запросами', () => {
     const { event, socket } = connection()
-    const controller = abortOnDisconnect(event)
-    socket.emit('close')
-    expect(controller.signal.aborted).toBe(true)
+    abortOnDisconnect(event)
+    expect(socket.listenerCount('close')).toBe(0)
   })
 })
