@@ -129,7 +129,7 @@ async function readLimited(res: Response, maxBytes: number): Promise<string | nu
   if (length > maxBytes) return null
   if (!res.body) {
     const body = await res.text()
-    return body.length > maxBytes ? null : body
+    return Buffer.byteLength(body) > maxBytes ? null : body
   }
   const reader = res.body.getReader()
   const chunks: Uint8Array[] = []

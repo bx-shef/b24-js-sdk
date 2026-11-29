@@ -13,13 +13,13 @@ export function createUiTools(budget = createUiBudget()) {
       inputSchema: z.object({
         search: z.string().min(1).max(100).optional().describe('Что искать, 1–100 знаков'),
         category: z.enum(UI_COMPONENT_CATEGORIES).optional().describe('Категория компонента')
-      }),
+      }).refine(v => v.search || v.category, 'Нужен search или category'),
       execute: async (input, options) => callUiTool(UI_TOOLS.searchComponents, input, { budget, signal: options?.abortSignal })
     }),
     [UI_TOOLS.getComponent]: tool({
       description: 'Документация компонента Bitrix24 UI: использование, примеры, API (props, slots, events). Имя — `B24Table`, `Table` или `table`. Чтобы ответ был короче, проси нужные разделы `sections`. Только чтение.',
       inputSchema: z.object({
-        componentName: z.string().min(2).max(40).describe('Имя компонента, например B24Table'),
+        componentName: z.string().min(2).max(40).regex(/^[a-z][\w-]*$/i).describe('Имя компонента, например B24Table'),
         sections: z.array(z.enum(UI_COMPONENT_SECTIONS)).min(1).max(4).optional().describe('Разделы: usage, examples, api, theme')
       }),
       execute: async (input, options) => callUiTool(UI_TOOLS.getComponent, input, { budget, signal: options?.abortSignal })

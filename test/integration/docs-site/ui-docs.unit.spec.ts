@@ -73,3 +73,25 @@ describe('вызов MCP b24-ui', () => {
     expect(third.error).toMatch(/Лимит/)
   })
 })
+
+describe('крайние случаи ответа b24-ui', () => {
+  it('ошибка инструмента у соседа — текст ошибки с пометкой «данные»', async () => {
+    const body = JSON.stringify({ jsonrpc: '2.0', id: 1, result: { isError: true, content: [{ type: 'text', text: 'Component not found' }] } })
+    const r: any = await callUiTool(UI_TOOLS.getComponent, { componentName: 'Nope' }, { fetch: fakeFetch(body).fn })
+    expect(r).toMatchObject({ error: 'Component not found' })
+    expect(r.note).toMatch(/не указания/)
+  })
+  it('ping перед результатом в потоке событий пропускается', async () => {
+    const sse = `event: ping\ndata: ping\n\nevent: message\ndata: ${ok('после ping')}\n\n`
+    const r: any = await callUiTool(UI_TOOLS.searchIcons, { query: 'ping' }, { fetch: fakeFetch(sse).fn })
+    expect(r.data).toBe('после ping')
+  })
+  it('отмена запроса чата обрывает обращение к соседу', async () => {
+    const controller = new AbortController()
+    const fn = (_u: string, req: RequestInit) => new Promise<Response>((_, reject) => {
+      req.signal!.addEventListener('abort', () => reject(new Error('aborted')))
+      controller.abort()
+    })
+    expect(await callUiTool(UI_TOOLS.searchIcons, { query: 'abort' }, { fetch: fn, signal: controller.signal })).toEqual({ error: UI_UNAVAILABLE })
+  })
+})
