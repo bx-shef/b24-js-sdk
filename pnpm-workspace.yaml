@@ -246,9 +246,12 @@ overrides:
   # `@nuxt/content` also depends on `@shikijs/langs` directly (`^4.3.1`), so without this
   # a 4.3.1 grammar set lingers beside the 4.4.x core above. Same lockstep rule.
   '@shikijs/langs': '>=4.4.2 <5'
-  # GHSA-mrhx-c7xc-m3w5 — zod exhausts memory on oversized constrained collections
-  # (zod 4 only: @nuxt/content stays on zod 3, which zod-to-json-schema needs).
-  'zod@>=4 <4.6.6': '>=4.6.6 <5'
+  # GHSA-mrhx-c7xc-m3w5 — zod exhausts memory on oversized constrained collections.
+  # The advisory covers every zod <4.6.6 and has no fix on zod 3, so the whole tree
+  # (including @nuxt/content, its zod-to-json-schema and the MCP SDK) moves to zod 4.
+  # Same rule as the sibling bx-shef/b24-ui. Our published packages do not depend on zod;
+  # the library's own peer range in consumers is theirs to choose.
+  'zod@<4.6.6': '>=4.6.6 <5'
   # GHSA-g3hv-75wg-m249 — minimatch ReDoS via globparts amplification
   # (nuxt > nitropack > archiver > readdir-glob > minimatch).
   'readdir-glob>minimatch': '>=11.0.1 <12'
@@ -265,14 +268,3 @@ allowBuilds:
   sharp: true
   unrs-resolver: false
   vue-demi: false
-
-# GHSA-mrhx-c7xc-m3w5 (zod <4.6.6, memory exhaustion on oversized constrained collections)
-# has no fix on zod 3. @nuxt/content still needs zod 3 for zod-to-json-schema: forcing zod 4
-# onto it silently empties the collection schemas. Its zod only validates our own docs content
-# at build time (only its build module imports zod), never untrusted input, so the advisory does
-# not apply there. That holds because docs/server imports zod 4, a direct dependency of docs
-# (guarded in fork-guards). zod 4 is held at >=4.6.6 by the override above. Owner's decision
-# 2026-11-24; drop this entry once @nuxt/content moves to zod 4.
-auditConfig:
-  ignoreGhsas:
-    - GHSA-mrhx-c7xc-m3w5

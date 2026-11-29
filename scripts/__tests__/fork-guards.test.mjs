@@ -370,11 +370,14 @@ test('SDK: luxon и синглтон Text не тянутся в ядро, frame
   assert.deepEqual(text, [], 'синглтон Text в ядре — импортируйте функцию из tools/text-core.ts')
 })
 
-// zod (#86): сервер сайта валидирует входящие запросы zod-ом (чат, MCP). Это zod 4 — прямая зависимость
-// docs; без неё `import 'zod'` разрешился бы в поднятый zod 3 от @nuxt/content (GHSA-mrhx-c7xc-m3w5 в исключениях).
-test('сайт: docs зависит от zod 4 напрямую', () => {
+// zod (#86): уязвимость GHSA-mrhx-c7xc-m3w5 затрагивает все zod <4.6.6, исправления для zod 3 нет, поэтому
+// всё дерево переведено на zod 4 через overrides (как в bx-shef/b24-ui), а исключение из аудита снято.
+test('zod: дерево на zod 4, GHSA-mrhx-c7xc-m3w5 не спрятан в исключениях аудита', () => {
+  const ws = read('pnpm-workspace.yaml')
+  assert.match(ws, /'zod@<4\.6\.6':\s*'>=4\.6\.6 <5'/, 'в pnpm-workspace.yaml нет override zod@<4.6.6 → >=4.6.6 <5')
+  assert.ok(!/ignoreGhsas[\s\S]*GHSA-mrhx-c7xc-m3w5/.test(ws), 'GHSA-mrhx-c7xc-m3w5 снова в auditConfig.ignoreGhsas — исправьте уязвимость, а не прячьте')
   const zod = JSON.parse(read('docs/package.json')).dependencies?.zod
-  assert.match(zod ?? '', /^\^4\./, 'docs/package.json без прямой зависимости zod ^4 — сервер возьмёт zod 3 из @nuxt/content')
+  assert.match(zod ?? '', /^\^4\./, 'docs/package.json без прямой зависимости zod ^4')
 })
 
 // Пометка «где выполняется» у примеров кода (#113): наш ProsePre поверх штатного из b24ui.
