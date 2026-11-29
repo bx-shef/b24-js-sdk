@@ -111,8 +111,16 @@ function extractTextFromHtml(html: string): string {
     return '**' + content.trim().replace(/\s+/g, ' ') + '**'
   })
 
+  // One pass can leave a tag behind: removing the inner `<b>` of `<scr<b>ipt>` joins the rest
+  // into a new `<script>`. Repeat until the string stops changing (CodeQL
+  // js/incomplete-multi-character-sanitization).
+  let previous: string
+  do {
+    previous = html
+    html = html.replace(/<[^>]+>/g, '')
+  } while (html !== previous)
+
   html = html
-    .replace(/<[^>]+>/g, '')
     .replace(/\s+/g, ' ')
     .trim()
 
