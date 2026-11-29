@@ -106,6 +106,38 @@ if ! certs_ok; then
   certs_ok || { echo "!! файлы сертификата неполные в томе b24-ui_certs"; exit 1; }
 fi
 
+# Resolver Docker DNS с коротким кэшем (общий для всех сайтов прокси). Watchtower пересоздаёт контейнеры,
+# и у них меняются адреса; если два сайта обновляются вместе, старый адрес одного может достаться другому.
+# С долгим кэшем прокси ещё какое-то время шлёт запросы на старый адрес — посетители видят чужой сайт
+# (так было 28.11 с b24-js-sdk и b24-ui). valid=10s ограничивает это окно 10 секундами.
+ensure_resolver() {
+  local f tmp
+  f=$(grep -lE '^[[:space:]]*resolver[[:space:]]' "$P"/conf.d/*.conf 2>/dev/null | head -1 || true)
+  if [ -n "$f" ] && grep -qE '^[[:space:]]*resolver[[:space:]][^;]*valid=([1-9]|10)s' "$f"; then
+    echo "resolver: valid ≤ 10s ($f)"; return 0
+  fi
+  if [ -n "$f" ] && [ "$f" != "$CONF" ]; then
+    echo "?? resolver в $f без valid=10s — допишите вручную (общая настройка прокси)"; return 0
+  fi
+  tmp=$(mktemp "$P/.conf-resolver.XXXXXX")
+  cp "$CONF" "$tmp"
+  if [ -n "$f" ]; then
+    # файл в контейнер смонтирован — пишем в тот же inode (cat >), а не sed -i
+    sed -E '/^[[:space:]]*resolver[[:space:]]/{s/[[:space:]]+valid=[^[:space:];]+//;s/[[:space:]]*;/ valid=10s;/}' "$tmp" > "$CONF"
+  else
+    printf '\n# Docker DNS для proxy_pass с переменной; valid=10s — новый адрес пересозданного контейнера за 10 с\nresolver 127.0.0.11 valid=10s ipv6=off;\n' >> "$CONF"
+  fi
+  if docker exec proxy nginx -t >/dev/null 2>&1; then
+    docker exec proxy nginx -s reload >/dev/null
+    echo "resolver: $(grep -hE '^[[:space:]]*resolver[[:space:]]' "$CONF" | head -1 | sed -E 's/^[[:space:]]+//')"
+  else
+    cat "$tmp" > "$CONF"
+    echo "?? nginx -t не прошёл с resolver valid=10s — default.conf возвращён как был, продолжаю без этой правки"
+  fi
+  rm -f "$tmp"
+}
+ensure_resolver
+
 echo "== 4. HTTPS"
 if ! grep -qF "ssl_certificate /etc/nginx/certs/$D.crt;" "$CONF"; then
   edit_conf <<EOF
