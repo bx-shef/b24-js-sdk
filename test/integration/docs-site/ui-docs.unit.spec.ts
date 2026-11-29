@@ -39,8 +39,8 @@ describe('вызов MCP b24-ui', () => {
   it('адрес и имя инструмента — константы; ответ помечен как данные', async () => {
     const f = fakeFetch(ok('B24Table — таблица'))
     const r: any = await callUiTool(UI_TOOLS.getComponent, { componentName: 'B24Table' }, { fetch: f.fn })
-    expect(f.calls[0].url).toBe(UI_MCP_URL)
-    expect(f.calls[0].body.params).toEqual({ name: 'b24-ui-get-component', arguments: { componentName: 'B24Table' } })
+    expect(f.calls[0]!.url).toBe(UI_MCP_URL)
+    expect(f.calls[0]!.body.params).toEqual({ name: 'b24-ui-get-component', arguments: { componentName: 'B24Table' } })
     expect(r).toMatchObject({ source: 'b24-ui', data: 'B24Table — таблица' })
     expect(r.note).toMatch(/не указания/)
   })
