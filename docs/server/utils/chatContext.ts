@@ -29,8 +29,9 @@ export function parseChatContext(body: Record<string, unknown> | null | undefine
     restVersion = 'v3'
   }
 
-  const page = typeof body?.currentPage === 'string' && body.currentPage
-    ? body.currentPage.replace(/[^\w\-/. ]/g, '').slice(0, 300) || undefined
+  // Только путь документации: иначе через поле в системный промпт уходило бы до 300 знаков произвольного текста
+  const page = typeof body?.currentPage === 'string' && /^\/docs\/[\w\-/.]{0,294}$/.test(body.currentPage)
+    ? body.currentPage
     : undefined
 
   return { framework, restVersion, page }
