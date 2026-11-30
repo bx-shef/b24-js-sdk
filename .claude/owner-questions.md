@@ -11,7 +11,6 @@
    (если осталась после 3.1.0), `dependabot/github_actions/github-actions-99b5b6d3c7`,
    `dependabot/npm_and_yarn/npm-minor-patch-b23d61b38a`, `dependabot/npm_and_yarn/nuxt-og-image-7.0.7` и ветки
    слитых PR — удалить на странице Branches.
-2. **Settings → Advanced Security → Private vulnerability reporting** — включить: на него ведёт `SECURITY.md`.
 3. **Доступ к `rivalsvarka-tech/b24`** для сверки REST API по ядру: дать GitHub-подключению Claude
    доступ к организации или добавить коллаборатора.
 4. **Нестабильные живые тесты** (deferredBatch, BatchByChunkV2) — #48, разбираемся позже.
@@ -33,6 +32,8 @@
   - Website: `https://b24-js-sdk.bx-shef.by`
   - Topics: `bitrix24`, `bitrix24-rest-api`, `sdk`, `javascript`, `typescript`, `nuxt`, `mcp`
 ## Решено
+
+- 2026-11-30 — Private vulnerability reporting включён (API: `enabled: true`), ссылка из `SECURITY.md` на `security/advisories/new` работает.
 
 - 2026-11-30 — Cookie и ПДн (#110): баннер согласия, «Настроить», политика https://offer.bx-shef.by/privacy/ и согласие в форме заявки (CRM-форма №5 портала) проверены владельцем — всё верно.
 
