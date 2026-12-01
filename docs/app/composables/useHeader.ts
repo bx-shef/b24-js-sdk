@@ -1,5 +1,5 @@
 import type { NavigationMenuItem } from '@bxshefby/b24ui-nuxt'
-import { VIBECODING_URL } from '../../shared/vibecoding'
+import { VIBECODING_URL } from '~~/shared/vibecoding'
 import { createSharedComposable } from '@vueuse/core'
 
 const isExamples = (path: string) => path === '/docs/examples' || path.startsWith('/docs/examples/')

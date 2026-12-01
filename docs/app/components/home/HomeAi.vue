@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { VIBECODING_URL } from '../../../shared/vibecoding'
+import { VIBECODING_URL } from '~~/shared/vibecoding'
 
 // Три пути «Для AI» — та же структура, что у UI и Icons (#178, bx-shef/b24-ui#193): вопрос в чате сайта,
 // подключение агента (MCP + навыки), создание приложения. Создание живёт на общей странице UI /vibecoding/ —
