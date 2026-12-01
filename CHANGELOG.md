@@ -1,5 +1,25 @@
 # Changelog
 
+## [3.3.0](https://github.com/bx-shef/b24-js-sdk/compare/v3.2.0...v3.3.0) (2026-12-01)
+
+
+### Pull: исправления, поведение как в основном клиенте ядра
+
+Переподключение и хранение настроек — как в основном клиенте Push & Pull ядра Битрикс24 (его порталы загружают по умолчанию; проверено на коробке и в облаке): паузы между попытками 0,5 / 15 / 45 / 600 / 3600 с, при ошибке загрузки настроек `start()` отклоняет промис без автоповтора, настройки хранятся в `localStorage`. Исправлено: `getUsersLastSeen` возвращает ответ push-сервера; одновременные подключения не оставляют висящий промис; открывающийся сокет не обрывается; `stop()` и `destroy()` отменяют идущий перезапуск; `start(config)` использует переданные настройки; в адрес подключения передаётся `hostname`; ошибки `AUTHORIZE_ERROR` и `WRONG_AUTH_TYPE` считаются отказом в доступе. Код приложения менять не нужно — см. [страницу миграции](https://b24-js-sdk.bx-shef.by/docs/getting-started/migration/from-bitrix24/).
+
+### Features
+
+* **docs:** шапка и «Для AI» как у UI — переключатель семейства на всех ширинах, «Создать приложение с AI» ([#188](https://github.com/bx-shef/b24-js-sdk/issues/188)) ([74de47a](https://github.com/bx-shef/b24-js-sdk/commit/74de47ac9de16e66422439b6e7fa3848d62d8cf4)), closes [#178](https://github.com/bx-shef/b24-js-sdk/issues/178)
+
+
+### Bug Fixes
+
+* **deferredBatch:** ошибка скачивания называет код транспорта; BatchByChunkV2 — запас времени ([#190](https://github.com/bx-shef/b24-js-sdk/issues/190)) ([4f68ecf](https://github.com/bx-shef/b24-js-sdk/commit/4f68ecf70a28e2cd33ec354d36bb820899ccdfeb)), closes [#48](https://github.com/bx-shef/b24-js-sdk/issues/48)
+* **pull:** JSON-RPC без ожидания ответа и сдвиг времени без serverTime — как в ядре ([#193](https://github.com/bx-shef/b24-js-sdk/issues/193)) ([fb7f25e](https://github.com/bx-shef/b24-js-sdk/commit/fb7f25e1bebeed74b3d47a77ed3186babc98a4f4)), closes [#61](https://github.com/bx-shef/b24-js-sdk/issues/61)
+* **pull:** одновременные connect(), открывающийся сокет, hostname, start(config) — как в ядре ([#192](https://github.com/bx-shef/b24-js-sdk/issues/192)) ([92fc2ca](https://github.com/bx-shef/b24-js-sdk/commit/92fc2cad24ef69e0099eb1f768276f0535d7a4ae)), closes [#61](https://github.com/bx-shef/b24-js-sdk/issues/61)
+* **pull:** переподключение как в основном клиенте ядра — паузы и поведение после ошибки конфига ([#195](https://github.com/bx-shef/b24-js-sdk/issues/195)) ([139d607](https://github.com/bx-shef/b24-js-sdk/commit/139d6072549254d7a81e45f22e63bad607eb2878)), closes [#61](https://github.com/bx-shef/b24-js-sdk/issues/61)
+* **pull:** ответ getUsersLastSeen по всем пользователям; stop() и destroy() отменяют идущий перезапуск; повторный start() не дублирует коннекторы ([#191](https://github.com/bx-shef/b24-js-sdk/issues/191)) ([b2442eb](https://github.com/bx-shef/b24-js-sdk/commit/b2442eb5bee985b0b39c6a5098c62b7ff1d42e8f)), closes [#61](https://github.com/bx-shef/b24-js-sdk/issues/61)
+
 ## [3.2.0](https://github.com/bx-shef/b24-js-sdk/compare/v3.1.0...v3.2.0) (2026-12-01)
 
 
