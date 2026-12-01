@@ -288,7 +288,7 @@ gate, not on the WebSocket.
 ### Without a local dev server
 
 The playground is also published as an image (`ghcr.io/bx-shef/b24-js-sdk-playground`, built by
-`.github/workflows/playground-image.yml`). On any host with Docker, `bash deploy/playground/run.sh start`
+`.github/workflows/playground-image.yml`). On a host with Docker and access to the image (`docker login ghcr.io` unless the package is made public), `bash deploy/playground/run.sh start`
 runs it behind a temporary Cloudflare quick tunnel and prints the handler URL (`https://….trycloudflare.com/pull-lab`);
 `bash deploy/playground/run.sh stop` removes both containers. Steps 1–3 above then reduce to registering a local
 application on the test portal with that handler URL and the scopes listed in **App Scopes**.
