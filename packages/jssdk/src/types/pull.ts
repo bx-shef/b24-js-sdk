@@ -475,6 +475,8 @@ export type TypePullClientConfig = {
     websocket: string
     websocket_enabled: boolean
     websocket_secure: string
+    /** Push-server host name; sent back in the connection URL, as the core client does (#61). */
+    hostname?: string
   }
   jwt: null | string
   exp: number

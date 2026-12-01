@@ -160,10 +160,14 @@ export class PullClient implements ConnectorParent {
   // Без прототипа (#121): читается по user_id из сообщений сервера
   private _userStatusCallbacks: Record<number, UserStatusCallback[]> = Object.create(null)
 
-  private _connectPromise: null | {
+  // Every caller waiting for the current connection attempt (#61): a single field
+  // was overwritten by a second connect() — say, start() and the `online` event at
+  // once — and the first caller's promise never settled. Settled and emptied on
+  // open or error, as `connectPromises` in the core client.
+  private _connectPromises: Array<{
     resolve: (response: any) => void
     reject: (error: string | RpcError | Error) => void
-  } = null
+  }> = []
 
   private _startingPromise: null | Promise<boolean> = null
 
@@ -659,6 +663,13 @@ export class PullClient implements ConnectorParent {
 
       this._config = config
       allowConfigCaching = false
+      // A config passed to start() used to be thrown away unless the constructor got
+      // the same `configTimestamp`: isConfigActual() compared it against 0 and asked
+      // the portal again (#61). Without a timestamp of its own the client takes the
+      // config's; it is still checked for expiry and channel lifetimes.
+      if (!this._configTimestamp && config.server?.config_timestamp) {
+        this._configTimestamp = Number(config.server.config_timestamp)
+      }
     }
 
     if (!this._enabled) {
@@ -1356,6 +1367,10 @@ export class PullClient implements ConnectorParent {
       }
 
       params.clientId = this._config.clientId
+    }
+    // The core client passes the push-server host name the portal reports (#61).
+    if (typeof this._config?.server.hostname === 'string' && this._config.server.hostname) {
+      params.hostname = this._config.server.hostname
     }
     if (this._session.mid) {
       params.mid = this._session.mid
@@ -2261,12 +2276,30 @@ export class PullClient implements ConnectorParent {
     this.status = PullStatus.Connecting
     this._connectionAttempt++
     return new Promise((resolve, reject) => {
-      this._connectPromise = {
+      this._connectPromises.push({
         resolve,
         reject
-      }
+      })
       this.connector?.connect()
     })
+  }
+
+  private resolveConnectPromises(): void {
+    const waiting = this._connectPromises
+    this._connectPromises = []
+    for (const promise of waiting) {
+      promise.resolve({})
+    }
+  }
+
+  // A separate method, not an optional argument: an error handler can be called
+  // with `undefined`, and that must still reject.
+  private rejectConnectPromises(error: string | RpcError | Error): void {
+    const waiting = this._connectPromises
+    this._connectPromises = []
+    for (const promise of waiting) {
+      promise.reject(error)
+    }
   }
 
   /**
@@ -2464,9 +2497,7 @@ export class PullClient implements ConnectorParent {
     if (this.isWebSocketEnabled()) {
       this.scheduleRestoreWebSocketConnection()
     }
-    if (this._connectPromise) {
-      this._connectPromise.resolve({})
-    }
+    this.resolveConnectPromises()
   }
 
   /**
@@ -2505,9 +2536,7 @@ export class PullClient implements ConnectorParent {
     ).catch(() => {})
 
     this.scheduleReconnect()
-    if (this._connectPromise) {
-      this._connectPromise.reject(error)
-    }
+    this.rejectConnectPromises(error)
 
     this.clearPingWaitTimeout()
   }
@@ -2579,9 +2608,7 @@ export class PullClient implements ConnectorParent {
       this._restoreWebSocketTimeout = null
     }
     this.logToConsole('Pull: Websocket connection with push-server opened')
-    if (this._connectPromise) {
-      this._connectPromise.resolve({})
-    }
+    this.resolveConnectPromises()
 
     this.restoreUserStatusSubscription()
   }
@@ -2633,9 +2660,7 @@ export class PullClient implements ConnectorParent {
       { error }
     ).catch(() => {})
     this.scheduleReconnect()
-    if (this._connectPromise) {
-      this._connectPromise.reject(error)
-    }
+    this.rejectConnectPromises(error)
 
     this.clearPingWaitTimeout()
   }

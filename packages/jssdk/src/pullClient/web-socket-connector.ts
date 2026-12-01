@@ -37,9 +37,11 @@ export class WebSocketConnector extends AbstractConnector {
    */
   override connect(): void {
     if (this._socket) {
-      if (this._socket.readyState === 1) {
+      // OPEN (1) or CONNECTING (0): a second connect() used to close a socket that
+      // was still opening and start over, as the core client never does (#61).
+      if (this._socket.readyState === 1 || this._socket.readyState === 0) {
         /**
-         * @memo already connected
+         * @memo already connected or connecting
          */
         return
       } else {
