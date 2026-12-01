@@ -1,7 +1,9 @@
 /**
- * Восстановление Pull-клиента — правки по сверке с JS-клиентом ядра `pull` (#61):
- * паузы переподключения не длиннее минуты, повтор после ошибки загрузки конфига
- * (в том числе 401/403), ответ сервера в `getUsersLastSeen`.
+ * Восстановление Pull-клиента (#61). Поведение — как у основного клиента ядра
+ * (`pull/client/pull.client.js`, его грузят порталы по умолчанию; замер на живых
+ * порталах 01.12.2026): паузы 0,5 / 15 / 45 / 600 / 3600 с, без автоповтора после
+ * ошибки загрузки конфига. Плюс исправления ошибок: stop() гасит идущий перезапуск,
+ * повторный start() не дублирует коннекторы, ответ сервера в `getUsersLastSeen`.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { PullClient } from '../../../packages/jssdk/src/pullClient/client'
@@ -42,17 +44,7 @@ afterEach(() => {
 })
 
 describe('pull: восстановление соединения (#61)', () => {
-  it('пауза между попытками не длиннее минуты (с разбросом 20 %) — как у ядра', () => {
-    const client = createClient()
-    const delays = Array.from({ length: 50 }, (_, attempt) => internals(client).getConnectionAttemptDelay(attempt))
-    expect(Math.max(...delays)).toBeLessThanOrEqual(72)
-    // Первая попытка — сразу, дальше по нарастающей
-    expect(delays[0]).toBeLessThan(1)
-    expect(internals(client).getConnectionAttemptDelay(20)).toBeGreaterThanOrEqual(60)
-    client.destroy()
-  })
-
-  it.each([[1, 5], [3, 25], [5, 45], [10, 60]])('попытка %i — %i с (+ до 20 %%), ступени ядра', (attempt, base) => {
+  it.each([[0, 0.5], [1, 15], [3, 45], [5, 600], [10, 3600]])('попытка %s — %s с (+ до 20 %%), как основной клиент ядра', (attempt, base) => {
     const client = createClient()
     for (let i = 0; i < 20; i++) {
       const delay = internals(client).getConnectionAttemptDelay(attempt)
@@ -62,44 +54,111 @@ describe('pull: восстановление соединения (#61)', () => 
     client.destroy()
   })
 
-  it('явный start() снимает запланированный повтор', async () => {
+  it('start(): ошибка конфига отклоняет промис без автоповтора — как основной клиент ядра', async () => {
     vi.useFakeTimers()
     const client = createClient()
-    const c = internals(client)
-    c.loadConfig = () => Promise.reject({ status: 500 })
-    await expect(client.start()).rejects.toBeDefined()
-    expect(c._restartTimeout).not.toBeNull()
+    internals(client).loadConfig = () => Promise.reject({ status: 500 })
 
-    let hold!: () => void
-    c.loadConfig = () => new Promise((_, reject) => {
-      hold = () => reject({ status: 500 })
-    })
-    const second = client.start()
-    expect(c._restartTimeout).toBeNull()
-    hold()
-    await expect(second).rejects.toBeDefined()
+    await expect(client.start()).rejects.toEqual({ status: 500 })
+
+    expect(internals(client)._restartTimeout).toBeNull()
     client.destroy()
   })
 
-  it('stop() во время повторного запуска: ни подключения, ни нового повтора', async () => {
+  function captureErrors(client: PullClient): unknown[] {
+    const errors: unknown[] = []
+    ;(client as unknown as { onCustomEvent: (name: string, args: unknown[]) => void }).onCustomEvent = (name, args) => {
+      if (name === 'onPullError') {
+        errors.push(args[0])
+      }
+    }
+    return errors
+  }
+
+  const startCheck = (client: PullClient) => (client as unknown as { startCheckConfig: () => void }).startCheckConfig()
+
+  it.each([
+    ['401', { status: 401 }],
+    ['403', { status: 403 }],
+    ['AUTHORIZE_ERROR', { status: 400, code: 'AUTHORIZE_ERROR' }],
+    ['WRONG_AUTH_TYPE', { status: 200, code: 'WRONG_AUTH_TYPE' }]
+  ])('restart(): %s — AUTHORIZE_ERROR и запущенная проверка конфига останавливается', async (_label, error) => {
+    vi.useFakeTimers()
+    const client = createClient()
+    const c = internals(client)
+    startCheck(client)
+    expect(c._checkInterval).not.toBeNull()
+    c.loadConfig = () => Promise.reject(error)
+    const errors = captureErrors(client)
+
+    client.restart(CloseReasons.CONFIG_EXPIRED, 'test')
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(errors).toEqual(['AUTHORIZE_ERROR'])
+    expect(c._checkInterval).toBeNull()
+    expect(c._restartTimeout).toBeNull()
+    client.destroy()
+  })
+
+  it('restart(): другая ошибка — проверка конфига остаётся и повторяет перезапуск через минуту', async () => {
+    vi.useFakeTimers()
+    const client = createClient()
+    const c = internals(client)
+    startCheck(client)
+    let calls = 0
+    c.loadConfig = () => {
+      calls++
+      return Promise.reject({ status: 500 })
+    }
+    const errors = captureErrors(client)
+
+    client.restart(CloseReasons.CONFIG_EXPIRED, 'test')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(calls).toBe(1)
+    expect(c._checkInterval).not.toBeNull()
+
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(calls).toBe(2)
+    expect(errors).toEqual([])
+    client.destroy()
+  })
+
+  it('stop() во время перезапуска, который затем падает с 401: ни события, ни действий', async () => {
+    vi.useFakeTimers()
+    const client = createClient()
+    const c = internals(client)
+    let failLater!: () => void
+    c.loadConfig = () => new Promise((_, reject) => {
+      failLater = () => reject({ status: 401 })
+    })
+    const errors = captureErrors(client)
+
+    client.restart(CloseReasons.CONFIG_EXPIRED, 'test')
+    client.stop()
+    failLater()
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(errors).toEqual([])
+    client.destroy()
+  })
+
+  it('start(): ошибка конфига останавливает проверку конфига', async () => {
+    const client = createClient()
+    const c = internals(client)
+    startCheck(client)
+    c.loadConfig = () => Promise.reject({ status: 500 })
+    await expect(client.start()).rejects.toEqual({ status: 500 })
+    expect(c._checkInterval).toBeNull()
+    client.destroy()
+  })
+
+  it('stop() во время перезапуска: ни подключения, ни повторов', async () => {
     vi.useFakeTimers()
     const client = createClient()
     const c = internals(client)
     const connect = vi.fn(() => Promise.resolve())
     c.connect = connect
 
-    // Загрузка конфига отвечает уже после stop() — ошибкой
-    let failLater!: () => void
-    c.loadConfig = () => new Promise((_, reject) => {
-      failLater = () => reject({ status: 500 })
-    })
-    client.restart(CloseReasons.CONFIG_EXPIRED, 'test')
-    client.stop()
-    failLater()
-    await vi.advanceTimersByTimeAsync(0)
-    expect(c._restartTimeout).toBeNull()
-
-    // …и успехом
     let okLater!: () => void
     c.loadConfig = () => new Promise((resolve) => {
       (c as unknown as { _config: unknown })._config = { ...VALID_CONFIG }
@@ -109,77 +168,16 @@ describe('pull: восстановление соединения (#61)', () => 
     client.stop()
     okLater()
     await vi.advanceTimersByTimeAsync(40_000)
+
     expect(connect).not.toHaveBeenCalled()
     client.destroy()
   })
 
-  it('start() после повторного запуска не создаёт коннекторы и обработчики окна второй раз', async () => {
-    vi.useFakeTimers()
-    let listeners = 0
-    defineGlobal('window', {
-      WebSocket: function WebSocketStub() {},
-      addEventListener() {
-        listeners++
-      },
-      removeEventListener() {}
-    })
-    const client = createClient()
-    const c = internals(client)
-    let calls = 0
-    c.loadConfig = async () => {
-      (c as unknown as { _config: unknown })._config = { ...VALID_CONFIG }
-      if (calls++ === 0) {
-        throw { status: 503 }
-      }
-      return { ...VALID_CONFIG }
-    }
-    c.connect = () => Promise.reject(new Error('still offline'))
-
-    await expect(client.start()).rejects.toEqual({ status: 503 })
-    await vi.advanceTimersByTimeAsync(40_000)
-    const connectors = { ...c._connectors }
-    const after = listeners
-    expect(connectors.webSocket).not.toBeNull()
-
-    const init = vi.spyOn(c, 'init')
-    await expect(client.start()).rejects.toThrow('still offline')
-    expect(init).not.toHaveBeenCalled()
-    expect(c._connectors.webSocket).toBe(connectors.webSocket)
-    expect(listeners).toBe(after)
-    client.destroy()
-  })
-
-  it('start(): ошибка конфига отклоняет промис и ставит повторный запуск', async () => {
-    vi.useFakeTimers()
-    const client = createClient()
-    internals(client).loadConfig = () => Promise.reject({ status: 500 })
-
-    await expect(client.start()).rejects.toEqual({ status: 500 })
-
-    expect(internals(client)._restartTimeout).not.toBeNull()
-    client.destroy()
-    expect(internals(client)._restartTimeout).toBeNull()
-  })
-
-  it('start(): после уничтожения клиента повтор не ставится', async () => {
-    const client = createClient()
-    let fail!: (e: unknown) => void
-    internals(client).loadConfig = () => new Promise((_, reject) => {
-      fail = reject
-    })
-    const started = client.start()
-    client.destroy()
-    fail({ status: 500 })
-    await expect(started).rejects.toBeDefined()
-    expect(internals(client)._restartTimeout).toBeNull()
-  })
-
-  it('повторный запуск после неудачного start() создаёт коннекторы и подключается', async () => {
+  it('restart() на клиенте после неудачного start() создаёт коннекторы и подключается', async () => {
     vi.useFakeTimers()
     defineGlobal('window', { WebSocket: function WebSocketStub() {}, addEventListener() {}, removeEventListener() {} })
     const client = createClient()
     const c = internals(client)
-    // Настоящий loadConfig() сам заводит пустой конфиг перед загрузкой — заглушка делает так же
     let calls = 0
     c.loadConfig = async () => {
       (c as unknown as { _config: unknown })._config = { ...VALID_CONFIG }
@@ -194,35 +192,43 @@ describe('pull: восстановление соединения (#61)', () => 
     await expect(client.start()).rejects.toEqual({ status: 503 })
     expect(c._connectors.webSocket).toBeNull()
 
-    await vi.advanceTimersByTimeAsync(40_000)
+    client.restart(CloseReasons.CONFIG_EXPIRED, 'manual')
+    await vi.advanceTimersByTimeAsync(0)
 
     expect(c._connectors.webSocket).not.toBeNull()
     expect(connect).toHaveBeenCalledTimes(1)
     client.destroy()
   })
 
-  it('restart(): на 401/403 сообщает об ошибке авторизации и пробует снова, а не сдаётся', async () => {
+  it('start() после restart() не создаёт коннекторы и обработчики окна второй раз', async () => {
     vi.useFakeTimers()
+    let listeners = 0
+    defineGlobal('window', {
+      WebSocket: function WebSocketStub() {},
+      addEventListener() {
+        listeners++
+      },
+      removeEventListener() {}
+    })
     const client = createClient()
     const c = internals(client)
-    c.loadConfig = () => Promise.reject({ status: 401 })
-    const errors: unknown[] = []
-    ;(client as unknown as { onCustomEvent: (name: string, args: unknown[]) => void }).onCustomEvent = (name, args) => {
-      if (name === 'onPullError') {
-        errors.push(args[0])
-      }
+    c.loadConfig = async () => {
+      (c as unknown as { _config: unknown })._config = { ...VALID_CONFIG }
+      return { ...VALID_CONFIG }
     }
+    c.connect = () => Promise.reject(new Error('still offline'))
 
-    client.restart(CloseReasons.CONFIG_EXPIRED, 'test')
+    client.restart(CloseReasons.CONFIG_EXPIRED, 'manual')
     await vi.advanceTimersByTimeAsync(0)
+    const connectors = { ...c._connectors }
+    const after = listeners
+    expect(connectors.webSocket).not.toBeNull()
 
-    expect(errors).toEqual(['AUTHORIZE_ERROR'])
-    expect(c._restartTimeout).not.toBeNull()
-
-    // Следующий повтор снова 401 — событие не повторяется в том же эпизоде
-    await vi.advanceTimersByTimeAsync(40_000)
-    expect(errors).toEqual(['AUTHORIZE_ERROR'])
-    expect(c._restartTimeout).not.toBeNull()
+    const init = vi.spyOn(c, 'init')
+    await expect(client.start()).rejects.toThrow('still offline')
+    expect(init).not.toHaveBeenCalled()
+    expect(c._connectors.webSocket).toBe(connectors.webSocket)
+    expect(listeners).toBe(after)
     client.destroy()
   })
 })
