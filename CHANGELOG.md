@@ -1,5 +1,123 @@
 # Changelog
 
+## [3.2.0](https://github.com/bx-shef/b24-js-sdk/compare/v3.1.0...v3.2.0) (2026-12-01)
+
+
+### Pull: свой кодек protobuf по умолчанию
+
+Pull-клиент читает и пишет кадры push-сервера собственным кодеком вместо вшитой копии protobuf.js. На исправных кадрах байты и результат совпадают. Три намеренных отличия:
+
+* если у отправителя в кадре нет идентификатора, `extra.sender.id` — пустая строка, а не отсутствующее поле (заметит только проверка `=== undefined` или `'id' in`);
+* одиночный суррогат в строке кодируется как U+FFFD (из кода клиента недостижимо: он кодирует только вывод `JSON.stringify`);
+* известное поле с неверным типом провода пропускается как неизвестное (только на повреждённом кадре).
+
+Повреждённый кадр больше не уносит весь пакет: исправные сообщения доходят до приложения. Вернуть прежний кодек — `protobufCodec: 'vendored'` (или третий аргумент `usePullClient`); опция временная, прежний кодек убираем не раньше конца января 2027 ([#186](https://github.com/bx-shef/b24-js-sdk/issues/186)). Подробнее — [страница миграции](https://b24-js-sdk.bx-shef.by/docs/getting-started/migration/from-bitrix24/).
+
+
+### Features
+
+* **docs:** b24ui 2.17.0 из семейства, иконки bx24 строками ([92fa01e](https://github.com/bx-shef/b24-js-sdk/commit/92fa01ec9488d354f25e90daeaf555e575be994a)), closes [#150](https://github.com/bx-shef/b24-js-sdk/issues/150)
+* **docs:** MCP — ранжированный поиск по документации ([#148](https://github.com/bx-shef/b24-js-sdk/issues/148)) ([9be9fdd](https://github.com/bx-shef/b24-js-sdk/commit/9be9fddc93e7cbcb00d80489267f7990ebe91d56))
+* **docs:** главная — избранные рецепты, полный каталог с фильтром — на странице «Примеры» ([#149](https://github.com/bx-shef/b24-js-sdk/issues/149)) ([b9e75da](https://github.com/bx-shef/b24-js-sdk/commit/b9e75da3c69d395f5aa1e7d2915f82ff75418668))
+* **docs:** главная — первый экран о пользе, живой пример, «Что умеет», блок для AI-агентов ([#98](https://github.com/bx-shef/b24-js-sdk/issues/98)) ([17fbc25](https://github.com/bx-shef/b24-js-sdk/commit/17fbc25b7a0157bfc49e0df2d9be5d6d65b52355))
+* **docs:** главная — рецепты плиткой с фильтром, ссылка на заявку ([#102](https://github.com/bx-shef/b24-js-sdk/issues/102)) ([08a2ab8](https://github.com/bx-shef/b24-js-sdk/commit/08a2ab86787d3c5a270f89c256e692d5d228c983))
+* **docs:** заявка на разработку — как у b24-ui: тип dev, карточка в чате, общие цели Метрики ([d0ddeed](https://github.com/bx-shef/b24-js-sdk/commit/d0ddeed09a785e736c6ea9d1eb70791610424ced))
+* **docs:** заявка на разработку — форма после согласия на cookie, как на offer.bx-shef.by ([#126](https://github.com/bx-shef/b24-js-sdk/issues/126)) ([3ec688b](https://github.com/bx-shef/b24-js-sdk/commit/3ec688b7caa407df9ee9835ee8dcd5ea0ce1e13b))
+* **docs:** картинка для превью ссылок (og:image) в стиле «Василька» ([#62](https://github.com/bx-shef/b24-js-sdk/issues/62)) ([e88ca0b](https://github.com/bx-shef/b24-js-sdk/commit/e88ca0bb1c54f95ed572fca679be8b1561b920b3))
+* **docs:** логотип «bx-shef JS SDK», заголовки «JS SDK для Битрикс24», меню шапки помещается на 1024 px ([#133](https://github.com/bx-shef/b24-js-sdk/issues/133)) ([dce94e5](https://github.com/bx-shef/b24-js-sdk/commit/dce94e563f575cd33e5f14e8f5e6efba3aeb477f))
+* **docs:** номер сборки в подвале сайта ссылкой на коммит ([#73](https://github.com/bx-shef/b24-js-sdk/issues/73)) ([1677364](https://github.com/bx-shef/b24-js-sdk/commit/167736455bfa467b831671450d9c5162a3448d78))
+* **docs:** общий контракт знаний для MCP семейства (UI, SDK, Icons) ([550b4ef](https://github.com/bx-shef/b24-js-sdk/commit/550b4ef7063daf6930e8505413b3b35a4e93590a))
+* **docs:** одно меню разделов, вторая строка — путь к странице и версия REST API ([#88](https://github.com/bx-shef/b24-js-sdk/issues/88)) ([e913004](https://github.com/bx-shef/b24-js-sdk/commit/e913004950a0b40003b7a1fcee76c2cd570ef953))
+* **docs:** очистка чата с «Отменить» на 5 секунд ([#119](https://github.com/bx-shef/b24-js-sdk/issues/119)) ([e9f081f](https://github.com/bx-shef/b24-js-sdk/commit/e9f081f200e9c31ee277741901544880212e15f3)), closes [#112](https://github.com/bx-shef/b24-js-sdk/issues/112)
+* **docs:** переключатель UI / JS SDK / Icons — как у b24-ui ([a48b57e](https://github.com/bx-shef/b24-js-sdk/commit/a48b57e1c55257d8b5c9f6d033a3206a2a729153)), closes [#134](https://github.com/bx-shef/b24-js-sdk/issues/134)
+* **docs:** переключатель версии REST API — подпись и пояснение ([#90](https://github.com/bx-shef/b24-js-sdk/issues/90)) ([a01c51e](https://github.com/bx-shef/b24-js-sdk/commit/a01c51ea529da4424eb518789c45cadc53077142)), closes [#89](https://github.com/bx-shef/b24-js-sdk/issues/89)
+* **docs:** подвал — ссылки на npm и политику cookie, перенос на телефоне ([#101](https://github.com/bx-shef/b24-js-sdk/issues/101)) ([b322d5c](https://github.com/bx-shef/b24-js-sdk/commit/b322d5c01d82f639f3b9bd38a41fc4c981f6044e))
+* **docs:** пометка «где выполняется» у примеров кода ([#120](https://github.com/bx-shef/b24-js-sdk/issues/120)) ([2888719](https://github.com/bx-shef/b24-js-sdk/commit/28887198211c0fbf7b222f5cdb7d30e5ba533acc))
+* **docs:** чат SDK сверяет компоненты UI и иконки через MCP b24-ui ([455cdb0](https://github.com/bx-shef/b24-js-sdk/commit/455cdb0e42d3ba319430277f097d39d081d22cb8))
+* **docs:** шрифт «Василька» Inter Tight с самого сайта; баннер выпуска bitrix24 скрыт ([#58](https://github.com/bx-shef/b24-js-sdk/issues/58)) ([b2d738a](https://github.com/bx-shef/b24-js-sdk/commit/b2d738ac28ec8878dba6d637e9676b239c6310fd))
+* **playground:** образ песочницы и запуск на сервере через временный туннель ([5229345](https://github.com/bx-shef/b24-js-sdk/commit/52293453ae03236b3bd5ad4de4b0d256e89ab8f6))
+* **pull:** облегчённый кодек protobuf по умолчанию ([#185](https://github.com/bx-shef/b24-js-sdk/issues/185)) ([f599303](https://github.com/bx-shef/b24-js-sdk/commit/f5993032754fbdec56d8bc8bc30b101d777508e1))
+
+
+### Bug Fixes
+
+* **deploy:** сервис sdk-docs вместо docs — домен b24-ui не попадает на сайт SDK ([1e5244c](https://github.com/bx-shef/b24-js-sdk/commit/1e5244c31216977d4eeade22842f9bb95f312f66))
+* **deploy:** чат достаёт MCP b24-ui на том же сервере — extra_hosts ([489f517](https://github.com/bx-shef/b24-js-sdk/commit/489f51714e05dca00f2089b083f4e0b18c5fcba4)), closes [#166](https://github.com/bx-shef/b24-js-sdk/issues/166)
+* **deps:** cross-spawn ≥7.1.0 (GHSA-ghv9-86vm-4v8m); снять исключение из карантина ([019cb66](https://github.com/bx-shef/b24-js-sdk/commit/019cb66869e06daba86c37838e6c47efaef3fd0a))
+* **deps:** zod 4.6.6+ для всего сайта через override, без исключения в audit ([#142](https://github.com/bx-shef/b24-js-sdk/issues/142)) ([7857b84](https://github.com/bx-shef/b24-js-sdk/commit/7857b84a98720ae754d2429a3d3329eb1ac95bdb))
+* **docs:** /raw/…md без страницы — 404 вместо 500 ([#104](https://github.com/bx-shef/b24-js-sdk/issues/104)) ([580fe78](https://github.com/bx-shef/b24-js-sdk/commit/580fe7837241cfb7d0718f2a39c42a98bbb047ce))
+* **docs:** clearMD разбирает HTML-таблицы парсером, а не регулярками (CodeQL [#29](https://github.com/bx-shef/b24-js-sdk/issues/29)) ([#135](https://github.com/bx-shef/b24-js-sdk/issues/135)) ([d18f05e](https://github.com/bx-shef/b24-js-sdk/commit/d18f05e591da7e4ce5130f45544beb2ba10f3593))
+* **docs:** og:url как canonical, og:locale и og:type; подвал ведёт на bitrix24/b24jssdk ([#151](https://github.com/bx-shef/b24-js-sdk/issues/151)) ([a462e69](https://github.com/bx-shef/b24-js-sdk/commit/a462e69c79a6b984f3f7e249bec0c7e45671af6a))
+* **docs:** Telegram и документация REST — русские; подписи ссылок по-русски; ошибки чата без переписки в логе ([#68](https://github.com/bx-shef/b24-js-sdk/issues/68)) ([efb98d6](https://github.com/bx-shef/b24-js-sdk/commit/efb98d682b213f153f0de11fe6143cdf3464e9b7))
+* **docs:** адрес страницы без «/» в sitemap.xml, как canonical; главная и /request в карте сайта ([#110](https://github.com/bx-shef/b24-js-sdk/issues/110)) ([b6844a5](https://github.com/bx-shef/b24-js-sdk/commit/b6844a5e0764097eff8f7734832123ab237e0d78))
+* **docs:** белая полоса под формой заявки в тёмной теме ([#129](https://github.com/bx-shef/b24-js-sdk/issues/129)) ([851336b](https://github.com/bx-shef/b24-js-sdk/commit/851336bbbaf6d8848ea817264e9277f525b0527f))
+* **docs:** второй вопрос в чате и «Объяснить с ИИ» — без 400; старые результаты инструментов не уходят в модель; iframe Метрики в CSP ([#67](https://github.com/bx-shef/b24-js-sdk/issues/67)) ([481ef5a](https://github.com/bx-shef/b24-js-sdk/commit/481ef5a0ae9f2793cac57b43bc9c2fb11c77553d))
+* **docs:** заявка на разработку — форма Битрикс24 с offer.bx-shef.by ([#118](https://github.com/bx-shef/b24-js-sdk/issues/118)) ([cb9d8c1](https://github.com/bx-shef/b24-js-sdk/commit/cb9d8c16fd9b8a5b9810167bb74acd8b84e1a5b9))
+* **docs:** исправленные скрипты — под новыми именами, мимо кеша браузера ([#80](https://github.com/bx-shef/b24-js-sdk/issues/80)) ([59cb82d](https://github.com/bx-shef/b24-js-sdk/commit/59cb82d02274db3c5fc528fd08a0bf82c4135811))
+* **docs:** кольцо фокуса с клавиатуры видно на кнопках и ссылках ([2ba1f3b](https://github.com/bx-shef/b24-js-sdk/commit/2ba1f3b88ea742149e0c4bc30eacbb79be50c7fd)), closes [#134](https://github.com/bx-shef/b24-js-sdk/issues/134)
+* **docs:** переходы внутри сайта без 404 — база документации в браузере снова загружается ([#69](https://github.com/bx-shef/b24-js-sdk/issues/69)) ([422f9b7](https://github.com/bx-shef/b24-js-sdk/commit/422f9b75693d6bd6023950e49e953e0d8b789936))
+* **docs:** поиск — первый ввод не теряется, подсказка Ctrl K ([#96](https://github.com/bx-shef/b24-js-sdk/issues/96)) ([805a543](https://github.com/bx-shef/b24-js-sdk/commit/805a5435883d5052953a7b8489cfdb2678758dd1))
+* **docs:** поиск находит страницы, тексты по-русски, 404, меню и оглавление на телефоне ([#85](https://github.com/bx-shef/b24-js-sdk/issues/85)) ([e4918ed](https://github.com/bx-shef/b24-js-sdk/commit/e4918ed853970c5ddcebcf3f4d366c011bf6f9b7))
+* **docs:** светлая тема включается, тёмная — без белых островков ([#84](https://github.com/bx-shef/b24-js-sdk/issues/84)) ([e12d917](https://github.com/bx-shef/b24-js-sdk/commit/e12d9171f547b97ec910bb9c671a878e16921442))
+* **docs:** ссылки «Ресурсы» на наши сайты B24 UI и B24 Icons ([#79](https://github.com/bx-shef/b24-js-sdk/issues/79)) ([190a0f8](https://github.com/bx-shef/b24-js-sdk/commit/190a0f865f3ec054b4b1d789437ef521fa80c49f))
+* **docs:** чат — тело с потолком 2 МБ, отмена генерации при уходе посетителя ([#147](https://github.com/bx-shef/b24-js-sdk/issues/147)) ([03f6a11](https://github.com/bx-shef/b24-js-sdk/commit/03f6a11843c7a8c06571c352256eedb12ec40e1a))
+* **docs:** чат не пишет «I'll look up…» перед ответом ([08c3089](https://github.com/bx-shef/b24-js-sdk/commit/08c3089f6dafb2df7acef4bf632c4059dd1da2fa)), closes [#134](https://github.com/bx-shef/b24-js-sdk/issues/134)
+* **docs:** чат показывает ответ — текст в ChatComark через :value ([#74](https://github.com/bx-shef/b24-js-sdk/issues/74)) ([64bc5b9](https://github.com/bx-shef/b24-js-sdk/commit/64bc5b920a3967f543eb535f0bf9b001396aad08))
+* **docs:** чат различает фреймворк и версию REST API, промпт без советов по UI по памяти ([#144](https://github.com/bx-shef/b24-js-sdk/issues/144)) ([d57f56f](https://github.com/bx-shef/b24-js-sdk/commit/d57f56fbfdd0499506a08d2531ff4925a63d216e))
+* **docs:** шапка на 360 px не уезжает вбок ([ab4a726](https://github.com/bx-shef/b24-js-sdk/commit/ab4a72630168e532c2f049c6c2c7a11bdb06981e)), closes [#134](https://github.com/bx-shef/b24-js-sdk/issues/134)
+* **docs:** шапка не залезает на панель чата, меню «Скопировать страницу» целиком ([#106](https://github.com/bx-shef/b24-js-sdk/issues/106)) ([fe93d3a](https://github.com/bx-shef/b24-js-sdk/commit/fe93d3af5f8fdd0ad08e31308e798982db3fee92))
+* **jssdk:** исправления по CodeQL — ReDoS в OAuth, прототип в Pull, экранирование Telegram ([312940a](https://github.com/bx-shef/b24-js-sdk/commit/312940aafc238270fc32c8a182e3c1accce9f208))
+* **jssdk:** логгер Telegram экранирует текст и в Markdown / MarkdownV2 ([#140](https://github.com/bx-shef/b24-js-sdk/issues/140)) ([005c37c](https://github.com/bx-shef/b24-js-sdk/commit/005c37c61f4b7fa64602405cebf2ef79df139775))
+
+
+### Performance
+
+* **build:** UMD-min без keepNames — 144,7 → 133,3 КБ gzip ([50c9d15](https://github.com/bx-shef/b24-js-sdk/commit/50c9d15b060d9773a375fbfeeb375e97ae9d958d))
+* **jssdk:** пакет npm в 4 раза меньше — без карт, лишних деклараций и несжатого UMD ([#83](https://github.com/bx-shef/b24-js-sdk/issues/83)) ([a85a292](https://github.com/bx-shef/b24-js-sdk/commit/a85a2926f0a62a1028d0f217fc89bea16548ec6b))
+* **jssdk:** ядро без luxon — бандл «вебхук + вызов» 75,7 → 54,5 КБ gzip ([#123](https://github.com/bx-shef/b24-js-sdk/issues/123)) ([7ff2c59](https://github.com/bx-shef/b24-js-sdk/commit/7ff2c5972e1f6f3d56fa7749ca63d24c0e9e3914))
+
+
+### Dependencies
+
+* katex &gt;=0.18.2 на пути markdownlint (GHSA-238p-pmpm-9mq7) ([#122](https://github.com/bx-shef/b24-js-sdk/issues/122)) ([eeb229f](https://github.com/bx-shef/b24-js-sdk/commit/eeb229fefc0ca33c42f5cb091f03918f18a06a13))
+
+
+### Changed
+
+* **deploy:** адрес сайта и номер Метрики — из секретов репозитория при сборке образа ([#54](https://github.com/bx-shef/b24-js-sdk/issues/54)) ([fc58c05](https://github.com/bx-shef/b24-js-sdk/commit/fc58c05fb93e208b04798304fd7039969667b8d8))
+* **docs:** убрать из чата мёртвый код темы ([f2598c9](https://github.com/bx-shef/b24-js-sdk/commit/f2598c9f2ee02586aa78c92e9c8baa81e8e5dbd9)), closes [#134](https://github.com/bx-shef/b24-js-sdk/issues/134)
+
+
+### Docs
+
+* «Быстрый старт» без плашки — установка, русские комментарии, «Что дальше» ([#92](https://github.com/bx-shef/b24-js-sdk/issues/92)) ([d9fd31a](https://github.com/bx-shef/b24-js-sdk/commit/d9fd31a408227b45bd653dfcad48596d1e0fe173)), closes [#91](https://github.com/bx-shef/b24-js-sdk/issues/91)
+* **agents:** запросы соседним репозиториям — issue с маркером и отчёт обратно ([#145](https://github.com/bx-shef/b24-js-sdk/issues/145)) ([7c23b64](https://github.com/bx-shef/b24-js-sdk/commit/7c23b644b18c6082aa38099cb450c4cd4177a44e))
+* **agents:** искать запросы и с маркером через дефис; [#44](https://github.com/bx-shef/b24-js-sdk/issues/44) — в вопросы владельцу ([6ffcb63](https://github.com/bx-shef/b24-js-sdk/commit/6ffcb63f5158a03921bd660e1fa3002023da9f42))
+* **agents:** связь с соседями — общий формат семейства ([dad4ad4](https://github.com/bx-shef/b24-js-sdk/commit/dad4ad482c341b46d81c13894fab7de47a9a3b15))
+* **ai:** навыки одной командой npx skills; MCP Bitrix24 UI рядом с SDK ([3c7c665](https://github.com/bx-shef/b24-js-sdk/commit/3c7c665bf8c22ba03feec67f46bd1d8e5877cca1)), closes [#134](https://github.com/bx-shef/b24-js-sdk/issues/134)
+* **deploy:** как сайт стоит на сервере bx-shef и скрипт установки ([#59](https://github.com/bx-shef/b24-js-sdk/issues/59)) ([1da1ca1](https://github.com/bx-shef/b24-js-sdk/commit/1da1ca10ebb65390dbf758025907b15c5555ac35))
+* **examples:** «Список сущностей» — ссылка на сквозной пример SDK + UI + иконки bx24 ([bc4abab](https://github.com/bx-shef/b24-js-sdk/commit/bc4ababbe7ac459d55216fa8b0c010e6884409a6)), closes [#134](https://github.com/bx-shef/b24-js-sdk/issues/134)
+* **license:** add the ООО БэИксШефБай copyright line, author and footer attribution ([#77](https://github.com/bx-shef/b24-js-sdk/issues/77)) ([cc7417f](https://github.com/bx-shef/b24-js-sdk/commit/cc7417f7225a00bd9941f1a175355cf775ffa2ef))
+* **owner:** [#166](https://github.com/bx-shef/b24-js-sdk/issues/166) закрыт, пересоздание контейнера — не срочно ([c8bc6c0](https://github.com/bx-shef/b24-js-sdk/commit/c8bc6c0df29514cbce1e59adb4ca03bb06f9882b))
+* **owner:** About репозитория заполнен ([b5dc302](https://github.com/bx-shef/b24-js-sdk/commit/b5dc3025104ed82703348804356c1c1a5a4d95ce))
+* **owner:** cookie и ПДн проверены владельцем ([b33630a](https://github.com/bx-shef/b24-js-sdk/commit/b33630accdfb7cd94235748cc9797ecb6ad80778))
+* **owner:** dependency-review обязательна (b24-js-sdk, b24-ui) ([4d0af0e](https://github.com/bx-shef/b24-js-sdk/commit/4d0af0e96fc19593eb516a2483a71e9bd31e5652))
+* **owner:** private vulnerability reporting уже включён ([83f9ddf](https://github.com/bx-shef/b24-js-sdk/commit/83f9ddf6b30a55eb708c484c98f104ffc84d2d0d))
+* **owner:** напоминание убрать песочницу и приложение после [#115](https://github.com/bx-shef/b24-js-sdk/issues/115) ([35d3554](https://github.com/bx-shef/b24-js-sdk/commit/35d355418e5947de387598a9b68d83299ff25f93))
+* **owner:** пересоздание контейнера ([#170](https://github.com/bx-shef/b24-js-sdk/issues/170)) выполнено ([d8ba9a1](https://github.com/bx-shef/b24-js-sdk/commit/d8ba9a1c84f8af92a7da40891a8717dbc40975b3))
+* **owner:** старые ветки удалены ([5d12e74](https://github.com/bx-shef/b24-js-sdk/commit/5d12e7439d75da8864fff6b71f8a4154f3e958c6))
+* **owner:** текст About и темы репозитория — в действия владельца ([0073d4d](https://github.com/bx-shef/b24-js-sdk/commit/0073d4d79966f4d04fc54c580b30ae928d0483cb))
+* **owner:** цели Метрики заведены, в CRM менять нечего ([e0b482d](https://github.com/bx-shef/b24-js-sdk/commit/e0b482d241ba0da9826857d5699b7c1d28124c2c))
+* **releasing:** сверить форковую часть с ruleset main и проверками release PR ([#76](https://github.com/bx-shef/b24-js-sdk/issues/76)) ([e0f7878](https://github.com/bx-shef/b24-js-sdk/commit/e0f7878784c50a7b48def637cc7e6793deb9866f))
+* карта проекта и вопросы владельцу — итог плана 28.11 ([#111](https://github.com/bx-shef/b24-js-sdk/issues/111)) ([b3efe30](https://github.com/bx-shef/b24-js-sdk/commit/b3efe3015168bd39373015ef8bee51f4962758f8))
+* карта проекта и вопросы владельцу после плана [#116](https://github.com/bx-shef/b24-js-sdk/issues/116) ([#141](https://github.com/bx-shef/b24-js-sdk/issues/141)) ([6a68f4b](https://github.com/bx-shef/b24-js-sdk/commit/6a68f4be6896fdbe6d167e872cdc0922d453e004))
+* комментарии в примерах кода — по-русски ([#108](https://github.com/bx-shef/b24-js-sdk/issues/108)) ([06399d7](https://github.com/bx-shef/b24-js-sdk/commit/06399d762525fc081c7cda43c431ba70b6bf090b)), closes [#107](https://github.com/bx-shef/b24-js-sdk/issues/107)
+* один термин «AI» вместо «ИИ» ([#94](https://github.com/bx-shef/b24-js-sdk/issues/94)) ([09a034c](https://github.com/bx-shef/b24-js-sdk/commit/09a034c041edbadbe124f65a10f5f4244bb79699))
+* план — [#134](https://github.com/bx-shef/b24-js-sdk/issues/134), с соседними репозиториями только через issue ([#143](https://github.com/bx-shef/b24-js-sdk/issues/143)) ([5aa2082](https://github.com/bx-shef/b24-js-sdk/commit/5aa2082d0c939c378e4903ba4c9d44741882de6b))
+* ссылки на «Переход с @bitrix24/b24jssdk» — README, пакеты npm, главная, быстрый старт ([#117](https://github.com/bx-shef/b24-js-sdk/issues/117)) ([1e6d0b3](https://github.com/bx-shef/b24-js-sdk/commit/1e6d0b3d1341da2fb6e413ecbfb1844bb7d3953d))
+* ссылки на свой сайт и репозиторий ([#57](https://github.com/bx-shef/b24-js-sdk/issues/57)) ([8d6214e](https://github.com/bx-shef/b24-js-sdk/commit/8d6214e185d1417076ec20299e7a2db2c8320056))
+* страница «MCP-сервер», раздел MCP в llms.txt, карта проекта ([#81](https://github.com/bx-shef/b24-js-sdk/issues/81)) ([8d462d5](https://github.com/bx-shef/b24-js-sdk/commit/8d462d581855436337e42ca774427473f93c33c9))
+
 ## [3.1.0](https://github.com/bx-shef/b24-js-sdk/commits/v3.1.0) (2026-11-27)
 
 
