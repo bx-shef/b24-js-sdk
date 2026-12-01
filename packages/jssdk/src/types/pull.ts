@@ -409,37 +409,37 @@ export type TypePullClientParams = {
   /**
    * Which protobuf implementation encodes and decodes the push-server frames.
    *
-   * - `'vendored'` (default) — the copy of protobuf.js that has always shipped
-   *   with the SDK. Long in production, and 94 kB of the bundle.
-   * - `'lite'` — the hand-written codec for the ten structures this client
-   *   actually uses. Same bytes on well-formed input; more tolerant than the
-   *   library on damaged input, and deliberately different in a few places
-   *   listed in `.github/contributing/pull-protobuf.md`.
+   * - `'lite'` (default since 3.2.0) — the hand-written codec for the ten
+   *   structures this client actually uses. Same bytes on well-formed input;
+   *   more tolerant than the library on damaged input, and deliberately
+   *   different in three places (R4, approved 2026-12-01): a missing `Sender.id`
+   *   decodes as an empty `Uint8Array`, so the delivered
+   *   `extra.sender.id` is `''` instead of absent; a lone surrogate in a string is
+   *   encoded as U+FFFD; a known field arriving with the wrong wire type is
+   *   skipped as unknown. See `.github/contributing/pull-protobuf.md`.
+   * - `'vendored'` — the copy of protobuf.js that shipped as the default until
+   *   3.2.0. Kept as the way back while applications are checked on real
+   *   traffic.
    *
-   * Choosing `'lite'` does NOT make the bundle smaller: both codecs are
-   * imported statically and chosen at runtime, so both ship regardless. The
-   * saving arrives only when the vendored library is deleted.
+   * Choosing either does NOT change the bundle size: both codecs are imported
+   * statically and chosen at runtime, so both ship regardless. The saving
+   * arrives only when the vendored library is deleted.
    *
    * **Not part of the public contract.** This is the SDK's own migration switch,
-   * visible only because the type it sits on is exported. It is kept off the
-   * documentation site, and it will be **removed without a deprecation cycle**
-   * — see the `@internal` carve-out in
-   * `.github/contributing/package-structure.md`. Do not build on it.
+   * visible only because the type it sits on is exported. The documentation
+   * site mentions it only as the temporary way back on the migration page. It
+   * will be **removed without a deprecation cycle**, together with the vendored
+   * library, no earlier than late January 2027 — see the `@internal` carve-out
+   * in `.github/contributing/package-structure.md`. Do not build on it.
    *
    * @internal
    *
    * @experimental Agreement between the two is checked by a hand-written
-   * differential and by a seeded fuzz differential over thousands of generated
+   * differential, by a seeded fuzz differential over thousands of generated
    * frames in both directions (`test/integration/pull/protobuf-lite-*.spec.ts`),
-   * and on two frames recorded from a live portal. All of that shows they
-   * AGREE, not that either is right against the server. The lite codec's
-   * production exposure is still close to none, which is why the default stays
-   * on the vendored library.
-   *
-   * What ends it is not a single fixture but four steps, in order: the three
-   * deliberate divergences signed off; the fuzz corpus frozen into golden
-   * vectors while the library can still produce them; the oracle-free tests
-   * kept; and a release with `'lite'` as the default before the deletion.
+   * and on frames recorded from live portals. What remains before the deletion:
+   * the fuzz corpus frozen into golden vectors while the library can still
+   * produce them, and the oracle-free tests kept.
    * See `.github/contributing/pull-protobuf.md`.
    */
   protobufCodec?: 'vendored' | 'lite'
