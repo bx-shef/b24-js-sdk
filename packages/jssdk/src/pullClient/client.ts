@@ -1147,7 +1147,9 @@ export class PullClient implements ConnectorParent {
    * Pings server.
    * In case of success promise will be resolved, otherwise - rejected.
    *
-   * @param {number} timeout Request timeout in seconds
+   * @param {number} timeout Request timeout in seconds. `0` (or less) sends the ping
+   *   without waiting for a reply: the promise resolves once the frame is sent and
+   *   says nothing about the connection.
    * @returns {Promise}
    */
   public async ping(timeout: number = 5): Promise<void> {
