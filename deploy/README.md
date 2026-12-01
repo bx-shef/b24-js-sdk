@@ -75,3 +75,17 @@ curl -fsSLO https://raw.githubusercontent.com/bx-shef/b24-js-sdk/main/deploy/ins
 
 Проверка: `https://<домен>/` и `/llms.txt` — 200, на странице есть номер Метрики (`yandexMetrikaId`),
 чат отвечает (`POST /api/ai` — поток `data: …`).
+
+## Песочница для живых проверок
+
+Песочница Nuxt (`playgrounds/nuxt`) — для проверок, которые идут только во встройке портала: страница
+`/pull-lab` (#115). Образ — `ghcr.io/bx-shef/b24-js-sdk-playground` (workflow `playground-image`). На сервере
+от `bitrix`:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/bx-shef/b24-js-sdk/main/deploy/playground/run.sh && bash run.sh start
+```
+
+Скрипт поднимает песочницу и временный https-адрес Cloudflare (`*.trycloudflare.com`, без учётной записи; общий
+прокси и DNS не трогаются) и печатает адрес обработчика для локального приложения на портале. После проверки —
+`bash run.sh stop`. Ключей в песочнице нет: авторизация — через фрейм портала.

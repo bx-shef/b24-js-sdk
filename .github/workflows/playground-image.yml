@@ -1,0 +1,85 @@
+name: playground-image
+
+# Образ песочницы Nuxt (deploy/playground/Dockerfile) в ghcr.io/bx-shef/b24-js-sdk-playground — для живых
+# проверок во встройке портала (#115, /pull-lab). Запуск на сервере — deploy/playground/run.sh.
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'playgrounds/nuxt/**'
+      - 'packages/**'
+      - 'deploy/playground/**'
+      - '.github/workflows/playground-image.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'playgrounds/nuxt/**'
+      - 'deploy/playground/**'
+      - '.github/workflows/playground-image.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: playground-image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  image:
+    if: github.repository == 'bx-shef/b24-js-sdk'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4.3.0
+
+      - name: Собрать образ
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        with:
+          context: .
+          file: deploy/playground/Dockerfile
+          load: true
+          tags: b24-js-sdk-playground:ci
+          cache-from: type=gha,scope=playground
+          cache-to: type=gha,mode=max,scope=playground
+
+      - name: Дымовая проверка — портал открывает встройку POST-запросом
+        shell: bash
+        run: |
+          docker run -d --name pg -p 127.0.0.1:3000:3000 b24-js-sdk-playground:ci
+          for _ in $(seq 1 60); do curl -fs localhost:3000/ >/dev/null && break; sleep 1; done
+          check() { got=$(curl -s -o /dev/null -w '%{http_code}' "${@:2}"); echo "$1 → $got"; [ "$1" = "$got" ]; }
+          check 200 localhost:3000/pull-lab
+          check 200 -X POST -d 'DOMAIN=example.bitrix24.by&PLACEMENT=DEFAULT' localhost:3000/pull-lab
+
+      - name: Журнал контейнера при сбое
+        if: failure()
+        run: docker logs pg || true
+
+      - name: Вход в GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Опубликовать
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        with:
+          context: .
+          file: deploy/playground/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/bx-shef/b24-js-sdk-playground:latest
+            ghcr.io/bx-shef/b24-js-sdk-playground:sha-${{ github.sha }}
+          cache-from: type=gha,scope=playground
