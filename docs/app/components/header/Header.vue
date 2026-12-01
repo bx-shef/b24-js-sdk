@@ -64,10 +64,9 @@ defineShortcuts({
   >
     <template #left>
       <LogoWithVersion no-padding />
-      <!-- Переключатель продуктов (#134, B2). С главным меню в одной строке он помещается только от 2xl: на 1280–1535 px
-           шапка уезжала вбок на 126 px (замер), там соседи — в «Ресурсах». С открытой панелью чата меню идёт от 2xl —
-           тогда переключатель уступает место. На телефоне — вверху шторки (HeaderBody). -->
-      <div class="ms-1" :class="open ? 'hidden lg:block 2xl:hidden' : 'hidden lg:block xl:hidden 2xl:block'">
+      <!-- Переключатель продуктов (#134, #178) — на всех ширинах от lg, как у UI. В шапке четыре пункта, поэтому
+           он помещается и рядом с меню, и при открытой панели чата; на телефоне — вверху шторки (HeaderBody). -->
+      <div class="hidden lg:block ms-1">
         <HeaderFamilySwitch />
       </div>
     </template>
@@ -85,6 +84,8 @@ defineShortcuts({
     />
 
     <template #right>
+      <!-- Порядок кнопок — как у UI (#178): поиск, AI, тема, GitHub -->
+      <B24ContentSearchButton />
       <!-- @memo @memo this for NUXT.UI.docs -->
       <B24Tooltip text="Спросить AI">
         <B24Button
@@ -95,9 +96,6 @@ defineShortcuts({
           @click="toggleChat"
         />
       </B24Tooltip>
-      <!-- @memo this for docus -->
-      <!-- AssistantChat v-if="isAssistantEnabled" / -->
-      <B24ContentSearchButton />
 
       <B24Button
         color="air-tertiary-no-accent"

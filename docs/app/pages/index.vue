@@ -53,6 +53,10 @@ const cookbookCards = computed(() =>
   )
 )
 
+const isEntry = (link: { id?: string }) => !!link.id?.startsWith('entry-')
+const heroActions = computed(() => (page.value?.hero.links ?? []).filter(link => !isEntry(link)))
+const heroEntries = computed(() => (page.value?.hero.links ?? []).filter(isEntry))
+
 const iconFromIconName = (iconName?: string) => {
   if (!iconName) {
     return undefined
@@ -63,6 +67,7 @@ const iconFromIconName = (iconName?: string) => {
     case 'InfoCircleIcon': return 'i-bx24-outline-info-circle'
     case 'PlayLIcon': return 'i-bx24-outline-play-l'
     case 'DemonstrationOnIcon': return 'i-bx24-outline-demonstration-on'
+    case 'AiStarsIcon': return 'i-bx24-outline-ai-stars'
   }
 
   return undefined
@@ -73,12 +78,24 @@ const iconFromIconName = (iconName?: string) => {
   <main v-if="page" class="min-h-[calc(100vh-125px)]">
     <B24Container class="px-[22px] lg:px-8 py-10 sm:py-16 lg:py-20">
       <HomeHero :title="page.hero.title" :description="page.hero.description">
+        <!-- Сначала два действия, ниже — три точки входа отдельной строкой (#178): «с чего начать» и «какой
+             вариант мой» не смешиваются -->
         <div class="flex flex-wrap items-center gap-3">
           <B24Button
-            v-for="link of page.hero.links"
+            v-for="link of heroActions"
             :key="link.label"
             v-bind="link"
             size="md"
+            :icon="iconFromIconName(link?.iconName)"
+          />
+        </div>
+        <div v-if="heroEntries.length" class="mt-4 flex flex-wrap items-center gap-2">
+          <span class="text-sm text-legend me-1">Точка входа:</span>
+          <B24Button
+            v-for="link of heroEntries"
+            :key="link.label"
+            v-bind="link"
+            size="sm"
             :icon="iconFromIconName(link?.iconName)"
           />
         </div>

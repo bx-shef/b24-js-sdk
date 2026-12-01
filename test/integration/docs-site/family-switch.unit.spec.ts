@@ -26,9 +26,15 @@ describe('переключатель UI / JS SDK / Icons', () => {
     expect(vue).not.toMatch(/ClientOnly|onMounted|import\.meta\.client|window\./)
   })
 
-  it('шапка: рядом с логотипом, но не в одной строке с главным меню на 1280–1535 px; на телефоне — вверху шторки', () => {
+  it('шапка: рядом с логотипом на всех ширинах от lg, как у UI (#178); на телефоне — вверху шторки', () => {
     const header = read('docs/app/components/header/Header.vue')
-    expect(header).toContain(`:class="open ? 'hidden lg:block 2xl:hidden' : 'hidden lg:block xl:hidden 2xl:block'"`)
+    expect(header).toContain('<div class="hidden lg:block ms-1">\n        <HeaderFamilySwitch />')
+    // Переключатель помещается рядом с меню только потому, что в шапке четыре пункта:
+    // разделы документации живут в боковом меню /docs (layouts/docs.vue), а не в шапке
+    const useHeader = read('docs/app/composables/useHeader.ts')
+    const desktop = useHeader.slice(useHeader.indexOf('const desktopLinks'), useHeader.indexOf('const sectionLinks'))
+    expect(desktop.match(/label: '/g)).toHaveLength(4)
+    expect(read('docs/app/layouts/docs.vue')).toContain(':items="sectionLinks"')
     expect(header).toMatch(/<HeaderFamilySwitch \/>/)
     expect(read('docs/app/components/header/HeaderBody.vue')).toMatch(/<template>\s*<HeaderFamilySwitch block/)
   })
