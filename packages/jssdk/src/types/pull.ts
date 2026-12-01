@@ -412,8 +412,9 @@ export type TypePullClientParams = {
    * - `'lite'` (default since 3.2.0) — the hand-written codec for the ten
    *   structures this client actually uses. Same bytes on well-formed input;
    *   more tolerant than the library on damaged input, and deliberately
-   *   different in three places (R4, approved 2026-12-01): `Sender.id` is an
-   *   empty `Uint8Array` instead of absent; a lone surrogate in a string is
+   *   different in three places (R4, approved 2026-12-01): a missing `Sender.id`
+   *   decodes as an empty `Uint8Array`, so the delivered
+   *   `extra.sender.id` is `''` instead of absent; a lone surrogate in a string is
    *   encoded as U+FFFD; a known field arriving with the wrong wire type is
    *   skipped as unknown. See `.github/contributing/pull-protobuf.md`.
    * - `'vendored'` — the copy of protobuf.js that shipped as the default until

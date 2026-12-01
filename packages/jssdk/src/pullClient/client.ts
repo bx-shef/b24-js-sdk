@@ -101,13 +101,12 @@ export class PullClient implements ConnectorParent {
   private _jsonRpcAdapter: null | JsonRpc = null
 
   /**
-   * `true` selects the hand-written codec over the vendored protobuf.js.
-   * Off by default. The two agree on well-formed input except for the
-   * deliberate divergences recorded in `pull-protobuf.md`, checked by a
-   * hand-written and a fuzz differential; the lite codec has very little
-   * production exposure, which is the reason the default stays put.
+   * `true` selects the hand-written codec (the default since 3.2.0), `false`
+   * the vendored protobuf.js kept as the way back. The two agree on
+   * well-formed input except for the deliberate divergences recorded in
+   * `pull-protobuf.md`, checked by a hand-written and a fuzz differential.
    */
-  private _useLiteProtobuf: boolean = false
+  private _useLiteProtobuf: boolean = true
 
   /**
    * @depricate

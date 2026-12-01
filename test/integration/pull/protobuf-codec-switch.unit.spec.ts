@@ -102,6 +102,23 @@ describe('pull: the protobufCodec switch', () => {
     }
   })
 
+  it('an explicit "lite" decodes through the lite codec', () => {
+    const raw = vendored.ResponseBatch.encode(vendored.ResponseBatch.create({
+      responses: [{ outgoingMessages: { messages: [{ id: Uint8Array.from([1]), body: '{"module_id":"main"}' }] } }]
+    })).finish()
+
+    const spyLite = vi.spyOn(lite, 'decodeResponseBatch')
+    const spyVendored = vi.spyOn(vendored.ResponseBatch, 'decode')
+    try {
+      decode(build('lite'), raw.buffer as ArrayBuffer)
+      expect(spyLite).toHaveBeenCalled()
+      expect(spyVendored).not.toHaveBeenCalled()
+    } finally {
+      spyLite.mockRestore()
+      spyVendored.mockRestore()
+    }
+  })
+
   it('the default decode path runs the lite codec and not the library', () => {
     // Both halves are asserted on purpose. The negative alone is satisfied by a
     // client that reads through the library under a binding the spy cannot see
