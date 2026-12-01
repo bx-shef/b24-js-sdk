@@ -295,15 +295,15 @@ export default defineNuxtConfig({
 
   llms: {
     domain: `${prodUrl}${baseUrl}`,
-    title: 'bx-shef JS SDK для Битрикс24',
+    title: 'bx-shef JS SDK',
     // Тот же текст, что в description главной (content/index.yml): индекс для AI — по-русски, как сайт
     description: 'JS SDK Битрикс24 для работы с REST API Битрикс24 в локальных и промышленных приложениях или через вебхуки.',
     // Disable content module's built-in raw markdown route - we use our own custom handler
     // in server/routes/raw/[...slug].md.get.ts that applies MDC transformations
     contentRawMarkdown: false,
     full: {
-      title: 'Bitrix24 JS SDK Full Documentation',
-      description: 'This is the full documentation for Bitrix24 JS SDK. It includes all the Markdown files written with the MDC syntax.'
+      title: 'bx-shef JS SDK — полная документация',
+      description: 'Полная документация JS SDK для Битрикс24: все страницы сайта в Markdown (синтаксис MDC).'
     },
     sections: [
       {
@@ -402,7 +402,7 @@ export default defineNuxtConfig({
     // replaces it during `nuxt prepare` — that generates the #nuxt-mcp-toolkit
     // alias that server/api/ai.post.ts imports (otherwise typecheck breaks).
     enabled: process.env.NUXT_MCP_ENABLED === 'true' ? true : import.meta.dev,
-    name: 'Bitrix24 JS SDK',
+    name: 'bx-shef JS SDK',
     version: '1.0.0',
     route: `/mcp/`, // ${baseUrl}
     browserRedirect: '/docs/getting-started/ai/mcp/',

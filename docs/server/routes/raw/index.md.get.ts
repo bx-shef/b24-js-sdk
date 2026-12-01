@@ -6,9 +6,9 @@ export default defineCachedEventHandler(async (event) => {
 
   const page = await queryCollection(event, 'index').first() as { title?: string, description?: string } | null
 
-  const title = page?.title || 'Bitrix24 JS SDK'
+  const title = page?.title || 'bx-shef JS SDK'
   const description = page?.description
-    || 'Bitrix24 JS SDK for using the Bitrix24 REST API in local, production applications or via webhooks.'
+    || 'JS SDK Битрикс24 для работы с REST API Битрикс24 в локальных и промышленных приложениях или через вебхуки.'
 
   const frontmatter = [
     '---',
