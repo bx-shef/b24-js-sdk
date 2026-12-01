@@ -180,8 +180,6 @@ export class PullClient implements ConnectorParent {
   // this generation-token approach is used instead of an AbortController; the
   // network round-trip itself is not cancelled (remaining follow-up). (#222)
   private _startGeneration: number = 0
-  // AUTHORIZE_ERROR is reported once until the config loads again (#61).
-  private _authErrorReported: boolean = false
   // endregion ////
 
   // region Init ////
@@ -720,7 +718,6 @@ export class PullClient implements ConnectorParent {
             return
           }
 
-          this._authErrorReported = false
           this.setConfig(config as TypePullClientConfig, allowConfigCaching)
           // Connectors and window listeners are created once: a restart scheduled after a
           // failed start may already have done it, and a second init() doubled the
@@ -746,11 +743,9 @@ export class PullClient implements ConnectorParent {
             `${getDateForLog()}: Pull: could not read push-server config`,
             { error }
           ).catch(() => {})
-          // Try again later, as the core client does (#61): a portal that was briefly
-          // unavailable at page load no longer leaves the client offline for good.
-          if (!this._disposed && this._startGeneration === startGeneration) {
-            this.scheduleRestart(CloseReasons.BACKEND_ERROR, 'backend error')
-          }
+          // No automatic retry here: the default core client (`pull/client/pull.client.js`,
+          // the one portals load for everybody) does not retry either; the caller decides.
+          // The retrying behaviour belongs to the core's opt-in beta client (#61).
           reject(error)
         })
     }))
@@ -794,7 +789,6 @@ export class PullClient implements ConnectorParent {
         if (isStale()) {
           return
         }
-        this._authErrorReported = false
         this.setConfig(config, true)
         // A restart scheduled after a failed start() runs on a client that was never
         // initialised: create the connectors first (#61).
@@ -822,16 +816,13 @@ export class PullClient implements ConnectorParent {
           this._reconnectTimeout = null
         }
 
-        // Once per episode: the retry below repeats every 5–35 s, and an app that
-        // re-authorises on this event should not be woken up on every attempt.
-        if ((error?.status == 401 || error?.status == 403) && !this._authErrorReported) {
-          this._authErrorReported = true
+        // As the default core client (`pull.client.js`): on 401/403 stop checking the
+        // config and report AUTHORIZE_ERROR; other errors are retried by the config
+        // check interval (#61).
+        if (error?.status == 401 || error?.status == 403) {
+          this.stopCheckConfig()
           this.onCustomEvent('onPullError', ['AUTHORIZE_ERROR'])
         }
-        // Keep trying, as the core client does (#61): an expired token is refreshed by the
-        // REST client on the next call, so giving up for good after 401/403 left a
-        // working app without events until the page was reloaded.
-        this.scheduleRestart(CloseReasons.BACKEND_ERROR, 'backend error')
       }
     )
   }
@@ -3095,18 +3086,20 @@ export class PullClient implements ConnectorParent {
    * @return {number}
    */
   private getConnectionAttemptDelay(attemptNumber: number): number {
-    // The core `pull` client's schedule (#61): never more than a minute between attempts.
-    // It used to grow to 10 min and then an hour, so a client could stay silent for
-    // an hour after a short network outage unless the browser fired `online`.
-    let result = 60
+    // The schedule of the default core client (`pull/client/pull.client.js`), measured on
+    // live portals 01.12.2026 (#61): 0.5 / 15 / 45 / 600 / 3600 s. The core's opt-in beta
+    // client caps it at 60 s; portals do not load that one by default.
+    let result
     if (attemptNumber < 1) {
       result = 0.5
     } else if (attemptNumber < 3) {
-      result = 5
+      result = 15
     } else if (attemptNumber < 5) {
-      result = 25
-    } else if (attemptNumber < 10) {
       result = 45
+    } else if (attemptNumber < 10) {
+      result = 600
+    } else {
+      result = 3_600
     }
 
     return result + result * Math.random() * 0.2
