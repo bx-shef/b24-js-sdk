@@ -226,6 +226,30 @@ describe('actions.v3.deferredBatch', () => {
     expect([...rows.errors.values()].map(e => (e as { status?: number }).status)).toEqual([404])
   })
 
+  it('@apiV3 a download with no response names the transport code — a timeout differs from a drop (#48)', async () => {
+    const b24 = hook()
+    portal(b24, { getError: new AxiosError(`timeout of 30000ms exceeded for ${SECRET}`, 'ECONNABORTED') })
+
+    const rows = await b24.actions.v3.deferredBatch.download(7)
+
+    const text = [...rows.errors.values()].map(e => e.message).join(' ')
+    expect(text).toContain('HTTP no response, ECONNABORTED')
+    expect(text).not.toContain(SECRET)
+  })
+
+  it('@apiV3 a code that is not a short constant is left out of the message', async () => {
+    const b24 = hook()
+    const error = new AxiosError('boom')
+    ;(error as { code?: string }).code = `https://portal/${SECRET}`
+    portal(b24, { getError: error })
+
+    const rows = await b24.actions.v3.deferredBatch.download(7)
+
+    const text = [...rows.errors.values()].map(e => e.message).join(' ')
+    expect(text).toContain('(HTTP no response).')
+    expect(text).not.toContain(SECRET)
+  })
+
   it('@apiV3 list() returns the jobs', async () => {
     const b24 = hook()
     portal(b24)
