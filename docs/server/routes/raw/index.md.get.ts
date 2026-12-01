@@ -6,9 +6,9 @@ export default defineCachedEventHandler(async (event) => {
 
   const page = await queryCollection(event, 'index').first() as { title?: string, description?: string } | null
 
-  const title = page?.title || 'Bitrix24 JS SDK'
+  const title = page?.title || 'bx-shef JS SDK'
   const description = page?.description
-    || 'Bitrix24 JS SDK for using the Bitrix24 REST API in local, production applications or via webhooks.'
+    || 'JS SDK Битрикс24 для работы с REST API Битрикс24 в локальных и промышленных приложениях или через вебхуки.'
 
   const frontmatter = [
     '---',
@@ -24,44 +24,45 @@ export default defineCachedEventHandler(async (event) => {
 
 > ${description}
 
-## About
+## О библиотеке
 
-The Bitrix24 JS SDK (\`@bxshefby/b24jssdk\`) is a free and open-source JavaScript/TypeScript library for the Bitrix24 REST API. It runs in the browser inside Bitrix24 applications (B24Frame), on the server through inbound webhooks (B24Hook) or OAuth server apps (B24OAuth), and in any modern JavaScript runtime.
+bx-shef JS SDK (\`@bxshefby/b24jssdk\`) — бесплатная библиотека с открытым кодом на JavaScript/TypeScript для REST API Битрикс24. Работает в браузере внутри приложения Битрикс24 (B24Frame), на сервере через входящий вебхук (B24Hook) или OAuth-приложение (B24OAuth) и в любой современной среде JavaScript.
 
-- Three authentication modes: B24Frame (embedded apps), B24Hook (webhooks), B24OAuth (server apps)
-- REST API v2 and v3: single calls, list iteration, and batch requests
-- Built-in request batching, rate-limit handling, and automatic retries
-- Helper managers for profile, application, payment, license, currency and options data
-- Pluggable logging (including Telegram) and structured error codes
-- First-class TypeScript types with full auto-completion
-- Works with Nuxt, Vue, React, Node.js and UMD builds
+- Три способа авторизации: B24Frame (приложение во фрейме), B24Hook (вебхук), B24OAuth (серверное приложение)
+- REST API v2 и v3: одиночные вызовы, обход списков, пакетные запросы
+- Пакеты запросов, учёт лимитов и повторы — встроены
+- Помощники для профиля, приложения, оплаты, лицензии, валют и настроек
+- Подключаемое логирование (в том числе в Telegram) и коды ошибок
+- Типы TypeScript с полным автодополнением
+- Nuxt, Vue, React, Node.js и сборка UMD
 
-## Installation
+## Установка
 
 - Nuxt: <${DOMAIN}/raw/docs/getting-started/installation/nuxt.md>
 - Vue: <${DOMAIN}/raw/docs/getting-started/installation/vue.md>
 - React: <${DOMAIN}/raw/docs/getting-started/installation/react.md>
 - Node.js: <${DOMAIN}/raw/docs/getting-started/installation/nodejs.md>
-- UMD (browser): <${DOMAIN}/raw/docs/getting-started/installation/umd.md>
+- UMD (браузер): <${DOMAIN}/raw/docs/getting-started/installation/umd.md>
 
-## Explore
+## Разделы
 
-- Getting started: <${DOMAIN}/raw/docs/getting-started.md>
-- Actions (call, callList, fetchList, batch…): <${DOMAIN}/raw/docs/actions.md>
-- Entry points (B24Frame, B24Hook, B24OAuth, helper, Pull): <${DOMAIN}/raw/docs/entry-points.md>
-- Tools (logger, limiters, core, utilities, types): <${DOMAIN}/raw/docs/tools.md>
-- B24Frame (embedded apps): <${DOMAIN}/raw/docs/entry-points/frame.md>
-- B24Hook (webhooks): <${DOMAIN}/raw/docs/entry-points/hook.md>
-- B24OAuth (server apps): <${DOMAIN}/raw/docs/entry-points/oauth.md>
-- Sitemap: <${DOMAIN}/sitemap.md>
-- LLMs index: <${DOMAIN}/llms.txt>
-- Full LLMs documentation: <${DOMAIN}/llms-full.txt>
+- Начало работы: <${DOMAIN}/raw/docs/getting-started.md>
+- Действия (call, callList, fetchList, batch…): <${DOMAIN}/raw/docs/actions.md>
+- Точки входа (B24Frame, B24Hook, B24OAuth, помощник, Pull): <${DOMAIN}/raw/docs/entry-points.md>
+- Инструменты (логгер, лимиты, ядро, утилиты, типы): <${DOMAIN}/raw/docs/tools.md>
+- B24Frame (приложение во фрейме): <${DOMAIN}/raw/docs/entry-points/frame.md>
+- B24Hook (вебхук): <${DOMAIN}/raw/docs/entry-points/hook.md>
+- B24OAuth (серверное приложение): <${DOMAIN}/raw/docs/entry-points/oauth.md>
+- Карта сайта: <${DOMAIN}/sitemap.md>
+- Индекс для AI: <${DOMAIN}/llms.txt>
+- Полная документация для AI: <${DOMAIN}/llms-full.txt>
+- MCP-сервер: <${DOMAIN}/mcp/>
 
-## Links
+## Ссылки
 
-- Website: <${DOMAIN}>
+- Сайт: <${DOMAIN}>
 - GitHub: <https://github.com/bx-shef/b24-js-sdk>
-- Community (Telegram, RU): <https://t.me/bitrix24apps>
+- Сообщество в Telegram: <https://t.me/bitrix24apps>
 `
 
   setResponseHeader(event, 'Content-Type', 'text/markdown; charset=utf-8')
