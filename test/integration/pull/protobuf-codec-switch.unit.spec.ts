@@ -2,11 +2,11 @@
  * The `protobufCodec` option must actually select a codec.
  *
  * A switch nobody exercises is the failure mode this whole change is shaped
- * around: the lite codec is opt-in precisely so the proven path stays the
- * default, and that is worth nothing if the option is ignored, or if it is
- * honoured in one direction and not the other.
+ * around: since 3.2.0 the lite codec is the default and `'vendored'` is the way
+ * back, and that way back is worth nothing if the option is ignored, or if it
+ * is honoured in one direction and not the other.
  *
- * So three things are pinned here: the default is the vendored library, the
+ * So three things are pinned here: the default is the lite codec, the
  * option flips both the encode and the decode path, and — because the two
  * codecs agree — the only way to tell them apart from outside is to break one
  * deliberately. That is what the spy does.
@@ -45,17 +45,17 @@ function decode(client: PullClient, raw: ArrayBuffer) {
 }
 
 describe('pull: the protobufCodec switch', () => {
-  it('defaults to the vendored library', () => {
+  it('defaults to the lite codec', () => {
     const spy = vi.spyOn(vendored.RequestBatch, 'encode')
     try {
       encode(build())
-      expect(spy).toHaveBeenCalled()
+      expect(spy).not.toHaveBeenCalled()
     } finally {
       spy.mockRestore()
     }
   })
 
-  it('an explicit "vendored" is the same as the default', () => {
+  it('an explicit "vendored" encodes through the library', () => {
     const spy = vi.spyOn(vendored.RequestBatch, 'encode')
     try {
       encode(build('vendored'))
@@ -65,7 +65,7 @@ describe('pull: the protobufCodec switch', () => {
     }
   })
 
-  it('"lite" encodes without touching the library', () => {
+  it('an explicit "lite" encodes without touching the library', () => {
     const spy = vi.spyOn(vendored.RequestBatch, 'encode')
     try {
       encode(build('lite'))
@@ -75,14 +75,14 @@ describe('pull: the protobufCodec switch', () => {
     }
   })
 
-  it('"lite" and the default produce identical bytes', () => {
+  it('"vendored" and the default produce identical bytes', () => {
     // The point of the switch: swapping it must change nothing observable.
     const hex = (v: Uint8Array) => [...v].map(b => b.toString(16).padStart(2, '0')).join(' ')
 
-    expect(hex(encode(build('lite')))).toBe(hex(encode(build())))
+    expect(hex(encode(build('vendored')))).toBe(hex(encode(build())))
   })
 
-  it('the switch reaches the DECODE path too, not only encode', () => {
+  it('"vendored" reaches the DECODE path too, not only encode', () => {
     // Encode and decode are selected at two separate call sites; wiring one and
     // forgetting the other would leave a client that writes with one codec and
     // reads with the other, which no byte comparison would notice.
@@ -93,21 +93,21 @@ describe('pull: the protobufCodec switch', () => {
     const spyLite = vi.spyOn(lite, 'decodeResponseBatch')
     const spyVendored = vi.spyOn(vendored.ResponseBatch, 'decode')
     try {
-      decode(build('lite'), raw.buffer as ArrayBuffer)
-      expect(spyLite).toHaveBeenCalled()
-      expect(spyVendored).not.toHaveBeenCalled()
+      decode(build('vendored'), raw.buffer as ArrayBuffer)
+      expect(spyVendored).toHaveBeenCalled()
+      expect(spyLite).not.toHaveBeenCalled()
     } finally {
       spyLite.mockRestore()
       spyVendored.mockRestore()
     }
   })
 
-  it('the default decode path runs the library and not the lite codec', () => {
+  it('the default decode path runs the lite codec and not the library', () => {
     // Both halves are asserted on purpose. The negative alone is satisfied by a
-    // client that reads through the lite codec under a binding the spy cannot
-    // see — a module-scope alias captured before `vi.spyOn` patches the
-    // namespace. Review demonstrated exactly that false pass, so the positive
-    // assertion on the library is what actually pins the default.
+    // client that reads through the library under a binding the spy cannot see
+    // — a module-scope alias captured before `vi.spyOn` patches the namespace.
+    // Review demonstrated exactly that false pass, so the positive assertion on
+    // the lite codec is what actually pins the default.
     const raw = vendored.ResponseBatch.encode(vendored.ResponseBatch.create({
       responses: [{ outgoingMessages: { messages: [{ id: Uint8Array.from([1]), body: '{"module_id":"main"}' }] } }]
     })).finish()
@@ -116,8 +116,8 @@ describe('pull: the protobufCodec switch', () => {
     const spyVendored = vi.spyOn(vendored.ResponseBatch, 'decode')
     try {
       decode(build(), raw.buffer as ArrayBuffer)
-      expect(spyVendored).toHaveBeenCalled()
-      expect(spyLite).not.toHaveBeenCalled()
+      expect(spyLite).toHaveBeenCalled()
+      expect(spyVendored).not.toHaveBeenCalled()
     } finally {
       spyLite.mockRestore()
       spyVendored.mockRestore()

@@ -188,7 +188,7 @@ export class PullClient implements ConnectorParent {
     this._restClient = params.b24
     this._status = PullStatus.Offline
     this._context = 'master'
-    this._useLiteProtobuf = params.protobufCodec === 'lite'
+    this._useLiteProtobuf = params.protobufCodec !== 'vendored'
 
     // region RestApplication ////
     if (params.restApplication) {
