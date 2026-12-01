@@ -8,7 +8,7 @@ const route = useRoute()
 
 const navigation = inject<Ref<ContentNavigationItem[]>>('navigation')
 
-// Разделы — в верхнем меню (useHeader). Здесь — путь к открытой странице: раздел → группа → страница (#87).
+// Разделы — вверху бокового меню /docs (sectionLinks, layouts/docs.vue). Здесь — путь к открытой странице: раздел → группа → страница (#87).
 // Ссылкой — только пункт, у которого есть своя страница: у групп меню («AI», «Установка», «Миграция»)
 // её нет, и ссылка вела бы на пустой адрес (сборка создавала для них заглушки без CSP).
 function hasPage(item: ContentNavigationItem): boolean {

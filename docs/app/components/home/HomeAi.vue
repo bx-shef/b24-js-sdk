@@ -110,8 +110,8 @@ function askAi() {
 
     <p class="mt-4 mb-0 text-sm text-muted" data-llms>
       Для своего ассистента:
-      <a href="/llms.txt" target="_blank" class="text-primary underline-offset-2 hover:underline">llms.txt</a> — индекс документации,
-      <a href="/llms-full.txt" target="_blank" class="text-primary underline-offset-2 hover:underline">llms-full.txt</a> — полный текст.
+      <a :href="`${config.public.baseUrl}/llms.txt`" target="_blank" class="text-primary underline-offset-2 hover:underline">llms.txt</a> — индекс документации,
+      <a :href="`${config.public.baseUrl}/llms-full.txt`" target="_blank" class="text-primary underline-offset-2 hover:underline">llms-full.txt</a> — полный текст.
       <NuxtLink to="/docs/getting-started/ai/llms-txt" class="text-primary underline-offset-2 hover:underline">
         Какой выбрать
       </NuxtLink>
