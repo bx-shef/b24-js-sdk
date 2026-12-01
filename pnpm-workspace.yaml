@@ -128,6 +128,9 @@ overrides:
   # esbuild is 0.x — every minor is a breaking release, so the ceiling is the minor
   esbuild: '>=0.28.1 <0.29'
   form-data: '>=4.0.6 <5'
+  # GHSA-ghv9-86vm-4v8m — command injection on Windows when spawning batch files (critical, 7.0.x).
+  # Reaches us only through eslint and other dev tooling.
+  cross-spawn: '>=7.1.0 <8'
   # GHSA-cp6q-959q-f8rh — mergeAttributes() turns an own `__proto__` key into
   # inherited executable DOM attributes. Reaches us only through the docs app
   # (`@bxshefby/b24ui-nuxt`), which is still a dev dependency that executes
@@ -268,7 +271,3 @@ allowBuilds:
   sharp: true
   unrs-resolver: false
   vue-demi: false
-
-minimumReleaseAgeExclude:
-  - '@bxshefby/b24ui-nuxt@2.17.0'
-  - '@bxshefby/icons-json@0.3.0'
