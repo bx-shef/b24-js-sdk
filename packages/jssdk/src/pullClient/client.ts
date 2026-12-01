@@ -176,6 +176,8 @@ export class PullClient implements ConnectorParent {
   // this generation-token approach is used instead of an AbortController; the
   // network round-trip itself is not cancelled (remaining follow-up). (#222)
   private _startGeneration: number = 0
+  // AUTHORIZE_ERROR is reported once until the config loads again (#61).
+  private _authErrorReported: boolean = false
   // endregion ////
 
   // region Init ////
@@ -704,6 +706,7 @@ export class PullClient implements ConnectorParent {
             return
           }
 
+          this._authErrorReported = false
           this.setConfig(config as TypePullClientConfig, allowConfigCaching)
           // Connectors and window listeners are created once: a restart scheduled after a
           // failed start may already have done it, and a second init() doubled the
@@ -769,11 +772,15 @@ export class PullClient implements ConnectorParent {
     this._config = null
 
     const loadConfigReason = `${disconnectCode}_${disconnectReason.replaceAll(' ', '_')}`
+    // Not bumped here: a newer start() or a stop() bumps it, and this restart bails (#61).
+    const generation = this._startGeneration
+    const isStale = () => this._disposed || this._startGeneration !== generation
     this.loadConfig(loadConfigReason).then(
       (config) => {
-        if (this._disposed) {
+        if (isStale()) {
           return
         }
+        this._authErrorReported = false
         this.setConfig(config, true)
         // A restart scheduled after a failed start() runs on a client that was never
         // initialised: create the connectors first (#61).
@@ -787,6 +794,9 @@ export class PullClient implements ConnectorParent {
         })
       },
       (error) => {
+        if (isStale()) {
+          return
+        }
         this.getLogger().error(
           `${getDateForLog()}: Pull: could not read push-server config `,
           { error }
@@ -798,7 +808,10 @@ export class PullClient implements ConnectorParent {
           this._reconnectTimeout = null
         }
 
-        if (error?.status == 401 || error?.status == 403) {
+        // Once per episode: the retry below repeats every 5–35 s, and an app that
+        // re-authorises on this event should not be woken up on every attempt.
+        if ((error?.status == 401 || error?.status == 403) && !this._authErrorReported) {
+          this._authErrorReported = true
           this.onCustomEvent('onPullError', ['AUTHORIZE_ERROR'])
         }
         // Keep trying, as the core client does (#61): an expired token is refreshed by the
@@ -814,6 +827,11 @@ export class PullClient implements ConnectorParent {
     disconnectReason: string = 'manual stop'
   ): void {
     this.disconnect(disconnectCode, disconnectReason)
+
+    // Invalidate an in-flight start()/restart(): their continuations compare the
+    // generation, so a config that arrives (or fails) after stop() no longer
+    // reconnects or schedules another retry (#61).
+    this._startGeneration++
 
     this.stopCheckConfig()
 

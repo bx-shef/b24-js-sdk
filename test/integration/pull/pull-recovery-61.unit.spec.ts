@@ -52,6 +52,103 @@ describe('pull: восстановление соединения (#61)', () => 
     client.destroy()
   })
 
+  it.each([[1, 5], [3, 25], [5, 45], [10, 60]])('попытка %i — %i с (+ до 20 %%), ступени ядра', (attempt, base) => {
+    const client = createClient()
+    for (let i = 0; i < 20; i++) {
+      const delay = internals(client).getConnectionAttemptDelay(attempt)
+      expect(delay).toBeGreaterThanOrEqual(base)
+      expect(delay).toBeLessThanOrEqual(base * 1.2)
+    }
+    client.destroy()
+  })
+
+  it('явный start() снимает запланированный повтор', async () => {
+    vi.useFakeTimers()
+    const client = createClient()
+    const c = internals(client)
+    c.loadConfig = () => Promise.reject({ status: 500 })
+    await expect(client.start()).rejects.toBeDefined()
+    expect(c._restartTimeout).not.toBeNull()
+
+    let hold!: () => void
+    c.loadConfig = () => new Promise((_, reject) => {
+      hold = () => reject({ status: 500 })
+    })
+    const second = client.start()
+    expect(c._restartTimeout).toBeNull()
+    hold()
+    await expect(second).rejects.toBeDefined()
+    client.destroy()
+  })
+
+  it('stop() во время повторного запуска: ни подключения, ни нового повтора', async () => {
+    vi.useFakeTimers()
+    const client = createClient()
+    const c = internals(client)
+    const connect = vi.fn(() => Promise.resolve())
+    c.connect = connect
+
+    // Загрузка конфига отвечает уже после stop() — ошибкой
+    let failLater!: () => void
+    c.loadConfig = () => new Promise((_, reject) => {
+      failLater = () => reject({ status: 500 })
+    })
+    client.restart(CloseReasons.CONFIG_EXPIRED, 'test')
+    client.stop()
+    failLater()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(c._restartTimeout).toBeNull()
+
+    // …и успехом
+    let okLater!: () => void
+    c.loadConfig = () => new Promise((resolve) => {
+      (c as unknown as { _config: unknown })._config = { ...VALID_CONFIG }
+      okLater = () => resolve({ ...VALID_CONFIG })
+    })
+    client.restart(CloseReasons.CONFIG_EXPIRED, 'test')
+    client.stop()
+    okLater()
+    await vi.advanceTimersByTimeAsync(40_000)
+    expect(connect).not.toHaveBeenCalled()
+    client.destroy()
+  })
+
+  it('start() после повторного запуска не создаёт коннекторы и обработчики окна второй раз', async () => {
+    vi.useFakeTimers()
+    let listeners = 0
+    defineGlobal('window', {
+      WebSocket: function WebSocketStub() {},
+      addEventListener() {
+        listeners++
+      },
+      removeEventListener() {}
+    })
+    const client = createClient()
+    const c = internals(client)
+    let calls = 0
+    c.loadConfig = async () => {
+      (c as unknown as { _config: unknown })._config = { ...VALID_CONFIG }
+      if (calls++ === 0) {
+        throw { status: 503 }
+      }
+      return { ...VALID_CONFIG }
+    }
+    c.connect = () => Promise.reject(new Error('still offline'))
+
+    await expect(client.start()).rejects.toEqual({ status: 503 })
+    await vi.advanceTimersByTimeAsync(40_000)
+    const connectors = { ...c._connectors }
+    const after = listeners
+    expect(connectors.webSocket).not.toBeNull()
+
+    const init = vi.spyOn(c, 'init')
+    await expect(client.start()).rejects.toThrow('still offline')
+    expect(init).not.toHaveBeenCalled()
+    expect(c._connectors.webSocket).toBe(connectors.webSocket)
+    expect(listeners).toBe(after)
+    client.destroy()
+  })
+
   it('start(): ошибка конфига отклоняет промис и ставит повторный запуск', async () => {
     vi.useFakeTimers()
     const client = createClient()
@@ -119,6 +216,11 @@ describe('pull: восстановление соединения (#61)', () => 
     client.restart(CloseReasons.CONFIG_EXPIRED, 'test')
     await vi.advanceTimersByTimeAsync(0)
 
+    expect(errors).toEqual(['AUTHORIZE_ERROR'])
+    expect(c._restartTimeout).not.toBeNull()
+
+    // Следующий повтор снова 401 — событие не повторяется в том же эпизоде
+    await vi.advanceTimersByTimeAsync(40_000)
     expect(errors).toEqual(['AUTHORIZE_ERROR'])
     expect(c._restartTimeout).not.toBeNull()
     client.destroy()
