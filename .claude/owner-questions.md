@@ -17,12 +17,9 @@
 
 ## Ваши действия (завтра утром)
 
-- **Метрика (#44):** завести цели «JavaScript-событие» с идентификаторами `Dev Request Suggested` (карточка заявки в
-  чате), `Dev Request Form Opened` (открыта страница формы), `Dev Request Form Submitted` (форма отправлена). Прежние
-  `Development Request Opened` / `Development Request Sent` больше не приходят — их можно архивировать.
-- **CRM портала (#44):** заявки с сайта SDK теперь приходят с типом `dev` (в комментарии сделки `type:dev` вместо
-  `type:request`). Если по `type:request` настроены фильтры, роботы или отчёты — поменять на `type:dev`.
 ## Решено
+
+- 2026-12-01 — #44: цели Метрики `Dev Request Suggested` / `Form Opened` / `Form Submitted` заведены владельцем; в CRM по метке `type:request` ничего не настроено — менять нечего.
 
 - 2026-12-01 — About репозитория заполнен владельцем (описание, сайт, 7 тем). b24-ui и b24-icons — запросы bx-shef/b24-ui#194, bx-shef/b24-icons#73.
 
