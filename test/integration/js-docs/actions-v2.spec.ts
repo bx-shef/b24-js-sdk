@@ -233,6 +233,6 @@ describe('js-docs.actions @apiV2', () => {
     expect(chunkRow).toHaveProperty('item')
     expect(typeof chunkRow.item.id).toBe('number')
     // 150 calls are three batches in a row, and the test portal can take up to ~30 s per batch (#48):
-    // the default 30 s test timeout is not enough.
-  }, 120_000)
+    // the default 30 s test timeout is not enough, and a timed-out batch is retried (408).
+  }, 180_000)
 })

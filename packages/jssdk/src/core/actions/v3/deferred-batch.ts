@@ -434,7 +434,7 @@ export class DeferredBatchV3 extends AbstractAction {
       // portal from a dropped connection (#48). Only a short code from a fixed set — never the message,
       // which can quote the URL.
       const rawCode = (error as { code?: unknown })?.code
-      const code = typeof rawCode === 'string' && /^[A-Z_]{3,40}$/.test(rawCode) ? `, ${rawCode}` : ''
+      const code = !status && typeof rawCode === 'string' && /^[A-Z][A-Z0-9_]{2,39}$/.test(rawCode) ? `, ${rawCode}` : ''
       return result.addError(new SdkError({
         code: 'JSSDK_DEFERRED_BATCH_DOWNLOAD_FAILED',
         description: `deferredBatch: the result file could not be downloaded (HTTP ${status || 'no response'}${code}).`,

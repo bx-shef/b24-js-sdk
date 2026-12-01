@@ -222,6 +222,7 @@ describe('actions.v3.deferredBatch', () => {
     const text = JSON.stringify([...rows.errors.values()].map(e => [(e as { code?: string }).code, e.message]))
     expect(text).toContain('JSSDK_DEFERRED_BATCH_DOWNLOAD_FAILED')
     expect(text).toContain('404')
+    expect(text).not.toContain('ERR_BAD_REQUEST')
     expect(text).not.toContain(SECRET)
     expect([...rows.errors.values()].map(e => (e as { status?: number }).status)).toEqual([404])
   })
