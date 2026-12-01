@@ -22,12 +22,9 @@
   `Development Request Opened` / `Development Request Sent` больше не приходят — их можно архивировать.
 - **CRM портала (#44):** заявки с сайта SDK теперь приходят с типом `dev` (в комментарии сделки `type:dev` вместо
   `type:request`). Если по `type:request` настроены фильтры, роботы или отчёты — поменять на `type:dev`.
-- **GitHub → About репозитория** (п. 1 аудита #134; из сессии нельзя — прокси запрещает менять настройки). Шестерёнка у
-  «About» на главной странице репозитория:
-  - Description: `JS SDK для REST API Битрикс24 — форк bitrix24/b24jssdk: пакеты @bxshefby/b24jssdk и @bxshefby/b24jssdk-nuxt, документация на русском, MCP для AI-агентов`
-  - Website: `https://b24-js-sdk.bx-shef.by`
-  - Topics: `bitrix24`, `bitrix24-rest-api`, `sdk`, `javascript`, `typescript`, `nuxt`, `mcp`
 ## Решено
+
+- 2026-12-01 — About репозитория заполнен владельцем (описание, сайт, 7 тем). b24-ui и b24-icons — запросы bx-shef/b24-ui#194, bx-shef/b24-icons#73.
 
 - 2026-12-01 — Старые ветки удалены владельцем (6 от закрытых PR); на GitHub остались `main` и ветка выпуска release-please. Автоудаление веток после мержа включено.
 
