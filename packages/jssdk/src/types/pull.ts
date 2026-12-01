@@ -184,6 +184,8 @@ export enum CloseReasons {
   CONFIG_EXPIRED = 3003,
   MANUAL = 3004,
   STUCK = 3005,
+  /** Client-side: the push-server config could not be loaded; the client restarts later (#61, as in the core `pull` module). */
+  BACKEND_ERROR = 3006,
   WRONG_CHANNEL_ID = 4010,
 
   /**

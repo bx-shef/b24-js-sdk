@@ -176,6 +176,8 @@ export class PullClient implements ConnectorParent {
   // this generation-token approach is used instead of an AbortController; the
   // network round-trip itself is not cancelled (remaining follow-up). (#222)
   private _startGeneration: number = 0
+  // AUTHORIZE_ERROR is reported once until the config loads again (#61).
+  private _authErrorReported: boolean = false
   // endregion ////
 
   // region Init ////
@@ -634,6 +636,12 @@ export class PullClient implements ConnectorParent {
       return this._startingPromise
     }
 
+    // An explicit start supersedes a restart scheduled after an earlier failed start (#61).
+    if (this._restartTimeout) {
+      clearTimeout(this._restartTimeout)
+      this._restartTimeout = null
+    }
+
     if (!this._userId) {
       throw new Error('Not set userId')
     }
@@ -698,8 +706,16 @@ export class PullClient implements ConnectorParent {
             return
           }
 
+          this._authErrorReported = false
           this.setConfig(config as TypePullClientConfig, allowConfigCaching)
-          this.init()
+          // Connectors and window listeners are created once: a restart scheduled after a
+          // failed start may already have done it, and a second init() doubled the
+          // listeners (two connects on every `online`) (#61).
+          if (!this._connectors.webSocket && !this._connectors.longPolling) {
+            this.init()
+          } else {
+            this._connectionType = this.isWebSocketAllowed() ? ConnectionType.WebSocket : ConnectionType.LongPolling
+          }
           this.updateWatch(true)
           this.startCheckConfig()
 
@@ -716,6 +732,11 @@ export class PullClient implements ConnectorParent {
             `${getDateForLog()}: Pull: could not read push-server config`,
             { error }
           ).catch(() => {})
+          // Try again later, as the core client does (#61): a portal that was briefly
+          // unavailable at page load no longer leaves the client offline for good.
+          if (!this._disposed && this._startGeneration === startGeneration) {
+            this.scheduleRestart(CloseReasons.BACKEND_ERROR, 'backend error')
+          }
           reject(error)
         })
     }))
@@ -751,9 +772,21 @@ export class PullClient implements ConnectorParent {
     this._config = null
 
     const loadConfigReason = `${disconnectCode}_${disconnectReason.replaceAll(' ', '_')}`
+    // Not bumped here: a newer start() or a stop() bumps it, and this restart bails (#61).
+    const generation = this._startGeneration
+    const isStale = () => this._disposed || this._startGeneration !== generation
     this.loadConfig(loadConfigReason).then(
       (config) => {
+        if (isStale()) {
+          return
+        }
+        this._authErrorReported = false
         this.setConfig(config, true)
+        // A restart scheduled after a failed start() runs on a client that was never
+        // initialised: create the connectors first (#61).
+        if (!this._connectors.webSocket && !this._connectors.longPolling) {
+          this.init()
+        }
         this.updateWatch()
         this.startCheckConfig()
         this.connect().catch((error) => {
@@ -761,6 +794,9 @@ export class PullClient implements ConnectorParent {
         })
       },
       (error) => {
+        if (isStale()) {
+          return
+        }
         this.getLogger().error(
           `${getDateForLog()}: Pull: could not read push-server config `,
           { error }
@@ -772,10 +808,16 @@ export class PullClient implements ConnectorParent {
           this._reconnectTimeout = null
         }
 
-        if (error?.status == 401 || error?.status == 403) {
-          this.stopCheckConfig()
+        // Once per episode: the retry below repeats every 5–35 s, and an app that
+        // re-authorises on this event should not be woken up on every attempt.
+        if ((error?.status == 401 || error?.status == 403) && !this._authErrorReported) {
+          this._authErrorReported = true
           this.onCustomEvent('onPullError', ['AUTHORIZE_ERROR'])
         }
+        // Keep trying, as the core client does (#61): an expired token is refreshed by the
+        // REST client on the next call, so giving up for good after 401/403 left a
+        // working app without events until the page was reloaded.
+        this.scheduleRestart(CloseReasons.BACKEND_ERROR, 'backend error')
       }
     )
   }
@@ -785,6 +827,11 @@ export class PullClient implements ConnectorParent {
     disconnectReason: string = 'manual stop'
   ): void {
     this.disconnect(disconnectCode, disconnectReason)
+
+    // Invalidate an in-flight start()/restart(): their continuations compare the
+    // generation, so a config that arrives (or fails) after stop() no longer
+    // reconnects or schedules another retry (#61).
+    this._startGeneration++
 
     this.stopCheckConfig()
 
@@ -1023,17 +1070,28 @@ export class PullClient implements ConnectorParent {
 
     const result: Record<number, number> = {}
 
+    // Without a connection there is no adapter: `?.` left the promise pending forever (#61).
+    if (!this._jsonRpcAdapter) {
+      throw new Error('jsonRpcAdapter not init')
+    }
+
     return new Promise((resolve, reject) => {
-      this._jsonRpcAdapter
-        ?.executeOutgoingRpcCommand(RpcMethod.GetUsersLastSeen, {
+      this._jsonRpcAdapter!
+        .executeOutgoingRpcCommand(RpcMethod.GetUsersLastSeen, {
           userList: userList
         })
         .then((response: any) => {
           const unresolved = []
+          const known: Record<string, unknown> = response !== null && typeof response === 'object' ? response : {}
 
           for (let i = 0; i < userList.length; i++) {
-            if (!Object.prototype.hasOwnProperty.call(response, userList[i]!)) {
-              unresolved.push(userList[i])
+            const userId = userList[i]!
+            if (Object.prototype.hasOwnProperty.call(known, userId)) {
+              // The push server's answer goes into the result too — it used to be
+              // dropped, so the method returned only the users it asked REST about (#61).
+              result[userId] = Number(known[userId])
+            } else {
+              unresolved.push(userId)
             }
           }
 
@@ -3003,17 +3061,18 @@ export class PullClient implements ConnectorParent {
    * @return {number}
    */
   private getConnectionAttemptDelay(attemptNumber: number): number {
-    let result
+    // The core `pull` client's schedule (#61): never more than a minute between attempts.
+    // It used to grow to 10 min and then an hour, so a client could stay silent for
+    // an hour after a short network outage unless the browser fired `online`.
+    let result = 60
     if (attemptNumber < 1) {
       result = 0.5
     } else if (attemptNumber < 3) {
-      result = 15
+      result = 5
     } else if (attemptNumber < 5) {
-      result = 45
+      result = 25
     } else if (attemptNumber < 10) {
-      result = 600
-    } else {
-      result = 3_600
+      result = 45
     }
 
     return result + result * Math.random() * 0.2

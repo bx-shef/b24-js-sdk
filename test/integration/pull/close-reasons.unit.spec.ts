@@ -46,7 +46,8 @@ const CLIENT_SENT = [
   CloseReasons.SERVER_RESTARTED,
   CloseReasons.CONFIG_EXPIRED,
   CloseReasons.MANUAL,
-  CloseReasons.STUCK
+  CloseReasons.STUCK,
+  CloseReasons.BACKEND_ERROR
 ]
 
 describe('pull: which close codes mean "your publish was refused"', () => {
