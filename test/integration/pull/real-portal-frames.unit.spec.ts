@@ -180,3 +180,75 @@ describe('pull: frames recorded from a live portal', () => {
     expect(checked).toBeGreaterThan(0)
   })
 })
+
+/**
+ * The second recording (#115, 2026-12-01, cloud portal): the old fixture's gap
+ * «bodies are ASCII only» closed with real bytes. The texts below were typed
+ * into `/pull-lab` and came back from the push server — the decoder has to
+ * return them unchanged, code point for code point, from BOTH codecs.
+ */
+describe('pull: live frames with multi-byte UTF-8 (2026-12-01)', () => {
+  const december = JSON.parse(
+    readFileSync(
+      fileURLToPath(new URL('./fixtures/response-batch-frames-2026-12.json', import.meta.url)),
+      'utf8'
+    )
+  ) as Fixture & { recordedAt: string }
+
+  const texts = (decode: (bytes: Uint8Array) => unknown) =>
+    december.frames.flatMap(frame =>
+      (decode(bytesOf(frame)) as { responses: Array<Record<string, any>> }).responses.flatMap(response =>
+        (response.outgoingMessages?.messages ?? []).map(
+          (message: Record<string, any>) => JSON.parse(message.body).params.lab.payload.text as string | undefined
+        )
+      )
+    ).filter((text): text is string => typeof text === 'string')
+
+  it('the fixture is what it claims to be, and the portal name is not in it', () => {
+    expect(december.portal.serverVersion).toBe(4)
+    expect(december.portal.webSocketMode).toBe('protobuf')
+    expect(december.frames.length).toBe(8)
+    for (const frame of december.frames) {
+      const bytes = bytesOf(frame)
+      expect(bytes.byteLength).toBe(frame.byteLength)
+      expect(Buffer.from(bytes).includes('b24-sample.bitrix24.ru')).toBe(true)
+      expect(Buffer.from(bytes).includes('4gux40')).toBe(false)
+    }
+  })
+
+  it('both codecs decode every frame to the same thing', () => {
+    for (const [index, frame] of december.frames.entries()) {
+      const bytes = bytesOf(frame)
+      expect(shape(decodeResponseBatch(bytes)), `frame #${index}`)
+        .toStrictEqual(shape(ResponseBatch.decode(bytes)))
+    }
+  })
+
+  it('returns the typed Cyrillic and emoji unchanged', () => {
+    const expected = [
+      'Привет, проверка кириллицы',
+      'Эмодзи 😀🚀👍'
+    ]
+    for (const decode of [decodeResponseBatch, (bytes: Uint8Array) => ResponseBatch.decode(bytes)]) {
+      const got = texts(decode)
+      for (const text of expected) {
+        expect(got).toContain(text)
+      }
+      expect(got.some(text => /ёлочками/.test(text) && text.length > 150)).toBe(true)
+    }
+  })
+
+  it('reads `created` as fixed32 on these frames too', () => {
+    const recorded = Math.floor(new Date(december.recordedAt).getTime() / 1000)
+    let checked = 0
+    for (const frame of december.frames) {
+      for (const response of decodeResponseBatch(bytesOf(frame)).responses) {
+        for (const message of response.outgoingMessages?.messages ?? []) {
+          expect(Math.abs((message.created ?? 0) - recorded)).toBeLessThan(86_400)
+          checked++
+        }
+      }
+    }
+    expect(checked).toBe(8)
+  })
+})
