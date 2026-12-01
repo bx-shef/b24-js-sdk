@@ -75,7 +75,8 @@ describe('pull: WebSocketConnector не рвёт открывающийся со
     })
     let closed = 0
     const socket = { readyState: 0, close: () => closed++, removeEventListener() {}, addEventListener() {} }
-    ;(connector as unknown as { _socket: unknown })._socket = socket
+    ;(connector as unknown as { _socket: unknown, _socketCreatedAt: number })._socket = socket
+    ;(connector as unknown as { _socketCreatedAt: number })._socketCreatedAt = Date.now()
     defineGlobal('WebSocket', function () {
       created++
       return socket
@@ -86,6 +87,42 @@ describe('pull: WebSocketConnector не рвёт открывающийся со
     expect(closed).toBe(0)
     expect(created).toBe(0)
     expect((connector as unknown as { _socket: unknown })._socket).toBe(socket)
+  })
+
+  it('сокет, который открывается дольше 30 с, заменяется новым', () => {
+    let created = 0
+    const fresh = { readyState: 0, close() {}, removeEventListener() {}, addEventListener() {} }
+    defineGlobal('WebSocket', function () {
+      created++
+      return fresh
+    })
+    const connector = new WebSocketConnector({
+      parent: { getConnectionPath: () => 'wss://push.example/ws' } as never,
+      onOpen() {},
+      onMessage() {},
+      onDisconnect() {},
+      onError() {}
+    })
+    let closed = 0
+    const stuck = { readyState: 0, close: () => closed++, removeEventListener() {}, addEventListener() {} }
+    ;(connector as unknown as { _socket: unknown })._socket = stuck
+    ;(connector as unknown as { _socketCreatedAt: number })._socketCreatedAt = Date.now() - 31_000
+
+    connector.connect()
+
+    expect(closed).toBe(1)
+    expect(created).toBe(1)
+    expect((connector as unknown as { _socket: unknown })._socket).toBe(fresh)
+  })
+})
+
+describe('pull: destroy() отпускает ожидающих connect() (#61)', () => {
+  it('ожидающий connect() отклоняется, а не висит', async () => {
+    const client = createClient()
+    const c = withFakeConnector(client)
+    const waiting = c.connect()
+    client.destroy()
+    await expect(waiting).rejects.toThrow('destroyed')
   })
 })
 

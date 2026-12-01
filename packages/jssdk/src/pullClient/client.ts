@@ -311,6 +311,9 @@ export class PullClient implements ConnectorParent {
 
     this.stop(CloseReasons.NORMAL_CLOSURE, 'manual stop')
 
+    // Nothing will open or fail any more: settle whoever still waits on connect() (#61).
+    this.rejectConnectPromises(new Error('PullClient has been destroyed'))
+
     this.removeAllWindowListeners()
 
     // Drop the cached pull config on teardown: it holds the push `jwt` and the
