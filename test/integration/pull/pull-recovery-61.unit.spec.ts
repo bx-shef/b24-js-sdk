@@ -44,7 +44,7 @@ afterEach(() => {
 })
 
 describe('pull: восстановление соединения (#61)', () => {
-  it.each([[0, 0.5], [1, 15], [3, 45], [5, 600], [10, 3600]])('попытка %i — %i с (+ до 20 %%), как основной клиент ядра', (attempt, base) => {
+  it.each([[0, 0.5], [1, 15], [3, 45], [5, 600], [10, 3600]])('попытка %s — %s с (+ до 20 %%), как основной клиент ядра', (attempt, base) => {
     const client = createClient()
     for (let i = 0; i < 20; i++) {
       const delay = internals(client).getConnectionAttemptDelay(attempt)
@@ -65,17 +65,31 @@ describe('pull: восстановление соединения (#61)', () => 
     client.destroy()
   })
 
-  it('restart(): на 401/403 — AUTHORIZE_ERROR и проверка конфига останавливается', async () => {
-    vi.useFakeTimers()
-    const client = createClient()
-    const c = internals(client)
-    c.loadConfig = () => Promise.reject({ status: 401 })
+  function captureErrors(client: PullClient): unknown[] {
     const errors: unknown[] = []
     ;(client as unknown as { onCustomEvent: (name: string, args: unknown[]) => void }).onCustomEvent = (name, args) => {
       if (name === 'onPullError') {
         errors.push(args[0])
       }
     }
+    return errors
+  }
+
+  const startCheck = (client: PullClient) => (client as unknown as { startCheckConfig: () => void }).startCheckConfig()
+
+  it.each([
+    ['401', { status: 401 }],
+    ['403', { status: 403 }],
+    ['AUTHORIZE_ERROR', { status: 400, code: 'AUTHORIZE_ERROR' }],
+    ['WRONG_AUTH_TYPE', { status: 200, code: 'WRONG_AUTH_TYPE' }]
+  ])('restart(): %s — AUTHORIZE_ERROR и запущенная проверка конфига останавливается', async (_label, error) => {
+    vi.useFakeTimers()
+    const client = createClient()
+    const c = internals(client)
+    startCheck(client)
+    expect(c._checkInterval).not.toBeNull()
+    c.loadConfig = () => Promise.reject(error)
+    const errors = captureErrors(client)
 
     client.restart(CloseReasons.CONFIG_EXPIRED, 'test')
     await vi.advanceTimersByTimeAsync(0)
@@ -83,6 +97,58 @@ describe('pull: восстановление соединения (#61)', () => 
     expect(errors).toEqual(['AUTHORIZE_ERROR'])
     expect(c._checkInterval).toBeNull()
     expect(c._restartTimeout).toBeNull()
+    client.destroy()
+  })
+
+  it('restart(): другая ошибка — проверка конфига остаётся и повторяет перезапуск через минуту', async () => {
+    vi.useFakeTimers()
+    const client = createClient()
+    const c = internals(client)
+    startCheck(client)
+    let calls = 0
+    c.loadConfig = () => {
+      calls++
+      return Promise.reject({ status: 500 })
+    }
+    const errors = captureErrors(client)
+
+    client.restart(CloseReasons.CONFIG_EXPIRED, 'test')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(calls).toBe(1)
+    expect(c._checkInterval).not.toBeNull()
+
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(calls).toBe(2)
+    expect(errors).toEqual([])
+    client.destroy()
+  })
+
+  it('stop() во время перезапуска, который затем падает с 401: ни события, ни действий', async () => {
+    vi.useFakeTimers()
+    const client = createClient()
+    const c = internals(client)
+    let failLater!: () => void
+    c.loadConfig = () => new Promise((_, reject) => {
+      failLater = () => reject({ status: 401 })
+    })
+    const errors = captureErrors(client)
+
+    client.restart(CloseReasons.CONFIG_EXPIRED, 'test')
+    client.stop()
+    failLater()
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(errors).toEqual([])
+    client.destroy()
+  })
+
+  it('start(): ошибка конфига останавливает проверку конфига', async () => {
+    const client = createClient()
+    const c = internals(client)
+    startCheck(client)
+    c.loadConfig = () => Promise.reject({ status: 500 })
+    await expect(client.start()).rejects.toEqual({ status: 500 })
+    expect(c._checkInterval).toBeNull()
     client.destroy()
   })
 

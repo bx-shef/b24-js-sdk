@@ -819,7 +819,11 @@ export class PullClient implements ConnectorParent {
         // As the default core client (`pull.client.js`): on 401/403 stop checking the
         // config and report AUTHORIZE_ERROR; other errors are retried by the config
         // check interval (#61).
-        if (error?.status == 401 || error?.status == 403) {
+        // The core client also treats the portal's AUTHORIZE_ERROR / WRONG_AUTH_TYPE
+        // codes as a 403, whatever the HTTP status (`pull.client.js`, loadConfig).
+        const denied = error?.status == 401 || error?.status == 403
+          || error?.code === 'AUTHORIZE_ERROR' || error?.code === 'WRONG_AUTH_TYPE'
+        if (denied) {
           this.stopCheckConfig()
           this.onCustomEvent('onPullError', ['AUTHORIZE_ERROR'])
         }
