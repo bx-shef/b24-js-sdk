@@ -295,8 +295,9 @@ export default defineNuxtConfig({
 
   llms: {
     domain: `${prodUrl}${baseUrl}`,
-    title: 'Bitrix24 JS SDK',
-    description: 'A comprehensive JavaScript library integrated with Bitrix24, providing a powerful and convenient toolkit for interacting with the Bitrix24 REST API, enabling secure and efficient management of data and processes in web application development.',
+    title: 'bx-shef JS SDK для Битрикс24',
+    // Тот же текст, что в description главной (content/index.yml): индекс для AI — по-русски, как сайт
+    description: 'JS SDK Битрикс24 для работы с REST API Битрикс24 в локальных и промышленных приложениях или через вебхуки.',
     // Disable content module's built-in raw markdown route - we use our own custom handler
     // in server/routes/raw/[...slug].md.get.ts that applies MDC transformations
     contentRawMarkdown: false,
