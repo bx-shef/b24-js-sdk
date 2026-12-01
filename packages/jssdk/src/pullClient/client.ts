@@ -1369,7 +1369,7 @@ export class PullClient implements ConnectorParent {
       params.clientId = this._config.clientId
     }
     // The core client passes the push-server host name the portal reports (#61).
-    if (typeof this._config?.server.hostname === 'string' && this._config.server.hostname) {
+    if (typeof this._config?.server?.hostname === 'string' && this._config.server.hostname) {
       params.hostname = this._config.server.hostname
     }
     if (this._session.mid) {
