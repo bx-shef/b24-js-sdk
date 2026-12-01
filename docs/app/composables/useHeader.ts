@@ -1,5 +1,8 @@
 import type { NavigationMenuItem } from '@bxshefby/b24ui-nuxt'
+import { VIBECODING_URL } from '~~/shared/vibecoding'
 import { createSharedComposable } from '@vueuse/core'
+
+const isExamples = (path: string) => path === '/docs/examples' || path.startsWith('/docs/examples/')
 
 const _useHeader = () => {
   const route = useRoute()
@@ -41,42 +44,38 @@ const _useHeader = () => {
     }
   ])
 
+  // Четыре пункта, как у UI (#178): разделы документации — в боковом меню /docs (layouts/docs.vue), иначе
+  // шапка не вмещает переключатель семейства на 1280–1535 px.
   const desktopLinks = computed<NavigationMenuItem[]>(() => [
     {
       label: 'Документация',
       to: '/docs/getting-started',
-      active: route.path.startsWith('/docs/getting-started')
-    },
-    {
-      label: 'Действия',
-      to: '/docs/actions',
-      active: route.path.startsWith('/docs/actions')
-    },
-    {
-      label: 'Точки входа',
-      to: '/docs/entry-points',
-      active: route.path.startsWith('/docs/entry-points')
-    },
-    {
-      label: 'Инструменты',
-      to: '/docs/tools',
-      active: route.path.startsWith('/docs/tools')
-    },
-    {
-      label: 'Справочник API',
-      to: '/docs/api-reference',
-      active: route.path.startsWith('/docs/api-reference')
+      active: route.path.startsWith('/docs/') && !isExamples(route.path)
     },
     {
       label: 'Примеры',
       to: '/docs/examples',
-      active: route.path === '/docs/examples' || route.path.startsWith('/docs/examples/')
+      active: isExamples(route.path)
+    },
+    {
+      label: 'Создать с AI',
+      to: VIBECODING_URL,
+      target: '_blank'
     },
     {
       label: 'Ресурсы',
       type: 'trigger',
       children: resourceLinks.value
     }
+  ])
+
+  // Разделы документации — вверху бокового меню /docs на компьютере (#178): из шапки они ушли
+  const sectionLinks = computed<NavigationMenuItem[]>(() => [
+    { label: 'Начало работы', to: '/docs/getting-started', icon: 'i-bx24-outline-play-l', active: route.path.startsWith('/docs/getting-started') },
+    { label: 'Действия', to: '/docs/actions', icon: 'i-bx24-outline-developer-resources', active: route.path.startsWith('/docs/actions') },
+    { label: 'Точки входа', to: '/docs/entry-points', icon: 'i-bx24-outline-demonstration-on', active: route.path.startsWith('/docs/entry-points') },
+    { label: 'Инструменты', to: '/docs/tools', icon: 'i-bx24-outline-settings-l', active: route.path.startsWith('/docs/tools') },
+    { label: 'Справочник API', to: '/docs/api-reference', icon: 'i-bx24-editor-enclose-text-in-code-tag', active: route.path.startsWith('/docs/api-reference') }
   ])
 
   const mobileLinks = computed<NavigationMenuItem[]>(() => [
@@ -117,6 +116,12 @@ const _useHeader = () => {
       active: route.path === '/docs/examples' || route.path.startsWith('/docs/examples/')
     },
     {
+      label: 'Создать с AI',
+      to: VIBECODING_URL,
+      icon: 'i-bx24-outline-ai-stars',
+      target: '_blank'
+    },
+    {
       label: 'Ресурсы',
       icon: 'i-bx24-outline-earth',
       defaultOpen: false,
@@ -142,6 +147,7 @@ const _useHeader = () => {
   return {
     desktopLinks,
     mobileLinks,
+    sectionLinks,
     b24DocsLink,
     tgLink
   }

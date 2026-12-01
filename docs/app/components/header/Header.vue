@@ -64,10 +64,9 @@ defineShortcuts({
   >
     <template #left>
       <LogoWithVersion no-padding />
-      <!-- Переключатель продуктов (#134, B2). С главным меню в одной строке он помещается только от 2xl: на 1280–1535 px
-           шапка уезжала вбок на 126 px (замер), там соседи — в «Ресурсах». С открытой панелью чата меню идёт от 2xl —
-           тогда переключатель уступает место. На телефоне — вверху шторки (HeaderBody). -->
-      <div class="ms-1" :class="open ? 'hidden lg:block 2xl:hidden' : 'hidden lg:block xl:hidden 2xl:block'">
+      <!-- Переключатель продуктов (#134, #178) — на всех ширинах от lg, как у UI. В шапке четыре пункта, поэтому
+           он помещается и рядом с меню, и при открытой панели чата; на телефоне — вверху шторки (HeaderBody). -->
+      <div class="hidden lg:block ms-1">
         <HeaderFamilySwitch />
       </div>
     </template>
@@ -76,7 +75,7 @@ defineShortcuts({
          (AI, поиск, тема, GitHub) поверх заголовка панели. С открытой панелью меню показывается только от 2xl
          (1536 px), где помещается; путь к странице остаётся во второй строке (HeaderBottom). min-[…] не подходит:
          Tailwind ставит его раньше lg, и он проигрывает. Прокрутку сюда не ставить: overflow обрезает «Ресурсы».
-         Без панели меню помещается с ~1180 px (замер), поэтому оно с xl, а ниже — кнопка меню (toggle/content); с панелью
+         Без панели меню вместе с переключателем семейства помещается с ~1100 px (замер #178, четыре пункта), поэтому оно с xl, а ниже — кнопка меню (toggle/content); с панелью
          кнопка меню видна до 2xl, иначе вне /docs навигации не остаётся. Базовые классы b24ui (center `lg:flex`,
          toggle/content/overlay `lg:hidden`) tailwind-merge не убирает, если указать только xl/2xl, — их надо перекрыть на lg. -->
     <B24NavigationMenu
@@ -85,6 +84,8 @@ defineShortcuts({
     />
 
     <template #right>
+      <!-- Порядок кнопок — как у UI (#178): поиск, AI, тема, GitHub -->
+      <B24ContentSearchButton />
       <!-- @memo @memo this for NUXT.UI.docs -->
       <B24Tooltip text="Спросить AI">
         <B24Button
@@ -95,9 +96,6 @@ defineShortcuts({
           @click="toggleChat"
         />
       </B24Tooltip>
-      <!-- @memo this for docus -->
-      <!-- AssistantChat v-if="isAssistantEnabled" / -->
-      <B24ContentSearchButton />
 
       <B24Button
         color="air-tertiary-no-accent"

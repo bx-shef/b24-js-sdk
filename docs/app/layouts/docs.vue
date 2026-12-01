@@ -3,6 +3,7 @@ import type { ContentNavigationItem } from '@nuxt/content'
 import { useFilter } from '@bxshefby/b24ui-nuxt/composables'
 
 const navigation = inject<Ref<ContentNavigationItem[]>>('navigation')
+const { sectionLinks } = useHeader()
 
 const route = useRoute()
 const { scoreItem } = useFilter()
@@ -56,6 +57,14 @@ defineShortcuts({
       <B24Page class="lg:gap-4">
         <template #left>
           <B24PageAside class="scrollbar-thin scrollbar-transparent border-(--ui-color-divider-accent) border-e-1">
+            <!-- Разделы документации (#178): в шапке их нет, как у UI; на телефоне они в меню шапки -->
+            <B24NavigationMenu
+              :items="sectionLinks"
+              orientation="vertical"
+              aria-label="Разделы документации"
+              data-docs-sections
+            />
+            <B24Separator class="my-3" />
             <div v-if="isSearchActive" class="py-3">
               <B24Input ref="input" v-model="searchTerm" placeholder="Фильтр…" class="group">
                 <template #trailing>
