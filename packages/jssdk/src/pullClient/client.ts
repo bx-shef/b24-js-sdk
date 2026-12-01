@@ -1147,7 +1147,9 @@ export class PullClient implements ConnectorParent {
    * Pings server.
    * In case of success promise will be resolved, otherwise - rejected.
    *
-   * @param {number} timeout Request timeout in seconds
+   * @param {number} timeout Request timeout in seconds. `0` (or less) sends the ping
+   *   without waiting for a reply: the promise resolves once the frame is sent and
+   *   says nothing about the connection.
    * @returns {Promise}
    */
   public async ping(timeout: number = 5): Promise<void> {
@@ -1996,9 +1998,13 @@ export class PullClient implements ConnectorParent {
         .then((response) => {
           const data = response.getData()!.result as any
 
-          const timeShift = Math.floor(
-            (Date.now() - new Date(data.serverTime).getTime()) / 1000
-          )
+          // `pull.application.config.get` does not return `serverTime` (only the
+          // portal's own `pull.config.get` does), so the shift used to be NaN and
+          // was cached as null (#61). Without the server's clock assume none.
+          const serverTime = new Date(data.serverTime).getTime()
+          const timeShift = Number.isFinite(serverTime)
+            ? Math.floor((Date.now() - serverTime) / 1000)
+            : 0
 
           delete data.serverTime
 

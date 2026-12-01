@@ -64,6 +64,15 @@ export class JsonRpc {
 
       if (!this._connector.send(JSON.stringify(request))) {
         reject(new ErrorNotConnected('websocket is not connected'))
+        // Nothing was sent, so no answer will come: do not arm a timer for it.
+        return
+      }
+
+      // `timeout <= 0` means "send, do not wait for an answer", as in the core
+      // client (#61); it used to reject at once with "no response".
+      if (!(timeout > 0)) {
+        resolve(undefined)
+        return
       }
 
       const timeoutHandler = setTimeout(() => {

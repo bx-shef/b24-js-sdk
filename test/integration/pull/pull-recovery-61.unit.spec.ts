@@ -257,3 +257,38 @@ describe('pull: getUsersLastSeen (#61)', () => {
     client.destroy()
   })
 })
+
+describe('pull: JSON-RPC без ожидания ответа (#61)', () => {
+  it('timeout = 0 — отправить и не ждать: промис выполняется сразу', async () => {
+    const { JsonRpc } = await import('../../../packages/jssdk/src/pullClient/json-rpc')
+    const sent: string[] = []
+    const rpc = new JsonRpc({ connector: { send: (frame: string) => {
+      sent.push(frame)
+      return true
+    } } as never, handlers: {} })
+    await expect(rpc.executeOutgoingRpcCommand('ping', {}, 0)).resolves.toBeUndefined()
+    expect(sent).toHaveLength(1)
+  })
+
+  it('не отправилось — отказ без таймера', async () => {
+    vi.useFakeTimers()
+    const { JsonRpc } = await import('../../../packages/jssdk/src/pullClient/json-rpc')
+    const rpc = new JsonRpc({ connector: { send: () => false } as never, handlers: {} })
+    await expect(rpc.executeOutgoingRpcCommand('ping', {}, 5)).rejects.toThrow('not connected')
+    expect(vi.getTimerCount()).toBe(0)
+  })
+})
+
+describe('pull: сдвиг времени без serverTime (#61)', () => {
+  it('pull.application.config.get без serverTime — сдвиг 0, а не NaN', async () => {
+    const client = createClient()
+    const c = internals(client) as Internals & { _config: unknown }
+    c._config = null
+    c._restClient = { actions: { v2: { call: { make: () => Promise.resolve({
+      getData: () => ({ result: { server: { config_timestamp: 1 }, channels: {}, publicChannels: {}, api: { revision_web: 19 } } })
+    }) } } } }
+    const config = await c.loadConfig('test') as { server: { timeShift: number } }
+    expect(config.server.timeShift).toBe(0)
+    client.destroy()
+  })
+})
