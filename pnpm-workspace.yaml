@@ -272,6 +272,7 @@ allowBuilds:
   unrs-resolver: false
   vue-demi: false
 
-# Свой пакет семейства (bx-shef/b24-ui), выпущен 30.11 — моложе карантина. Снять после 02.12 (#178).
+# Пакеты семейства bx-shef (@bxshefby/*: UI, иконки, этот SDK) выпускаем мы сами —
+# карантин против подменённых чужих выпусков к ним не относится, свежую версию ставим сразу.
 minimumReleaseAgeExclude:
-  - '@bxshefby/b24ui-nuxt@2.18.0'
+  - '@bxshefby/*'
