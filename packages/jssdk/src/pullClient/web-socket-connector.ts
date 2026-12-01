@@ -3,8 +3,18 @@ import { getDateForLog } from '../tools/text-core'
 import { AbstractConnector } from './abstract-connector'
 import { ConnectionType } from '../types/pull'
 
+/**
+ * How long a socket may stay in CONNECTING before a new connect() replaces it. The
+ * browser has no handshake timeout of its own; without this a server that accepts
+ * TCP and never answers the upgrade would hold the client until the next `offline`.
+ */
+const CONNECTING_TIMEOUT_MS = 30_000
+
 export class WebSocketConnector extends AbstractConnector {
   private _socket: null | WebSocket
+  // When the current socket was created: a socket stuck in CONNECTING longer than
+  // CONNECTING_TIMEOUT_MS is replaced on the next connect() (#61).
+  private _socketCreatedAt: number = 0
 
   private readonly _onSocketOpenHandler: () => void
   private readonly _onSocketCloseHandler: (event: CloseEvent) => void
@@ -37,9 +47,12 @@ export class WebSocketConnector extends AbstractConnector {
    */
   override connect(): void {
     if (this._socket) {
-      if (this._socket.readyState === 1) {
+      // OPEN (1) or CONNECTING (0): a second connect() used to close a socket that
+      // was still opening and start over, as the core client never does (#61).
+      const opening = this._socket.readyState === 0 && Date.now() - this._socketCreatedAt < CONNECTING_TIMEOUT_MS
+      if (this._socket.readyState === 1 || opening) {
         /**
-         * @memo already connected
+         * @memo already connected or connecting
          */
         return
       } else {
@@ -133,6 +146,7 @@ export class WebSocketConnector extends AbstractConnector {
     }
 
     this._socket = new WebSocket(this.connectionPath)
+    this._socketCreatedAt = Date.now()
     this._socket.binaryType = 'arraybuffer'
 
     this._socket.addEventListener('open', this._onSocketOpenHandler)

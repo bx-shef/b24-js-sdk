@@ -52,3 +52,27 @@ describe('#238 getConnectionPath composes CHANNEL_ID without duplication', () =>
     expect(() => channelIdFor({ private: {} })).toThrow('Empty channels')
   })
 })
+
+describe('#61 getConnectionPath passes the push-server hostname, as the core client does', () => {
+  function pathFor(server: Record<string, unknown>): URL {
+    const client = new PullClient({
+      b24: {} as unknown as TypeB24,
+      userId: 1,
+      serverEnabled: true,
+      skipStorageInit: true,
+      skipCheckRevision: true
+    })
+    ;(client as any)._isSecure = false
+    ;(client as any)._config = { server: { long_polling: 'http://push.example/lp', ...server }, channels: { private: { id: 'PRIV' } } }
+    return new URL(client.getConnectionPath(ConnectionType.LongPolling))
+  }
+
+  it('hostname from the config goes into the query', () => {
+    expect(pathFor({ hostname: 'portal.example' }).searchParams.get('hostname')).toBe('portal.example')
+  })
+
+  it('no hostname in the config → no parameter', () => {
+    expect(pathFor({}).searchParams.has('hostname')).toBe(false)
+    expect(pathFor({ hostname: '' }).searchParams.has('hostname')).toBe(false)
+  })
+})
