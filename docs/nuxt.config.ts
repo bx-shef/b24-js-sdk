@@ -226,6 +226,10 @@ export default defineNuxtConfig({
     }],
     prerender: {
       routes: [
+        // Страницы документации — готовым HTML (#204/P1): раньше их собирал сервер на каждый запрос, без сжатия.
+        // Пререндер даёт файл .html и рядом .br/.gz (compressPublicAssets), Nitro отдаёт их по Accept-Encoding.
+        '/',
+        ...pages.map((page: string) => withoutTrailingSlash(page)),
         ...pages.map((page: string) => `${withoutTrailingSlash(`/raw${page}`)}.md`),
         ...pagesFrameExamples,
         ...pagesService
@@ -235,6 +239,18 @@ export default defineNuxtConfig({
       // these at /foo (no trailing slash). All navigation links must use
       // withoutTrailingSlash — do NOT change to true without updating useNavigation.ts.
       autoSubfolderIndex: false
+    },
+    // Прод отдавал страницы без сжатия (проверено 02.12: нет Content-Encoding): HTML страницы Batch — около 1 МБ.
+    // Nitro кладёт рядом .br и .gz и отдаёт их по Accept-Encoding, не завися от общего прокси (как b24-ui #164).
+    compressPublicAssets: { gzip: true, brotli: true }
+  },
+
+  experimental: {
+    defaults: {
+      nuxtLink: {
+        // Prefetch по видимости тянул payload всех ссылок меню на экране. Подгружаем по наведению или касанию (b24-ui #164).
+        prefetchOn: { visibility: false, interaction: true }
+      }
     }
   },
 

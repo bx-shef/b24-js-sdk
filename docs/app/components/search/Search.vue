@@ -2,18 +2,21 @@
 import type { ContentNavigationItem } from '@nuxt/content'
 import { watchDebounced } from '@vueuse/core'
 
-interface ContentSearchFile {
-  id: string
-  title: string
-  titles: string[]
-  level: number
-  content: string
-}
-
 defineProps<{
-  files?: ContentSearchFile[]
   navigation?: ContentNavigationItem[]
 }>()
+
+// Индекс поиска — SQLite (wasm) и выгрузка всей документации, около 1,6 МБ до сжатия. Он грузится при первом
+// открытии поиска, а не на каждой странице (как в b24-ui). Окно поиска смонтировано заранее (#95), поэтому
+// набранное до загрузки индекса не теряется: результаты приходят, когда индекс готов.
+const { status, search, init } = useSearchCollection('docs', {
+  immediate: false,
+  ignoredTags: ['style']
+})
+const { open } = useContentSearch()
+watch(open, (value) => {
+  if (value && status.value === 'idle') init()
+}, { immediate: true })
 
 const { links, groups, searchTerm } = useSearch()
 
@@ -41,7 +44,8 @@ watchDebounced(searchTerm, (term) => {
   <B24ContentSearch
     v-model:search-term="searchTerm"
     :links="links"
-    :files="files"
+    :search="search"
+    :search-status="status"
     :groups="groups"
     :navigation="navigation"
     :color-mode="false"
