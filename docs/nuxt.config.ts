@@ -235,10 +235,6 @@ export default defineNuxtConfig({
     }],
     prerender: {
       routes: [
-        // Страницы документации — готовым HTML (#204/P1): раньше их собирал сервер на каждый запрос, без сжатия.
-        // Пререндер даёт файл .html и рядом .br/.gz (compressPublicAssets), Nitro отдаёт их по Accept-Encoding.
-        '/',
-        ...pages.map((page: string) => withoutTrailingSlash(page)),
         ...pages.map((page: string) => `${withoutTrailingSlash(`/raw${page}`)}.md`),
         ...pagesFrameExamples,
         ...pagesService
