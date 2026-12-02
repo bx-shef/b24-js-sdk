@@ -59,6 +59,9 @@ jobs:
       - name: Check the API Reference index covers every public export
         run: node scripts/check-api-reference-index.mjs
 
+      - name: Check npm package references in docs and skills
+        run: node scripts/check-npm-refs.mjs
+
       # По одному файлу: jsdoc-typecheck-blocks и contributing-typecheck-blocks на время проверки
       # портят настоящие файлы (tools/index.ts, руководство), а docs-lint --strict в соседнем процессе
       # считает их изменёнными «сейчас» и краснеет. Параллельно гонка — 8 с, по одному — ~18 с.
