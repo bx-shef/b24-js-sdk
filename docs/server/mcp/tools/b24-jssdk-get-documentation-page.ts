@@ -14,6 +14,7 @@ export default defineMcpTool({
     // только путь внутри /docs/ без `..`, `?`, `%` (он уходит в $fetch(`/raw${path}.md`)); якорь в запрос не попадает.
     path: z.string()
       .max(300)
+      .startsWith('/', 'Путь должен начинаться с /docs/')
       .refine(value => !value.includes('..'), 'Путь не должен содержать ..')
       .describe('Путь страницы, например /docs/actions/call или /docs/actions/filtering#фильтр-по-дате')
   },

@@ -15,7 +15,10 @@ export default defineMcpTool({
     openWorldHint: false
   },
   inputSchema: {
-    exampleName: z.string().regex(/^[\w-]+$/, 'Имя примера — латиница, цифры и дефис').optional()
+    exampleName: z.string().regex(/^[\w-]+$/, 'Имя примера — латиница, цифры и дефис')
+      // Кеш инструмента ищет ответ по аргументам: имя вроде constructor находило функцию прототипа, и вызов падал
+      .refine(value => !(value in Object.prototype), 'Такого примера нет')
+      .optional()
       .describe('Имя примера, например call-rest-api-ver2; не указывать — получить список')
   },
   cache: '30m',
