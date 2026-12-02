@@ -64,5 +64,5 @@ export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Link', `<${canonicalUrl}>; rel="canonical", <${canonicalUrl}>; rel="alternate"; type="text/html"`)
   // @see docs/server/plugins/llms.ts
   const body = clearMD(stringify({ ...page.body, type: 'minimark' }, { format: 'markdown/html' }))
-  return frontmatter + body + `\n\n## Sitemap\n\nSee the full [sitemap](${config.public.baseUrl}/sitemap.md) for all pages.\n`
+  return frontmatter + body + `\n\n## Карта сайта\n\nВсе страницы — в [карте сайта](${config.public.baseUrl}/sitemap.md).\n`
 })

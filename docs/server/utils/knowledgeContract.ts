@@ -16,3 +16,8 @@ export function restVersionOf(label: unknown): RestVersion | undefined {
 export function knowledgeMeta(version: string, sourceUrl?: string) {
   return { product: KNOWLEDGE_PRODUCT, version, ...(sourceUrl ? { sourceUrl } : {}) }
 }
+
+/** Ответ-список с метаданными контракта знаний: текст — JSON списка, structuredContent — product и version (#205). */
+export function withMeta(version: string, data: unknown) {
+  return { ...jsonResult(data), structuredContent: knowledgeMeta(version) }
+}

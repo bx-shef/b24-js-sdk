@@ -1,25 +1,40 @@
 import { z } from 'zod'
+// @ts-expect-error - no types available
+import examples from '#code-example/nitro'
 import { prepareCode } from '../../../app/utils/codeTransform'
+
+const exampleMap = examples as Record<string, { content: string }>
 
 export default defineMcpTool({
   title: 'Пример кода',
-  description: 'Код и описание конкретного примера JS SDK',
+  description: 'Код готового примера JS SDK по имени. Без имени — список всех примеров. Рецепты целиком (/docs/examples/…) открывает b24-jssdk-get-documentation-page.',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false
+  },
   inputSchema: {
-    exampleName: z.string().regex(/^[\w-]+$/).describe('Название примера')
+    exampleName: z.string().regex(/^[\w-]+$/, 'Имя примера — латиница, цифры и дефис').optional()
+      .describe('Имя примера, например call-rest-api-ver2; не указывать — получить список')
   },
   cache: '30m',
   async handler({ exampleName }) {
-    try {
-      const result = await $fetch<{ content: string }>(`/api/code-examples/${exampleName}.json`)
+    const config = useRuntimeConfig()
+    const names = Object.keys(exampleMap).sort()
 
-      const code = prepareCode(result.content)
+    if (!exampleName) {
+      return withMeta(config.public.version, { examples: names })
+    }
 
-      return {
-        content: [{ type: 'text' as const, text: code }]
-      }
-    } catch {
-      // @memo need change tool if you need
-      return errorResult(`Example '${exampleName}' not found. Use the b24-jssdk-list-examples tool to see all available examples.`)
+    const example = exampleMap[exampleName]
+    if (!example) {
+      return errorResult(`Пример «${exampleName}» не найден. Доступные примеры: ${names.join(', ')}.`)
+    }
+
+    return {
+      content: [{ type: 'text' as const, text: prepareCode(example.content) }],
+      structuredContent: knowledgeMeta(config.public.version)
     }
   }
 })
