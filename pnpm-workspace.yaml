@@ -65,6 +65,16 @@ catalog:
 # this floor still read `>=4.4.7`, so the tree stayed on 4.4.8 and carried
 # duplicate `@nuxt/kit` / `@nuxt/schema` trees.
 overrides:
+  # tar: GHSA-vmf3-w455-68vh (file smuggling) and, since 7.5.x, 13 high advisories (GHSA-wpwg-r92p-fjjh, GHSA-mhqm-9wj8-w7r4 and others,
+  # PAX header injection, symlink escape) fixed only in 8.0.2+. Reached through
+  # nitropack → @vercel/nft → @mapbox/node-pre-gyp; checked with a full docs build.
+  # node-pre-gyp 2.x expects tar 7: its `install`/`package` commands break on tar 8
+  # (extract is no longer a stream, create drops the callback). Nothing here runs them —
+  # nft only calls `pregyp.find` — and no install script uses node-pre-gyp. If one
+  # appears, narrow this override instead of dropping it.
+  tar: '>=8.0.2 <9'
+  # GHSA-ph3c-p786-j4rp (low) — node-forge, transitive.
+  node-forge: '>=1.4.4 <2'
   # GHSA-7p8r-x3mc-p8w7 — fast-uri host confusion via backslash authority
   # introducer. Floor raised to 3.1.6 for the follow-up advisory on the same
   # parser; 3.1.5 no longer clears the audit. Raised again to 3.1.8 for
@@ -188,8 +198,6 @@ overrides:
   # the split visible here. Collapsing the tree onto one copy is the fix; avoiding
   # the composable would only hide the next symptom of the same duplication.
   vue: '>=3.5.43 <4'
-  # GHSA-vmf3-w455-68vh — tar parser interpretation differential (file smuggling)
-  tar: '>=7.5.16 <8'
   # GHSA-v6wh-96g9-6wx3 — launch-editor NTLMv2 hash disclosure via UNC path (Windows)
   launch-editor: '>=2.14.1 <3'
   # GHSA-6v5v-wf23-fmfq — markdown-it quadratic-complexity DoS in smartquotes
