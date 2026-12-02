@@ -19,7 +19,11 @@ export function knowledgeMeta(version: string, sourceUrl?: string) {
 
 /** Ответ-список с метаданными контракта знаний: текст — JSON списка, structuredContent — product и version (#205). */
 export function withMeta(version: string, data: unknown) {
-  return { ...jsonResult(data), structuredContent: knowledgeMeta(version) }
+  // Без jsonResult: этот файл подключают и тесты вне Nitro, где автоимпортов MCP нет
+  return {
+    content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }],
+    structuredContent: knowledgeMeta(version)
+  }
 }
 
 /**
