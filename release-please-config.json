@@ -5,25 +5,95 @@
   "packages": {
     ".": {
       "release-type": "node",
+      "exclude-paths": [
+        "docs",
+        "deploy",
+        ".github",
+        "playgrounds",
+        "test",
+        "scripts",
+        "skills",
+        ".sync",
+        ".claude",
+        "tools",
+        "AGENTS.md",
+        "CLAUDE.md",
+        "RELEASING.md",
+        "SECURITY.md"
+      ],
       "extra-files": [
-        { "type": "json", "path": "packages/jssdk/package.json", "jsonpath": "$.version" },
-        { "type": "json", "path": "packages/jssdk-nuxt/package.json", "jsonpath": "$.version" }
+        {
+          "type": "json",
+          "path": "packages/jssdk/package.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "packages/jssdk-nuxt/package.json",
+          "jsonpath": "$.version"
+        }
       ],
       "changelog-sections": [
-        { "type": "feat", "section": "Features" },
-        { "type": "feature", "section": "Features" },
-        { "type": "fix", "section": "Bug Fixes" },
-        { "type": "perf", "section": "Performance" },
-        { "type": "revert", "section": "Reverts" },
-        { "type": "security", "section": "Security" },
-        { "type": "deps", "section": "Dependencies" },
-        { "type": "refactor", "section": "Changed" },
-        { "type": "build", "section": "Changed" },
-        { "type": "docs", "section": "Docs" },
-        { "type": "test", "section": "Tests", "hidden": true },
-        { "type": "ci", "section": "CI", "hidden": true },
-        { "type": "chore", "section": "Chore", "hidden": true },
-        { "type": "style", "section": "Chore", "hidden": true }
+        {
+          "type": "feat",
+          "section": "Новое"
+        },
+        {
+          "type": "feature",
+          "section": "Новое"
+        },
+        {
+          "type": "fix",
+          "section": "Исправления"
+        },
+        {
+          "type": "perf",
+          "section": "Производительность"
+        },
+        {
+          "type": "revert",
+          "section": "Откаты"
+        },
+        {
+          "type": "security",
+          "section": "Безопасность"
+        },
+        {
+          "type": "deps",
+          "section": "Зависимости"
+        },
+        {
+          "type": "refactor",
+          "section": "Изменения"
+        },
+        {
+          "type": "build",
+          "section": "Изменения"
+        },
+        {
+          "type": "docs",
+          "section": "Документация"
+        },
+        {
+          "type": "test",
+          "section": "Тесты",
+          "hidden": true
+        },
+        {
+          "type": "ci",
+          "section": "CI",
+          "hidden": true
+        },
+        {
+          "type": "chore",
+          "section": "Прочее",
+          "hidden": true
+        },
+        {
+          "type": "style",
+          "section": "Прочее",
+          "hidden": true
+        }
       ]
     }
   }

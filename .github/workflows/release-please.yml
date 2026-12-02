@@ -43,6 +43,8 @@ jobs:
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
+      prs_created: ${{ steps.release.outputs.prs_created }}
+      pr_branch: ${{ fromJSON(steps.release.outputs.pr || '{}').headBranchName }}
     steps:
       - name: Propose or cut the release
         id: release
@@ -50,6 +52,24 @@ jobs:
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  # Проверки на PR выпуска — как у bx-shef/b24-ui. Свой pull_request-запуск у PR бота висит в
+  # action_required («Approve and run»); этот запуск даёт PR настоящий результат ci. Слить PR
+  # он не разрешает: защита ветки ждёт удержанный запуск, его подтверждает человек (RELEASING.md).
+  ci-release-pr:
+    needs: release-please
+    if: needs.release-please.outputs.prs_created == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Run CI on the release PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ needs.release-please.outputs.pr_branch }}
+        run: |
+          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
 
   # Форк: публикация без ручного шага. Release, созданный GITHUB_TOKEN, не запускает workflow по
   # событию `release`, а `workflow_dispatch` от того же токена — запускает (исключение GitHub).
