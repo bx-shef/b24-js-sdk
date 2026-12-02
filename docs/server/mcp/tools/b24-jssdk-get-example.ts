@@ -27,7 +27,7 @@ export default defineMcpTool({
       return withMeta(config.public.version, { examples: names })
     }
 
-    const example = exampleMap[exampleName]
+    const example = Object.hasOwn(exampleMap, exampleName) ? exampleMap[exampleName] : undefined
     if (!example) {
       return errorResult(`Пример «${exampleName}» не найден. Доступные примеры: ${names.join(', ')}.`)
     }

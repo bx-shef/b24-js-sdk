@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { withoutTrailingSlash } from 'ufo'
 
 export default defineMcpTool({
   title: 'Страница документации',
@@ -11,18 +10,20 @@ export default defineMcpTool({
     openWorldHint: false
   },
   inputSchema: {
-    /** @memo only paths under `/docs/`; the site base URL is not accepted */
+    // Путь из поиска принимается как есть (#205): с базовым адресом сайта и якорем. Проверка — в docPagePath:
+    // только путь внутри /docs/ без `..`, `?`, `%` (он уходит в $fetch(`/raw${path}.md`)); якорь в запрос не попадает.
     path: z.string()
-      // Только путь внутри /docs/ и необязательный якорь: без `..`, `?`, `%` (путь уходит в $fetch(`/raw${path}.md`)).
-      // Якорь разрешён, потому что его возвращает поиск (#205); в запрос он не попадает.
-      .regex(/^\/docs\/[\w/.-]+(#[^?%\s]*)?$/, 'Путь должен выглядеть как /docs/actions/call (якорь #… допустим)')
+      .max(300)
       .refine(value => !value.includes('..'), 'Путь не должен содержать ..')
       .describe('Путь страницы, например /docs/actions/call или /docs/actions/filtering#фильтр-по-дате')
   },
   cache: '30m',
   async handler({ path }) {
     const config = useRuntimeConfig()
-    const pagePath = withoutTrailingSlash(path.split('#')[0]!)
+    const pagePath = docPagePath(path, config.public.baseUrl)
+    if (!pagePath) {
+      return errorResult('Путь должен выглядеть как /docs/actions/call (якорь #… допустим). Список страниц — b24-jssdk-list-documentation-pages.')
+    }
     try {
       const result = await $fetch<string>(`/raw${pagePath}.md`)
       return {
@@ -33,7 +34,12 @@ export default defineMcpTool({
           `${config.public.canonicalUrl}${config.public.baseUrl}${pagePath}`
         )
       }
-    } catch {
+    } catch (error) {
+      const status = (error as { statusCode?: number })?.statusCode
+      if (status !== 404) {
+        console.error('[mcp] get-documentation-page', pagePath, status ?? (error as Error)?.message)
+        return errorResult(`Не удалось получить страницу ${pagePath}: ошибка сервера документации. Повторите позже.`)
+      }
       return errorResult(`Страница ${pagePath} не найдена. Список страниц — b24-jssdk-list-documentation-pages, поиск — b24-jssdk-search-documentation.`)
     }
   }

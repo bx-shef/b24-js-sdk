@@ -14,12 +14,12 @@ export default defineEventHandler(async (event) => {
     // Форк: без статуса несуществующая страница отдавалась с 200 и попадала бы в индекс как настоящая
     setResponseStatus(event, 404)
     setResponseHeader(event, 'Content-Type', 'text/markdown; charset=utf-8')
-    return `---\ntitle: Not Found\n---\n\n# Page Not Found\n\n${reason} Browse the [sitemap](${config.public.baseUrl}/sitemap.md) to find available pages.\n`
+    return `---\ntitle: Страница не найдена\n---\n\n# Страница не найдена\n\n${reason} Все страницы — в [карте сайта](${config.public.baseUrl}/sitemap.md).\n`
   }
 
   const slug = getRouterParams(event)['slug.md']
   if (!slug?.endsWith('.md')) {
-    return notFound('The requested page does not exist.')
+    return notFound('Такой страницы нет.')
   }
 
   let path = withLeadingSlash(slug.replace('.md', ''))
@@ -39,7 +39,7 @@ export default defineEventHandler(async (event) => {
 
   if (!page) {
     // Форк: путь из запроса в ответ не отражаем — обратная кавычка в нём закрывала code span и вставляла ссылку в markdown для агента
-    return notFound('The requested page does not exist.')
+    return notFound('Такой страницы нет.')
   }
 
   await transformMDC(event, page as any)

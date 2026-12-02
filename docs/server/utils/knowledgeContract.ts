@@ -21,3 +21,15 @@ export function knowledgeMeta(version: string, sourceUrl?: string) {
 export function withMeta(version: string, data: unknown) {
   return { ...jsonResult(data), structuredContent: knowledgeMeta(version) }
 }
+
+/**
+ * Путь страницы для /raw из ввода MCP (#205): поиск отдаёт путь с базовым адресом сайта и якорем.
+ * Срезает базовый адрес, якорь и слеш на конце; null — если остался не путь внутри /docs/.
+ */
+export function docPagePath(input: string, baseUrl: string): string | null {
+  let path = input.split('#')[0] ?? ''
+  if (baseUrl && path.startsWith(`${baseUrl}/`)) path = path.slice(baseUrl.length)
+  path = path.replace(/\/+$/, '')
+  if (!/^\/docs\/[\w/.-]+$/.test(path) || path.includes('..') || path.includes('//')) return null
+  return path
+}
