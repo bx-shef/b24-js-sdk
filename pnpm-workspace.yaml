@@ -68,6 +68,10 @@ overrides:
   # tar: GHSA-vmf3-w455-68vh (file smuggling) and, since 7.5.x, 13 high advisories (GHSA-wpwg-r92p-fjjh, GHSA-mhqm-9wj8-w7r4 and others,
   # PAX header injection, symlink escape) fixed only in 8.0.2+. Reached through
   # nitropack → @vercel/nft → @mapbox/node-pre-gyp; checked with a full docs build.
+  # node-pre-gyp 2.x expects tar 7: its `install`/`package` commands break on tar 8
+  # (extract is no longer a stream, create drops the callback). Nothing here runs them —
+  # nft only calls `pregyp.find` — and no install script uses node-pre-gyp. If one
+  # appears, narrow this override instead of dropping it.
   tar: '>=8.0.2 <9'
   # GHSA-ph3c-p786-j4rp (low) — node-forge, transitive.
   node-forge: '>=1.4.4 <2'
