@@ -31,10 +31,11 @@ jobs:
       - name: Every workflow install is frozen
         run: .github/scripts/assert-lockfile-frozen.py
 
-      - name: Tests of the two checks
+      - name: Tests of the workflow scripts
         run: |
           bash test/workflows/pin-check.test.sh
           bash test/workflows/lockfile-check.test.sh
+          bash test/workflows/watchdog.test.sh
 
   # Сообщение коммита в main — то, что увидит release-please. Заголовок PR проверяет
   # pr-title.yml, но в диалоге squash его могут переписать; здесь — итог после слияния.

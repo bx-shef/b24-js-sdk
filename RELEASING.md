@@ -448,7 +448,7 @@ git push origin main
 5. **Опубликуйте GitHub Release.** Releases → *Draft a new release* → создайте тег
    `v<version>` на `main`, название `v<version>`, тело — только что написанный блок
    журнала изменений (весь раздел `## [<version>]` вместе с подразделами
-   `Features` / `Bug Fixes` / …). Нажмите **Publish release**. (Равнозначно:
+   «Новое» / «Исправления» / … — как разделы журнала release-please). Нажмите **Publish release**. (Равнозначно:
    `git tag v<version> && git push origin v<version>`, затем публикация релиза из
    существующего тега.)
 
