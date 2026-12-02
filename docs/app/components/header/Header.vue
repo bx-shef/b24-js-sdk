@@ -35,8 +35,8 @@ const colorMode = useColorMode()
 
 // Тёмная тема сайта — `dark`, светлая — `light` (класс `edge-light`, app.config.ts). Своя кнопка вместо
 // B24ColorModeButton: та ставит светлую тему режимом `light`, а тёмной считает только `dark` — со старым
-// `edge-dark` она подписывалась «на тёмную» (#70). До монтирования режим неизвестен (хранится в браузере) —
-// кнопка считает тему тёмной, как и тема по умолчанию.
+// `edge-dark` она подписывалась «на тёмную» (#70). До монтирования тема неизвестна (выбор — в браузере, иначе тема
+// системы, #204): подпись кнопки нейтральная, «Переключить тему», а значок — как у тёмной.
 const mounted = useMounted()
 const isDarkMode = computed(() => !mounted.value || colorMode.value === 'dark' || colorMode.value === 'edge-dark')
 
@@ -100,7 +100,7 @@ defineShortcuts({
       <B24Button
         color="air-tertiary-no-accent"
         :icon="isDarkMode ? 'i-bx24-outline-sun' : 'i-bx24-outline-moon'"
-        :aria-label="isDarkMode ? 'Переключить на светлую тему' : 'Переключить на тёмную тему'"
+        :aria-label="!mounted ? 'Переключить тему' : isDarkMode ? 'Переключить на светлую тему' : 'Переключить на тёмную тему'"
         @click="toggleMode"
       />
 
