@@ -4,6 +4,7 @@ import { findPageChildren, findPageBreadcrumb } from '@nuxt/content/utils'
 import { mapContentNavigation } from '@bxshefby/b24ui-nuxt/utils/content'
 import { withoutTrailingSlash } from 'ufo'
 import { navigationCategories as categories, OTHER_CATEGORY_TITLE } from '../utils/navigation-categories'
+import { toContentNavigationLink } from '../utils/content-navigation'
 
 const ICONS = {
   layers: 'i-bx24-outline-layers',
@@ -183,45 +184,6 @@ export const contentNavigationB24ui = {
   // бейдж — в правом верхнем углу пункта, заливкой ссылки (белый текст ≥ 4,5:1)
   linkTrailingBadge: 'absolute top-1 end-1.5 bg-(--ui-color-accent-main-link)',
   linkTrailingBadgeSize: 'xs'
-}
-
-/** Заголовок группы — подпись прежнего меню: 13px, 70%, без фона и наведения. */
-const GROUP_LINK = [
-  'h-5.5 min-h-5.5 mt-2.5 p-0 ps-0 pe-0 rounded-none cursor-default',
-  'text-(length:--ui-font-size-sm) text-legend hover:text-legend opacity-70',
-  'bg-transparent hover:bg-transparent dark:hover:bg-transparent'
-].join(' ')
-
-/**
- * Пункт `@nuxt/content` -> пункт `B24ContentNavigation`.
- * - значок группы — у каждой страницы группы, как в прежнем меню; у заголовка группы значка нет;
- * - бейдж из frontmatter (строка) — заливкой;
- * - группа «только REST API v2/v3» прячется целиком (`li`), а не только заголовок;
- * - у страницы `exact`: активная ссылка получает `aria-current="page"`.
- */
-function toContentNavigationLink(item: ContentNavigationItem, groupIcon?: string): ContentNavigationLink {
-  const { class: cls, badge, children, icon, ...rest } = item as ContentNavigationItem & { class?: string[] }
-  const versionClass = cls?.length ? cls.join(' ') : undefined
-  const base = {
-    ...rest,
-    path: withoutTrailingSlash(item.path),
-    badge: typeof badge === 'string' && badge ? { label: badge, color: 'air-primary-alert' } : undefined
-  }
-
-  if (children?.length) {
-    return {
-      ...base,
-      b24ui: { link: GROUP_LINK, linkTitle: 'ms-[9px]', ...(versionClass ? { itemWithChildren: versionClass } : {}) },
-      children: children.map(child => toContentNavigationLink(child, (icon as string | undefined) ?? groupIcon))
-    } as ContentNavigationLink
-  }
-
-  return {
-    ...base,
-    icon: groupIcon ?? icon,
-    exact: true,
-    ...(versionClass ? { b24ui: { item: versionClass } } : {})
-  } as ContentNavigationLink
 }
 
 export const useNavigation = (navigation: Ref<ContentNavigationItem[] | undefined>) => {

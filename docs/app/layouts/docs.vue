@@ -10,17 +10,12 @@ const { scoreItem } = useFilter()
 
 // region Navigation ////
 const { contentNavigationByCategory } = useNavigation(navigation!)
-// Фильтр — по страницам внутри групп; пустые группы прячем (как у b24-ui)
+// Фильтр — по страницам на любой глубине; пустые группы прячем
 const filteredNavigation = computed(() => {
   if (!cleanedSearchTerm.value) {
     return contentNavigationByCategory.value
   }
-  return contentNavigationByCategory.value
-    .map(group => ({
-      ...group,
-      children: group.children?.filter(child => scoreItem(child, cleanedSearchTerm.value, ['title', 'description']) !== null)
-    }))
-    .filter(group => group.children?.length)
+  return filterContentNavigation(contentNavigationByCategory.value, item => scoreItem(item, cleanedSearchTerm.value, ['title', 'description']) !== null)
 })
 // endregion ////
 

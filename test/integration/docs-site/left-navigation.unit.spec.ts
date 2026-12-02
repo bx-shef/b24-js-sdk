@@ -16,8 +16,38 @@ describe('левое меню документации', () => {
     expect(source).toContain('menu-item-vertical min-w-9.5 h-9.5')
     expect(source).toContain('text-(length:--ui-font-size-lg)')
     expect(source).toContain('aria-[current=page]:[--menu-item-background:var(--menu-item-background-active)]')
-    // Пути без слеша на конце, как у ссылок сайта: иначе href сервера и клиента расходятся
-    expect(source).toMatch(/path: withoutTrailingSlash\(item\.path\)/)
-    expect(source).toContain('exact: true')
+  })
+})
+
+describe('пункты левого меню (toContentNavigationLink, filterContentNavigation)', async () => {
+  const { toContentNavigationLink, filterContentNavigation } = await import('../../../docs/app/utils/content-navigation')
+  const group = toContentNavigationLink({
+    title: 'Методы вызова',
+    path: '/docs/actions/',
+    icon: 'i-group',
+    children: [
+      { title: 'Call', path: '/docs/actions/call/', class: ['rest-api-ver3-only'] },
+      { title: 'Batch', path: '/docs/actions/batch', badge: 'new' },
+      { title: 'Вложенная', path: '/docs/actions/nested', badge: { label: 'beta', color: 'air-primary' }, children: [{ title: 'Deep', path: '/docs/actions/nested/deep' }] }
+    ]
+  } as never)
+
+  it('страница: путь без слеша, exact, значок группы, класс версии на пункте (li)', () => {
+    const call = group.children![0]!
+    expect(call.path).toBe('/docs/actions/call')
+    expect(call).toMatchObject({ exact: true, icon: 'i-group', b24ui: { item: 'rest-api-ver3-only' } })
+    expect((call as { class?: unknown }).class).toBeUndefined()
+  })
+
+  it('бейдж: строка — заливкой, объект — как есть', () => {
+    expect(group.children![1]!.badge).toEqual({ label: 'new', color: 'air-primary-alert' })
+    expect(group.children![2]!.badge).toEqual({ label: 'beta', color: 'air-primary' })
+  })
+
+  it('фильтр находит страницу во вложенной группе и прячет пустые группы', () => {
+    const found = filterContentNavigation([group], item => item.title === 'Deep')
+    expect(found).toHaveLength(1)
+    expect(found[0]!.children![0]!.children![0]!.title).toBe('Deep')
+    expect(filterContentNavigation([group], () => false)).toEqual([])
   })
 })
