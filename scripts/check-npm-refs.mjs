@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Проверка ссылок на npm-пакеты семейства в документации и навыках (#205): пакет существует,
 // и указанной версии (или диапазону) соответствует опубликованная версия. Иначе агент по нашему тексту
-// поставит то, чего нет. node scripts/check-npm-refs.mjs [--offline <versions.json>]
+// поставит то, чего нет. node scripts/check-npm-refs.mjs
+// Диапазоны, которые скрипт не разбирает (>=3, 3.x, latest), он пропускает — проверяются только точные формы ниже.
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,8 +14,11 @@ const SKIP_DIRS = new Set(['node_modules', '.output', '.nuxt', 'dist'])
 /** `@bxshefby/имя@диапазон` в тексте и `"@bxshefby/имя": "диапазон"` в JSON-блоках. Ссылки link:/workspace: и latest — не версии. */
 export function findRefs(text) {
   const refs = []
-  for (const m of text.matchAll(/@bxshefby\/([a-z0-9-]+)@([\^~]?\d[\w.-]*)/g)) refs.push({ name: `@bxshefby/${m[1]}`, range: m[2] })
-  for (const m of text.matchAll(/"@bxshefby\/([a-z0-9-]+)"\s*:\s*"([\^~]?\d[\w.-]*)"/g)) refs.push({ name: `@bxshefby/${m[1]}`, range: m[2] })
+  // Версия — «3», «3.3», «3.3.0» с необязательным пререлизом; точка в конце предложения в версию не входит, «3.x» не берётся
+  const VERSION_CORE = '([\\^~]?\\d+(?:\\.\\d+){0,2}(?:-\\w+(?:\\.\\w+)*)?)'
+  const VERSION = '([\\^~]?\\d+(?:\\.\\d+){0,2}(?:-\\w+(?:\\.\\w+)*)?)(?![\\w-]|\\.\\w)'
+  for (const m of text.matchAll(new RegExp(`@bxshefby\\/([a-z0-9-]+)@${VERSION}`, 'g'))) refs.push({ name: `@bxshefby/${m[1]}`, range: m[2] })
+  for (const m of text.matchAll(new RegExp(`"@bxshefby\\/([a-z0-9-]+)"\\s*:\\s*"${VERSION_CORE}"`, 'g'))) refs.push({ name: `@bxshefby/${m[1]}`, range: m[2] })
   return refs
 }
 
@@ -31,7 +35,11 @@ export function satisfies(version, range) {
   const op = /^[\^~]/.test(range) ? range[0] : ''
   const r = parse(op ? range.slice(1) : range)
   const ge = v.maj > r.maj || (v.maj === r.maj && (v.min > (r.min || 0) || (v.min === (r.min || 0) && v.pat >= (r.pat || 0))))
-  if (op === '^') return ge && (r.maj > 0 ? v.maj === r.maj : v.min === r.min)
+  if (op === '^') {
+    if (r.maj > 0) return ge && v.maj === r.maj
+    if ((r.min || 0) > 0) return ge && v.maj === 0 && v.min === r.min
+    return ge && v.maj === 0 && v.min === 0 && v.pat === (r.pat || 0)
+  }
   if (op === '~') return ge && v.maj === r.maj && v.min === (r.min || 0)
   if (r.parts === 1) return v.maj === r.maj
   if (r.parts === 2) return v.maj === r.maj && v.min === r.min
@@ -48,14 +56,23 @@ function files(path) {
   }
   if (stat.isFile()) return [path]
   return readdirSync(full, { withFileTypes: true }).flatMap(e => SKIP_DIRS.has(e.name) ? [] : files(join(path, e.name)))
-    .filter(f => /\.(md|ts|vue|json)$/.test(f))
+    .filter(f => /\.(?:md|ts|vue|json)$/.test(f))
 }
 
+/** Версии пакета из реестра npm; null — пакета нет. Сбой сети и 429/5xx — три попытки с паузой. */
 async function published(name) {
-  const res = await fetch(`https://registry.npmjs.org/${name.replace('/', '%2F')}`)
-  if (res.status === 404) return null
-  if (!res.ok) throw new Error(`npm: ${name} — HTTP ${res.status}`)
-  return Object.keys((await res.json()).versions ?? {})
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const res = await fetch(`https://registry.npmjs.org/${name.replace('/', '%2F')}`, { signal: AbortSignal.timeout(20_000) })
+      if (res.status === 404) return null
+      if (res.ok) return Object.keys((await res.json()).versions ?? {})
+      if (res.status !== 429 && res.status < 500) throw new Error(`npm: ${name} — HTTP ${res.status}`)
+      if (attempt >= 3) throw new Error(`npm: ${name} — HTTP ${res.status} после ${attempt} попыток`)
+    } catch (error) {
+      if (attempt >= 3 || String(error).includes('npm:')) throw error
+    }
+    await new Promise(r => setTimeout(r, 2000 * attempt))
+  }
 }
 
 async function main() {
