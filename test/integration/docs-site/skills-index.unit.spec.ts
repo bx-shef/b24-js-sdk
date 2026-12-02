@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { buildSkillsIndex } from '../../../docs/build/skills-index'
+import { buildSkillsIndex, field } from '../../../docs/build/skills-index'
 
 const root = resolve(__dirname, '../../..')
 
@@ -17,6 +17,20 @@ describe('индекс навыков', () => {
       expect(skill.files, skill.name).toContain('SKILL.md')
       expect(skill.files.some(file => file.includes('node_modules')), skill.name).toBe(false)
     }
+  })
+
+  it('в публикуемых навыках нет служебных файлов (.env и т. п.): каталог отдаётся сайтом целиком', () => {
+    for (const skill of skills) {
+      expect(skill.files.filter(file => file.split('/').some(part => part.startsWith('.'))), skill.name).toEqual([])
+    }
+  })
+
+  it('frontmatter: CRLF, кавычки, блоки > и |', () => {
+    expect(field('---\r\nname: a\r\ndescription: "b c"\r\n---\r\n', 'name')).toBe('a')
+    expect(field('---\r\nname: a\r\ndescription: "b c"\r\n---\r\n', 'description')).toBe('b c')
+    expect(field('---\nname: a\ndescription: >\n  одна\n  строка\nother: x\n---\n', 'description')).toBe('одна строка')
+    expect(field('---\nname: a\ndescription: |\n  1\n  2\n---\n', 'description')).toBe('1\n2')
+    expect(field('нет frontmatter', 'name')).toBe('')
   })
 
   it('команда установки на странице «Навыки» называет все навыки', () => {

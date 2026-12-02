@@ -7,20 +7,35 @@ export interface SkillIndexEntry {
   files: string[]
 }
 
-const SKIP = new Set(['node_modules', '.turbo', 'dist'])
+// Ровно то же, что исключено из публикации (nitro.ignore в nuxt.config.ts): индекс перечисляет то, что отдаётся
+const SKIP = new Set(['node_modules'])
 
 function filesOf(dir: string, root: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    if (SKIP.has(entry.name) || entry.name.startsWith('.')) return []
+    if (SKIP.has(entry.name)) return []
     const full = join(dir, entry.name)
     return entry.isDirectory() ? filesOf(full, root) : [relative(root, full).split('\\').join('/')]
   })
 }
 
-/** Значение поля из frontmatter SKILL.md (одна строка, без кавычек вокруг). */
-function field(source: string, key: string): string {
-  const head = source.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? ''
-  const value = head.match(new RegExp(`^${key}:\\s*(.+)$`, 'm'))?.[1]?.trim() ?? ''
+/**
+ * Значение поля из frontmatter SKILL.md: строка (в кавычках или без) или блок `>` / `|` из следующих строк с отступом.
+ * Переводы строк Windows (CRLF) допускаются.
+ */
+export function field(source: string, key: string): string {
+  const head = source.replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---/)?.[1] ?? ''
+  const lines = head.split('\n')
+  const index = lines.findIndex(line => line.startsWith(`${key}:`))
+  if (index === -1) return ''
+  const value = lines[index]!.slice(key.length + 1).trim()
+  if (/^[>|][+-]?$/.test(value)) {
+    const block: string[] = []
+    for (const line of lines.slice(index + 1)) {
+      if (!/^\s+\S/.test(line) && line.trim() !== '') break
+      block.push(line.trim())
+    }
+    return value.startsWith('>') ? block.join(' ').replace(/\s+/g, ' ').trim() : block.join('\n').trim()
+  }
   return value.replace(/^(['"])(.*)\1$/, '$2')
 }
 
