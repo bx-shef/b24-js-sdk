@@ -9,12 +9,18 @@ const route = useRoute()
 const { scoreItem } = useFilter()
 
 // region Navigation ////
-const { navigationMenuByCategory } = useNavigation(navigation!)
+const { contentNavigationByCategory } = useNavigation(navigation!)
+// Фильтр — по страницам внутри групп; пустые группы прячем (как у b24-ui)
 const filteredNavigation = computed(() => {
   if (!cleanedSearchTerm.value) {
-    return navigationMenuByCategory.value
+    return contentNavigationByCategory.value
   }
-  return navigationMenuByCategory.value?.filter(item => scoreItem(item, cleanedSearchTerm.value, ['title', 'description']))
+  return contentNavigationByCategory.value
+    .map(group => ({
+      ...group,
+      children: group.children?.filter(child => scoreItem(child, cleanedSearchTerm.value, ['title', 'description']) !== null)
+    }))
+    .filter(group => group.children?.length)
 })
 // endregion ////
 
@@ -73,11 +79,14 @@ defineShortcuts({
               </B24Input>
             </div>
 
-            <B24NavigationMenu
+            <!-- Меню — сотни элементов: гидратация, когда блок виден (на телефоне aside скрыт) -->
+            <LazyB24ContentNavigation
               :key="navigationKey"
-              :items="filteredNavigation"
-              orientation="vertical"
-              :b24ui="{ linkLeadingBadge: 'mt-auto -top-[4px] left-auto -right-[50px] bg-blue-500' }"
+              hydrate-on-visible
+              :navigation="filteredNavigation"
+              :collapsible="false"
+              :b24ui="contentNavigationB24ui"
+              class="pb-4"
             />
           </B24PageAside>
         </template>

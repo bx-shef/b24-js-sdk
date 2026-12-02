@@ -281,8 +281,8 @@ importers:
         specifier: workspace:*
         version: link:../packages/jssdk-nuxt
       '@bxshefby/b24ui-nuxt':
-        specifier: ^2.18.0
-        version: 2.18.0(7659030dc96c1d689e57dba69615617c)
+        specifier: ^2.19.0
+        version: 2.19.0(591f8fc206956d3291793de8329dc47e)
       '@comark/vue':
         specifier: ^0.7.0
         version: 0.7.0(shiki@4.6.0)(vue@3.5.46(typescript@6.0.3))
@@ -488,8 +488,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/jssdk
       '@bxshefby/b24ui-nuxt':
-        specifier: ^2.18.0
-        version: 2.18.0(7659030dc96c1d689e57dba69615617c)
+        specifier: ^2.19.0
+        version: 2.19.0(591f8fc206956d3291793de8329dc47e)
       nuxt:
         specifier: '>=4.5.2 <5'
         version: 4.6.4(@babel/plugin-syntax-jsx@7.29.7(@babel/core@7.29.13(supports-color@10.2.2)))(@babel/plugin-syntax-typescript@7.29.7(@babel/core@7.29.13(supports-color@10.2.2)))(@oxc-project/types@0.151.0)(@types/node@26.6.6)(@vue/compiler-sfc@3.5.46)(acorn@8.19.0)(bare-buffer@3.7.3)(better-sqlite3@12.11.1)(confbox@0.3.2)(db0@0.4.2)(dotenv@18.0.10)(esbuild@0.28.2)(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(giget@3.3.1)(ioredis@5.11.1(supports-color@10.2.2))(lightningcss@1.33.0)(mlly@1.8.2)(optionator@0.9.4)(oxc-parser@0.151.0)(rolldown@1.1.8)(rollup-plugin-visualizer@7.1.3(rolldown@1.1.8)(rollup@4.68.8))(rollup@4.68.8)(srvx@1.0.8)(supports-color@10.2.2)(terser@5.51.4)(tsx@4.23.15)(typescript@6.0.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(vue-tsc@3.3.14(typescript@6.0.3))(yaml@2.9.1)
@@ -696,8 +696,8 @@ packages:
     peerDependencies:
       vue: '>=3.5.43 <4'
 
-  '@bxshefby/b24ui-nuxt@2.18.0':
-    resolution: {integrity: sha512-sNSsx3qLElSdTOdcUUR6k/lEoMXU/WtMkoX6cWMwozilg45gCyiY4V8NrNLsEjU2ggrEIeE0747A7XLjucSswQ==}
+  '@bxshefby/b24ui-nuxt@2.19.0':
+    resolution: {integrity: sha512-w4ftHzGSgmv4PTa/kYshgz0uiJuIJlJ+cHKFKiiNA9gFymm219LO9ZuKi3zu6X/fN1MlbuYMyoJsSKHJq1xJGw==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
       '@inertiajs/vue3': ^2.0.7 || ^3
@@ -738,8 +738,8 @@ packages:
       zod:
         optional: true
 
-  '@bxshefby/icons-json@0.3.0':
-    resolution: {integrity: sha512-8gkMtrEPoOVCvH7223cY2bsPqPqpwy0iyKN9Drp1E1UF/H2LDwiUCzKsIuf7ud8nNa9FITPJmq8qoe/yXeDH2Q==}
+  '@bxshefby/icons-json@0.5.0':
+    resolution: {integrity: sha512-uob6TI8VFgR5DF6DvevnLuThulzWdcq/r/YEaQ65qWjYEitqmMQL+MuTSu14FST0ruYjN1AR+ZNB8cHO3Gv8rA==}
 
   '@cacheable/memory@2.2.0':
     resolution: {integrity: sha512-CTLKqLItRCEixEAewD3/j9DB3/o96gpTPD4eJ1v+DGOlxZRZncRQkGYqqnAGCscYd6RNeXfGeiuCphsPtqyIfQ==}
@@ -6316,6 +6316,11 @@ packages:
     peerDependencies:
       vue: '>=3.5.43 <4'
 
+  reka-ui@2.12.0:
+    resolution: {integrity: sha512-MRH1Pn913Ddh/3z9AklI5AykWAkeCCkNcBBDRomCF6jW4liVlXUWwXLFYi8IgXWt7OAPO1wmOBMEvuO2Rgp9cw==}
+    peerDependencies:
+      vue: '>=3.5.43 <4'
+
   remark-emoji@5.0.2:
     resolution: {integrity: sha512-IyIqGELcyK5AVdLFafoiNww+Eaw/F+rGrNSXoKucjo95uL267zrddgxGM83GN1wFIb68pyDuAsY3m5t2Cav1pQ==}
     engines: {node: '>=18'}
@@ -7901,11 +7906,11 @@ snapshots:
     dependencies:
       vue: 3.5.46(typescript@6.0.3)
 
-  '@bxshefby/b24ui-nuxt@2.18.0(7659030dc96c1d689e57dba69615617c)':
+  '@bxshefby/b24ui-nuxt@2.19.0(591f8fc206956d3291793de8329dc47e)':
     dependencies:
       '@bitrix24/b24icons-nuxt': 2.0.8(@nuxt/schema@4.6.4)(confbox@0.3.2)(dotenv@18.0.10)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.151.0)(rolldown@1.1.8)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.1.8)(rollup@4.68.8)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))(vue@3.5.46(typescript@6.0.3))
       '@bitrix24/b24icons-vue': 2.0.8(vue@3.5.46(typescript@6.0.3))
-      '@bxshefby/icons-json': 0.3.0
+      '@bxshefby/icons-json': 0.5.0
       '@floating-ui/dom': 1.8.0
       '@iconify/utils': 3.1.7
       '@iconify/vue': 5.0.5(vue@3.5.46(typescript@6.0.3))
@@ -7917,6 +7922,7 @@ snapshots:
       '@standard-schema/spec': 1.1.0
       '@tailwindcss/postcss': 4.3.5
       '@tailwindcss/vite': 4.3.5(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
+      '@tanstack/table-core': 8.21.3
       '@tanstack/vue-table': 8.21.3(vue@3.5.46(typescript@6.0.3))
       '@tanstack/vue-virtual': 3.13.54(vue@3.5.46(typescript@6.0.3))
       '@tiptap/core': 3.35.0(@tiptap/pm@3.35.0)
@@ -7944,6 +7950,7 @@ snapshots:
       colortranslator: 5.0.0
       consola: 3.4.2
       defu: 6.1.7
+      embla-carousel: 8.6.0
       embla-carousel-auto-height: 8.6.0(embla-carousel@8.6.0)
       embla-carousel-auto-scroll: 8.6.0(embla-carousel@8.6.0)
       embla-carousel-autoplay: 8.6.0(embla-carousel@8.6.0)
@@ -7959,7 +7966,7 @@ snapshots:
       motion-v: 2.13.0(@vueuse/core@14.4.0(vue@3.5.46(typescript@6.0.3)))(vue@3.5.46(typescript@6.0.3))
       ohash: 2.0.12
       pathe: 2.0.3
-      reka-ui: 2.11.0(vue@3.5.46(typescript@6.0.3))
+      reka-ui: 2.12.0(vue@3.5.46(typescript@6.0.3))
       scule: 1.3.0
       tailwind-merge: 3.7.1
       tailwind-variants: 3.2.2(tailwind-merge@3.7.1)(tailwindcss@4.3.5)
@@ -7970,7 +7977,7 @@ snapshots:
       unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.1.8)(rollup@4.68.8)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
       unplugin-auto-import: 21.1.0(@nuxt/kit@4.6.4(@nuxt/schema@4.6.4)(confbox@0.3.2)(dotenv@18.0.10)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.151.0)(rolldown@1.1.8)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.1.8)(rollup@4.68.8)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(@vueuse/core@14.4.0(vue@3.5.46(typescript@6.0.3)))(esbuild@0.28.2)(oxc-parser@0.151.0)(rolldown@1.1.8)(rollup@4.68.8)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
       unplugin-vue-components: 32.1.0(@nuxt/kit@4.6.4(@nuxt/schema@4.6.4)(confbox@0.3.2)(dotenv@18.0.10)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.151.0)(rolldown@1.1.8)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.1.8)(rollup@4.68.8)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))))(esbuild@0.28.2)(rolldown@1.1.8)(rollup@4.68.8)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.46(typescript@6.0.3))
-      vaul-vue: 0.4.1(reka-ui@2.11.0(vue@3.5.46(typescript@6.0.3)))(vue@3.5.46(typescript@6.0.3))
+      vaul-vue: 0.4.1(reka-ui@2.12.0(vue@3.5.46(typescript@6.0.3)))(vue@3.5.46(typescript@6.0.3))
       vue: 3.5.46(typescript@6.0.3)
       vue-component-type-helpers: 3.3.14
     optionalDependencies:
@@ -7997,7 +8004,6 @@ snapshots:
       - confbox
       - dotenv
       - drauu
-      - embla-carousel
       - esbuild
       - focus-trap
       - giget
@@ -8022,7 +8028,7 @@ snapshots:
       - webpack
       - yjs
 
-  '@bxshefby/icons-json@0.3.0':
+  '@bxshefby/icons-json@0.5.0':
     dependencies:
       '@iconify/types': 2.0.0
 
@@ -15009,6 +15015,19 @@ snapshots:
       ohash: 2.0.12
       vue: 3.5.46(typescript@6.0.3)
 
+  reka-ui@2.12.0(vue@3.5.46(typescript@6.0.3)):
+    dependencies:
+      '@floating-ui/vue': 2.0.1(vue@3.5.46(typescript@6.0.3))
+      '@internationalized/date': 3.12.4
+      '@internationalized/number': 3.6.9
+      '@tanstack/vue-virtual': 3.13.54(vue@3.5.46(typescript@6.0.3))
+      '@vueuse/core': 14.4.0(vue@3.5.46(typescript@6.0.3))
+      '@vueuse/shared': 14.4.0(vue@3.5.46(typescript@6.0.3))
+      aria-hidden: 1.2.6
+      defu: 6.1.7
+      ohash: 2.0.12
+      vue: 3.5.46(typescript@6.0.3)
+
   remark-emoji@5.0.2:
     dependencies:
       '@types/mdast': 4.0.4
@@ -16101,10 +16120,10 @@ snapshots:
 
   vary@1.1.2: {}
 
-  vaul-vue@0.4.1(reka-ui@2.11.0(vue@3.5.46(typescript@6.0.3)))(vue@3.5.46(typescript@6.0.3)):
+  vaul-vue@0.4.1(reka-ui@2.12.0(vue@3.5.46(typescript@6.0.3)))(vue@3.5.46(typescript@6.0.3)):
     dependencies:
       '@vueuse/core': 10.11.1(vue@3.5.46(typescript@6.0.3))
-      reka-ui: 2.11.0(vue@3.5.46(typescript@6.0.3))
+      reka-ui: 2.12.0(vue@3.5.46(typescript@6.0.3))
       vue: 3.5.46(typescript@6.0.3)
     transitivePeerDependencies:
       - '@vue/composition-api'
