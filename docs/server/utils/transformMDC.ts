@@ -505,7 +505,7 @@ export async function transformMDC(event: H3Event, doc: Document): Promise<Docum
   visitAndReplace(doc, 'supported-languages', (node) => {
     node[0] = 'p'
     node[1] = {}
-    node[2] = ['em', {}, 'See the full list of supported languages on the documentation website.']
+    node[2] = ['em', {}, 'Полный список поддерживаемых языков — на сайте документации.']
     node.length = 3
   })
 
