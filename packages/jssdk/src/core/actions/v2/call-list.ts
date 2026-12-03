@@ -6,6 +6,7 @@ import { AbstractAction } from '../abstract-action'
 import { Result } from '../../result'
 import { cursorStalledError, cursorWentBackwardsError, CURSOR_STALLED_HINT_LIST } from '../_cursor-stalled'
 import { cursorProgressed } from '../_cursor-progress'
+import { initialCursor } from '../_initial-cursor'
 import { warnOnShadowedUppercaseParams } from './_uppercase-list-params'
 
 export type ActionCallListV2 = WalkBoundsOptions & {
@@ -133,7 +134,8 @@ export class CallListV2 extends AbstractAction {
     const requestParams: TypeCallParamsV2 & { filter: TypeFilterV2 } = {
       ...restParams,
       order: { [cursorIdKey]: 'ASC' },
-      filter: { ...(params['filter'] || {}), [moreIdKey]: 0 },
+      // The caller's own `>cursorIdKey` is the walk's lower bound, not overwritten by 0
+      filter: { ...(params['filter'] || {}), [moreIdKey]: initialCursor(params['filter'] as Record<string, unknown> | undefined, moreIdKey) },
       start: -1
     }
 
