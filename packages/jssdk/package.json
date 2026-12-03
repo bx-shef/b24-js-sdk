@@ -84,8 +84,7 @@
   "dependencies": {
     "@types/luxon": "^3.7.6",
     "axios": "catalog:",
-    "luxon": "^3.7.2",
-    "qs-esm": "^8.0.2"
+    "luxon": "^3.7.2"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

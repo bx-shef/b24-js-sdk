@@ -84,6 +84,7 @@
     "release:bump": "node scripts/bump-version.mjs"
   },
   "devDependencies": {
+    "qs-esm": "^8.0.2",
     "@bxshefby/b24jssdk": "workspace:*",
     "@conventional-commits/parser": "0.4.1",
     "@nuxt/eslint-config": "^1.17.0",
