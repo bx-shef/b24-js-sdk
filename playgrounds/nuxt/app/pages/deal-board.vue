@@ -8,7 +8,7 @@
  *
  * Чистая логика — `~/utils/deal-board.ts`, её проверяет unit-тест.
  */
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import type { B24Frame } from '@bxshefby/b24jssdk'
 import {
   DEAL_STATE_VIEW,
@@ -47,16 +47,32 @@ async function loadDeals(): Promise<void> {
     }
     deals.value = response.getData()?.result.items ?? []
     phase.value = 'ready'
-    await $b24.parent.fitWindow()
   } catch (error) {
     errorText.value = error instanceof Error ? error.message : String(error)
     phase.value = 'error'
+  }
+  await fitFrame()
+}
+
+/** Подогнать высоту фрейма под уже отрисованный список. Сбой здесь — не сбой загрузки. */
+async function fitFrame(): Promise<void> {
+  await nextTick()
+  try {
+    await $b24?.parent.fitWindow()
+  } catch {
+    // Портал не подогнал высоту — данные от этого не хуже.
   }
 }
 
 async function openDeal(id: number): Promise<void> {
   if (!$b24) return
-  await $b24.slider.openPath($b24.slider.getUrl(dealPath(id)))
+  try {
+    await $b24.slider.openPath($b24.slider.getUrl(dealPath(id)))
+  } catch (error) {
+    errorText.value = error instanceof Error ? error.message : String(error)
+    phase.value = 'error'
+    return
+  }
   // Сделку могли поменять в слайдере — перечитываем список.
   await loadDeals()
 }
@@ -69,7 +85,8 @@ onMounted(async () => {
     phase.value = 'outside'
     return
   }
-  await $b24.parent.setTitle('Сделки — пример b24ui + SDK')
+  // Заголовок — украшение: если портал его не принял, сделки всё равно грузим.
+  await $b24.parent.setTitle('Сделки — пример b24ui + SDK').catch(() => {})
   await loadDeals()
 })
 
