@@ -19,7 +19,7 @@
 
 ## Статус проверки
 
-Фрагменты кода в каждом навыке проверяются компилятором в CI (`pnpm run skills:typecheck`).
+Фрагменты кода в каждом `SKILL.md` проверяются компилятором в CI (`pnpm run skills:typecheck-blocks`), примеры рецептов — `pnpm run skills:typecheck` и `pnpm run skills:test`.
 С живым порталом они **ещё не** сверены — это задача #113, и проход по ней описан в
 [`VERIFICATION.md`](VERIFICATION.md): `pnpm run skills:verify` покрывает всё, до чего
 дотягивается вебхук, а ручной чек-лист — менеджеры, работающие только во фрейме, для
@@ -27,7 +27,7 @@
 
 ## Документы верхнего уровня
 
-- `.github/contributing/maintenance.md` — правила еженедельной проверки `docs/llms-full.txt`.
+- `.github/contributing/maintenance.md` — правила еженедельной сверки навыков с выгрузкой документации VibeCode (`docs/llms-full.txt` — её скачивают заново, в репозиторий она не входит).
 - `.github/contributing/report.md` — открытые вопросы, конспект сомнительных мест, журнал миграции.
 - `.github/contributing/suggested-examples.md` — пробелы в текущем наборе примеров, отранжированные по отдаче.
 
