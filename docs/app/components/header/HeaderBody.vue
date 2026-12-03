@@ -6,10 +6,17 @@ const navigation = inject<Ref<ContentNavigationItem[]>>('navigation')
 const route = useRoute()
 const { mobileLinks } = useHeader()
 const { contentNavigationByCategory } = useNavigation(navigation!)
+const version = useRuntimeConfig().public.version
 </script>
 
 <template>
   <HeaderFamilySwitch block class="mb-4" />
+
+  <!-- Версия SDK в мобильном меню (#204): в шапке уже 390 px значок не помещается -->
+  <p class="mb-4 flex items-center gap-2 text-sm text-description">
+    Версия SDK
+    <B24Badge :label="`v${version}`" color="air-primary-copilot" size="xs" />
+  </p>
 
   <B24NavigationMenu
     orientation="vertical"

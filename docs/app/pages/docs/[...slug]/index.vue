@@ -216,7 +216,7 @@ function makeExplain() {
           :items="communityLinks"
           :content="{ side: 'bottom', align: 'end', sideOffset: 4 }"
         >
-          <B24Button size="sm" icon="i-bx24-outline-more-m" color="air-secondary-accent" />
+          <B24Button size="sm" icon="i-bx24-outline-more-m" color="air-secondary-accent" aria-label="Ссылки сообщества" />
         </B24DropdownMenu>
       </template>
       <template #links>
