@@ -121,10 +121,13 @@ function serveBuiltSite(override) {
     }
     // `nuxt generate` writes `/docs/foo` as `docs/foo.html` (autoSubfolderIndex: false): the site's links have
     // no trailing slash, so that file is the page; `docs/foo/index.html` is only a redirect stub, if any.
-    if (!existsSync(file) && existsSync(`${file}.html`)) {
-      file = `${file}.html`
+    // The `.html` sibling is a new path: confined to the built site on its own, like `file` above.
+    const htmlFile = resolve(`${file}.html`)
+    const hasHtml = htmlFile.startsWith(ROOT + sep) && existsSync(htmlFile)
+    if (!existsSync(file) && hasHtml) {
+      file = htmlFile
     } else if (existsSync(file) && statSync(file).isDirectory()) {
-      file = existsSync(`${file}.html`) ? `${file}.html` : join(file, 'index.html')
+      file = hasHtml ? htmlFile : join(file, 'index.html')
     }
     if (!existsSync(file)) {
       response.writeHead(404)
