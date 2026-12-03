@@ -15,7 +15,9 @@ const cases: Record<string, unknown>[] = [
   { date: new Date(Date.UTC(2026, 11, 3, 10, 20, 30, 456)) },
   { emoji: '😀 €', big: 1e21, neg: -0.5 },
   { buf: Buffer.from('ab'), map: new Map([['a', 1]]), set: new Set([1]) },
-  { shared: [{ a: 1 }, { a: 1 }] }
+  { shared: [{ a: 1 }, { a: 1 }] },
+  { big: 10n, typed: new Uint8Array([1, 2]), json: { toJSON: () => 'x', v: 1 } },
+  { dates: [new Date(0), { at: new Date(86_400_000) }] }
 ]
 
 describe('stringifyQuery (batch v2)', () => {
