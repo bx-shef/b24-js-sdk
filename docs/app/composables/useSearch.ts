@@ -48,28 +48,28 @@ export function useSearch() {
       label: 'Быстрый старт',
       description: 'С чего начать работу с SDK.',
       icon: 'i-bx24-outline-play-l',
-      to: '/docs/getting-started/',
+      to: '/docs/getting-started',
       active: route.path.startsWith('/docs/getting-started')
     },
     {
       label: 'Действия',
       description: 'Вызовы REST API Битрикс24: call, callList, fetchList, batch и другие.',
       icon: 'i-bx24-outline-developer-resources',
-      to: '/docs/actions/',
+      to: '/docs/actions',
       active: route.path.startsWith('/docs/actions')
     },
     {
       label: 'Точки входа',
       description: 'B24Frame, B24Hook, B24OAuth, помощники и Pull.',
       icon: 'i-bx24-outline-developer-resources',
-      to: '/docs/entry-points/',
+      to: '/docs/entry-points',
       active: route.path.startsWith('/docs/entry-points')
     },
     {
       label: 'Инструменты',
       description: 'Логгер, лимитеры, ядро, утилиты, типы и коды ошибок.',
       icon: 'i-bx24-outline-developer-resources',
-      to: '/docs/tools/',
+      to: '/docs/tools',
       active: route.path.startsWith('/docs/tools')
     },
     {

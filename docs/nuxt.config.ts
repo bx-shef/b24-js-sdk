@@ -187,10 +187,10 @@ export default defineNuxtConfig({
       }
     },
     // redirects - default root pages
-    '/docs/': { redirect: '/docs/getting-started/', prerender: false },
-    '/docs/getting-started/migration/': { redirect: '/docs/getting-started/migration/v1/', prerender: false },
-    '/docs/getting-started/installation/': { redirect: '/docs/getting-started/installation/vue/', prerender: false },
-    '/docs/getting-started/ai/': { redirect: '/docs/getting-started/ai/llms-txt/', prerender: false }
+    '/docs/': { redirect: '/docs/getting-started', prerender: false },
+    '/docs/getting-started/migration/': { redirect: '/docs/getting-started/migration/v1', prerender: false },
+    '/docs/getting-started/installation/': { redirect: '/docs/getting-started/installation/vue', prerender: false },
+    '/docs/getting-started/ai/': { redirect: '/docs/getting-started/ai/llms-txt', prerender: false }
   },
 
   experimental: {
