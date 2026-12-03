@@ -8,13 +8,14 @@
  */
 export function stringifyQuery(value: Record<string, unknown>): string {
   const parts: string[] = []
+  const ancestors = new WeakSet<object>([value])
   for (const key of Object.keys(value)) {
-    append(parts, key, value[key])
+    append(parts, key, value[key], ancestors)
   }
   return parts.join('&')
 }
 
-function append(parts: string[], key: string, value: unknown): void {
+function append(parts: string[], key: string, value: unknown, ancestors: WeakSet<object>): void {
   if (value === undefined || typeof value === 'function' || typeof value === 'symbol') {
     return
   }
@@ -26,14 +27,25 @@ function append(parts: string[], key: string, value: unknown): void {
     parts.push(`${encode(key)}=${encode(value.toISOString())}`)
     return
   }
-  if (Array.isArray(value)) {
-    value.forEach((item, index) => append(parts, `${key}[${index}]`, item))
+  // Buffer Node.js — строкой, как у qs
+  if (typeof value === 'object' && (value.constructor as { isBuffer?: (v: unknown) => boolean } | undefined)?.isBuffer?.(value)) {
+    parts.push(`${encode(key)}=${encode(String(value))}`)
     return
   }
   if (typeof value === 'object') {
-    for (const child of Object.keys(value as object)) {
-      append(parts, `${key}[${child}]`, (value as Record<string, unknown>)[child])
+    // Циклическая ссылка — понятная ошибка, как у qs, а не переполнение стека с ростом памяти
+    if (ancestors.has(value)) {
+      throw new TypeError('Cyclic object value')
     }
+    ancestors.add(value)
+    if (Array.isArray(value)) {
+      value.forEach((item, index) => append(parts, `${key}[${index}]`, item, ancestors))
+    } else {
+      for (const child of Object.keys(value)) {
+        append(parts, `${key}[${child}]`, (value as Record<string, unknown>)[child], ancestors)
+      }
+    }
+    ancestors.delete(value)
     return
   }
   parts.push(`${encode(key)}=${encode(String(value))}`)
