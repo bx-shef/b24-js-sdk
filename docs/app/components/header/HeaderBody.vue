@@ -5,7 +5,7 @@ const navigation = inject<Ref<ContentNavigationItem[]>>('navigation')
 
 const route = useRoute()
 const { mobileLinks } = useHeader()
-const { navigationMenuByCategory } = useNavigation(navigation!)
+const { contentNavigationByCategory } = useNavigation(navigation!)
 const version = useRuntimeConfig().public.version
 </script>
 
@@ -32,10 +32,10 @@ const version = useRuntimeConfig().public.version
     </div>
 
     <div class="flex flex-col gap-2 mb-5.5">
-      <B24NavigationMenu
-        :items="navigationMenuByCategory"
-        orientation="vertical"
-        :b24ui="{ linkLeadingBadge: 'mt-auto -top-[4px] left-auto -right-[50px] bg-blue-500' }"
+      <B24ContentNavigation
+        :navigation="contentNavigationByCategory"
+        :collapsible="false"
+        :b24ui="contentNavigationB24ui"
       />
     </div>
   </template>
