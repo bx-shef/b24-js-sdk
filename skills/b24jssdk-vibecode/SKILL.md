@@ -5,7 +5,7 @@ description: Приложение Битрикс24 с AI-агентом — на
 
 # b24jssdk × VibeCode
 
-VibeCode (`https://vibecode.bitrix24.tech`) — это **отдельный HTTP-сервис**, построенный поверх REST Битрикс24. Он предоставляет JSON Entity API (`/v1/deals`, `/v1/contacts`, …), AI Router (`/v1/ai/chat/completions`), веб-поиск (`/v1/search`) и «инфраструктурный» API для размещаемых развёртываний. Это **не** REST Битрикс24.
+VibeCode (`https://vibecode.bitrix24.tech`) — это **отдельный HTTP-сервис**, построенный поверх REST Битрикс24. Он предоставляет JSON Entity API (`/v1/deals`, `/v1/contacts`, …), AI Router (`/v1/chat/completions`, формат OpenAI), веб-поиск (`/v1/search`) и «инфраструктурный» API для размещаемых развёртываний. Это **не** REST Битрикс24.
 
 `@bxshefby/b24jssdk` — тонкая TypeScript-обёртка над **самим REST Битрикс24**. Эти два продукта решают разные задачи и используют разные транспорты.
 
@@ -50,7 +50,7 @@ VibeCode (`https://vibecode.bitrix24.tech`) — это **отдельный HTTP
 | Операторы фильтра: `>=`, `<=`, `!`, `%`, `=%` (v2) или `[['fld','>=','v']]` (v3) | В стиле MongoDB: `$gte`, `$lte`, `$ne`, `$contains`, `$in` |
 | `phone: [{ VALUE, VALUE_TYPE }]` (множественное значение) | `phone: "+7..."` (часто одна строка) |
 | `STAGE_ID` / `stageId` (зависит от версии метода) | всегда camelCase |
-| Авторизация: секрет вебхука в URL или токены OAuth | Авторизация: `X-Api-Key: vibe_api_…` |
+| Авторизация: секрет вебхука в URL или токены OAuth | Авторизация: `X-Api-Key: vibe_api_…` (личный ключ); ключ `vibe_app_…` к запросам сущностей добавляет `Authorization: Bearer <токен сессии>` |
 
 Чтобы превратить работающий запрос b24jssdk в тело запроса VibeCode, нужно **переписать** синтаксис операторов и имена полей. Это не бесплатная замена. Выбрав одно, вы сохраняете согласованность кода.
 
@@ -79,14 +79,14 @@ if (!dealRes.isSuccess) throw new Error(dealRes.getErrorMessages().join('; '))
 const deal = dealRes.getData()!.result.item
 
 // 2. Ask the VibeCode AI Router (HTTP, no SDK)
-const aiRes = await fetch('https://vibecode.bitrix24.tech/v1/ai/chat/completions', {
+const aiRes = await fetch('https://vibecode.bitrix24.tech/v1/chat/completions', {
   method: 'POST',
   headers: {
     'X-Api-Key': process.env.VIBE_API_KEY!,
     'Content-Type': 'application/json'
   },
   body: JSON.stringify({
-    model: 'bitrix/bitrixgpt-5',
+    // `model` можно не указывать — возьмётся модель портала по умолчанию; список — GET /v1/models
     messages: [{ role: 'user', content: `Suggest a follow-up for: ${deal.title}` }]
   })
 })
