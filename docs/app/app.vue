@@ -9,22 +9,6 @@ const { isEnabled: isAssistantEnabled } = useAssistant()
 // const { isEnabled: isAssistantEnabled, panelWidth: assistantPanelWidth, shouldPushContent } = useAssistant()
 
 const { data: navigation } = await useAsyncData('navigation', () => queryCollectionNavigation('docs', ['restApiVersion', 'category', 'description', 'badge']))
-const { data: files } = useLazyAsyncData(
-  'search',
-  async () => {
-    const data = await queryCollectionSearchSections('docs', {
-      ignoredTags: ['style']
-    })
-
-    // Адреса разделов — как у пунктов меню, без «/» на конце: ContentSearch b24ui сопоставляет раздел с пунктом
-    // меню по точному адресу. Добавленный «/» не совпадал ни с одним пунктом, и поиск находил только меню (#71).
-    return data
-  },
-  {
-    server: false
-  }
-)
-
 useCanonical()
 
 useHead({
@@ -64,7 +48,6 @@ if (import.meta.server) {
 
 const { rootNavigation, navigationByRestApiVersion } = useNavigation(navigation)
 provide('navigation', rootNavigation)
-provide('files', files)
 </script>
 
 <template>
@@ -97,7 +80,7 @@ provide('files', files)
           <Footer />
 
           <ClientOnly>
-            <Search :files="files" :navigation="navigationByRestApiVersion" />
+            <Search :navigation="navigationByRestApiVersion" />
             <!-- @memo this for docus -->
             <!-- template v-if="isAssistantEnabled">
               <LazyAssistantPanel />

@@ -88,6 +88,8 @@ jobs:
           mcp=$(curl -sS --max-time 30 -X POST -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
             -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"b24-jssdk-list-documentation-pages","arguments":{}}}' localhost:3000/mcp/ || true)
           if grep -q '"isError":true' <<<"$mcp" || ! grep -q '\\"path\\": \\"/docs/' <<<"$mcp"; then echo "MCP tools/call failed: ${mcp:0:300}"; exit 1; fi
+          # поиск → страница с якорем, контрольные запросы по-русски и по-английски, версия сервера, примеры (#205)
+          node scripts/mcp-smoke.mjs http://localhost:3000
           # без ключа чат не работает и честно об этом говорит
           # чат выключен (compose: ASSISTANT_ENABLED по умолчанию false) — серверная часть тоже закрыта
           check 404 -X POST -H 'content-type: application/json' -d '{"messages":[]}' localhost:3000/api/ai
