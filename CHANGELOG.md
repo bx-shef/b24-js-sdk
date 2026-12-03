@@ -5,19 +5,17 @@
 
 ### Новое
 
-* **docs:** левое меню на B24ContentNavigation, b24ui 2.19.0 ([#215](https://github.com/bx-shef/b24-js-sdk/issues/215)) ([2f21264](https://github.com/bx-shef/b24-js-sdk/commit/2f21264aa11f58303cb76a8216f05a0765b91f05))
+* **pull:** отказ портала в конфиге push-сервера (`AUTHORIZE_ERROR`) приходит подписчику событием `SubscriptionType.Error`, а не только статусом offline ([#217](https://github.com/bx-shef/b24-js-sdk/issues/217)) ([12c7425](https://github.com/bx-shef/b24-js-sdk/commit/12c7425237bd9de029a019fdb1deccaf3795213a))
 
 
 ### Исправления
 
-* **deps:** tar 8 (13 высоких уязвимостей в 7.x), node-forge 1.4.4 ([#202](https://github.com/bx-shef/b24-js-sdk/issues/202)) ([6748513](https://github.com/bx-shef/b24-js-sdk/commit/6748513b8084c8c0bbbc9d04cb93c15e1f1c92db))
-* **pull:** как клиент ядра — AUTHORIZE_ERROR, pull.watch.extend, числовые id, вызовы до start() ([#217](https://github.com/bx-shef/b24-js-sdk/issues/217)) ([12c7425](https://github.com/bx-shef/b24-js-sdk/commit/12c7425237bd9de029a019fdb1deccaf3795213a))
-* **skills:** шаблоны вместо обязательных тестовых данных, каталог /.well-known/skills ([#212](https://github.com/bx-shef/b24-js-sdk/issues/212)) ([90a471f](https://github.com/bx-shef/b24-js-sdk/commit/90a471fb20c129115fb55985f631eb8460790f3a))
+* **pull:** как клиент ядра — ответ `pull.watch.extend` разбирается верно, `userId` числом при восстановлении подписки на статус и в `sendMessage`, `ping()` и подписка на статус до `start()` отказывают, событие `online` без времени сервера отбрасывается, имена модулей от сервера не трогают `Object.prototype` ([#217](https://github.com/bx-shef/b24-js-sdk/issues/217)) ([12c7425](https://github.com/bx-shef/b24-js-sdk/commit/12c7425237bd9de029a019fdb1deccaf3795213a))
 
 
 ### Производительность
 
-* **jssdk:** своя строка запроса batch v2 вместо qs-esm ([#216](https://github.com/bx-shef/b24-js-sdk/issues/216)) ([97883db](https://github.com/bx-shef/b24-js-sdk/commit/97883dbd13a322bf7c3e6e5320c053fafb737982))
+* **jssdk:** своя строка запроса batch v2 вместо `qs-esm`: на одну зависимость меньше, UMD −1,4 КБ gzip ([#216](https://github.com/bx-shef/b24-js-sdk/issues/216)) ([97883db](https://github.com/bx-shef/b24-js-sdk/commit/97883dbd13a322bf7c3e6e5320c053fafb737982))
 
 ## [3.3.0](https://github.com/bx-shef/b24-js-sdk/compare/v3.2.0...v3.3.0) (2026-12-01)
 
