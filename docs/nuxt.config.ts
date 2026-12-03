@@ -4,6 +4,7 @@ import { createResolver } from '@nuxt/kit'
 import pkg from '../package.json'
 import { withoutTrailingSlash } from 'ufo'
 import { rolldownFileUrl } from './build/rolldown-file-url'
+import { buildSkillsIndex } from './build/skills-index'
 
 const { resolve } = createResolver(import.meta.url)
 
@@ -51,7 +52,8 @@ const pagesFrameExamples: string[] = [
 const pagesService = [
   '/404.html',
   '/sitemap.xml',
-  '/sitemap.md'
+  '/sitemap.md',
+  '/.well-known/skills/index.json'
 ]
 
 const extraAllowedHosts = (process?.env.NUXT_ALLOWED_HOSTS?.split(',').map((s: string) => s.trim()).filter(Boolean)) ?? []
@@ -194,6 +196,14 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-01-14',
 
   nitro: {
+    // Индекс навыков для /.well-known/skills/index.json (#205): собирается при сборке из skills/*/SKILL.md
+    // Каталог с точкой в начале имени файловая маршрутизация Nitro пропускает — маршрут задан явно
+    handlers: [
+      { route: '/.well-known/skills/index.json', method: 'get', handler: resolve('./server/handlers/skills-index.ts') }
+    ],
+    virtual: {
+      '#skills-index': `export default ${JSON.stringify(buildSkillsIndex(resolve('../skills')))}`
+    },
     // MCP tools (docs/server/mcp/tools/*) call useEvent() to query content: without
     // the request async context they fail with "Nitro request context is not
     // available" on the Node server (deploy/Dockerfile). Static generate never ran them.
@@ -222,7 +232,9 @@ export default defineNuxtConfig({
     publicAssets: [{
       dir: resolve('../skills'),
       baseURL: '/.well-known/skills',
-      maxAge: 60 * 60 * 24
+      maxAge: 60 * 60 * 24,
+      // Иначе отсутствующий файл под этим адресом — сразу 404, и до /.well-known/skills/index.json дело не доходит
+      fallthrough: true
     }],
     prerender: {
       routes: [
