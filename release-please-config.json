@@ -19,7 +19,9 @@
         "AGENTS.md",
         "CLAUDE.md",
         "RELEASING.md",
-        "SECURITY.md"
+        "SECURITY.md",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml"
       ],
       "extra-files": [
         {

@@ -4,6 +4,7 @@ import { createResolver } from '@nuxt/kit'
 import pkg from '../package.json'
 import { withoutTrailingSlash } from 'ufo'
 import { rolldownFileUrl } from './build/rolldown-file-url'
+import { buildSkillsIndex } from './build/skills-index'
 
 const { resolve } = createResolver(import.meta.url)
 
@@ -51,7 +52,8 @@ const pagesFrameExamples: string[] = [
 const pagesService = [
   '/404.html',
   '/sitemap.xml',
-  '/sitemap.md'
+  '/sitemap.md',
+  '/.well-known/skills/index.json'
 ]
 
 const extraAllowedHosts = (process?.env.NUXT_ALLOWED_HOSTS?.split(',').map((s: string) => s.trim()).filter(Boolean)) ?? []
@@ -92,14 +94,14 @@ export default defineNuxtConfig({
         { rel: 'icon', type: 'image/x-icon', href: `${baseUrl}/favicon.ico?v=2` }
       ],
       // Тема без мигания (#70). Класс темы на <html> ставит только этот скрипт, до отрисовки: выбор посетителя
-      // (`vueuse-color-scheme`, useColorMode b24ui), иначе тёмная `dark`. Сохранённый прежний `edge-dark` переводится
+      // (`vueuse-color-scheme`, useColorMode b24ui), иначе тема системы (prefers-color-scheme, #204). Сохранённый прежний `edge-dark` переводится
       // в `dark`: у него окна поиска и чата светлые; неизвестное значение — тоже в `dark`. Класс — только из белого списка. Класс в htmlAttrs не задаём: при
       // гидратации его возвращала разметка сервера, и у светлой темы на <html> оказывались `edge-light edge-dark`.
       // Соответствие режимов классам — как в app.config.ts: light → edge-light.
       script: [
         {
           tagPosition: 'head',
-          innerHTML: `(function(){var c='dark',k='vueuse-color-scheme',m={light:'edge-light','edge-light':'edge-light',dark:'dark'};try{var v=localStorage.getItem(k);if(v==='edge-dark'){v='dark';localStorage.setItem(k,v)}var s=v==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):v;if(s&&Object.prototype.hasOwnProperty.call(m,s))c=m[s];else if(v&&v!=='auto')localStorage.setItem(k,'dark')}catch(e){}document.documentElement.classList.add(c)})()`
+          innerHTML: `(function(){var c='dark',k='vueuse-color-scheme',m={light:'edge-light','edge-light':'edge-light',dark:'dark'};try{var v=localStorage.getItem(k);if(v==='edge-dark'){v='dark';localStorage.setItem(k,v)}var s=(!v||v==='auto')?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):v;if(s&&Object.prototype.hasOwnProperty.call(m,s))c=m[s];else if(v&&v!=='auto')localStorage.setItem(k,'dark')}catch(e){}document.documentElement.classList.add(c)})()`
         }
       ]
     },
@@ -191,9 +193,26 @@ export default defineNuxtConfig({
     '/docs/getting-started/ai/': { redirect: '/docs/getting-started/ai/llms-txt/', prerender: false }
   },
 
+  experimental: {
+    defaults: {
+      nuxtLink: {
+        // Prefetch по видимости тянул payload всех ссылок меню на экране. Подгружаем по наведению или касанию (b24-ui #164).
+        prefetchOn: { visibility: false, interaction: true }
+      }
+    }
+  },
+
   compatibilityDate: '2026-01-14',
 
   nitro: {
+    // Индекс навыков для /.well-known/skills/index.json (#205): собирается при сборке из skills/*/SKILL.md
+    // Каталог с точкой в начале имени файловая маршрутизация Nitro пропускает — маршрут задан явно
+    handlers: [
+      { route: '/.well-known/skills/index.json', method: 'get', handler: resolve('./server/handlers/skills-index.ts') }
+    ],
+    virtual: {
+      '#skills-index': `export default ${JSON.stringify(buildSkillsIndex(resolve('../skills')))}`
+    },
     // MCP tools (docs/server/mcp/tools/*) call useEvent() to query content: without
     // the request async context they fail with "Nitro request context is not
     // available" on the Node server (deploy/Dockerfile). Static generate never ran them.
@@ -222,7 +241,9 @@ export default defineNuxtConfig({
     publicAssets: [{
       dir: resolve('../skills'),
       baseURL: '/.well-known/skills',
-      maxAge: 60 * 60 * 24
+      maxAge: 60 * 60 * 24,
+      // Иначе отсутствующий файл под этим адресом — сразу 404, и до /.well-known/skills/index.json дело не доходит
+      fallthrough: true
     }],
     prerender: {
       routes: [
@@ -235,7 +256,10 @@ export default defineNuxtConfig({
       // these at /foo (no trailing slash). All navigation links must use
       // withoutTrailingSlash — do NOT change to true without updating useNavigation.ts.
       autoSubfolderIndex: false
-    }
+    },
+    // Прод отдавал страницы без сжатия (проверено 02.12: нет Content-Encoding): HTML страницы Batch — около 1 МБ.
+    // Nitro кладёт рядом .br и .gz и отдаёт их по Accept-Encoding, не завися от общего прокси (как b24-ui #164).
+    compressPublicAssets: { gzip: true, brotli: true }
   },
 
   vite: {
@@ -307,84 +331,84 @@ export default defineNuxtConfig({
     },
     sections: [
       {
-        title: 'Installation (Nuxt, Vue, React, Node.js, UMD)',
+        title: 'Установка (Nuxt, Vue, React, Node.js, UMD)',
         contentCollection: 'docs',
         contentFilters: [
           { field: 'path', operator: 'LIKE', value: '/docs/getting-started/installation/%' }
         ]
       },
       {
-        title: 'Getting Started overview',
+        title: 'Начало работы — обзор',
         contentCollection: 'docs',
         contentFilters: [
           { field: 'path', operator: '=', value: '/docs/getting-started' }
         ]
       },
       {
-        title: 'Actions overview',
+        title: 'Действия — обзор',
         contentCollection: 'docs',
         contentFilters: [
           { field: 'path', operator: '=', value: '/docs/actions' }
         ]
       },
       {
-        title: 'Entry points overview',
+        title: 'Точки входа — обзор',
         contentCollection: 'docs',
         contentFilters: [
           { field: 'path', operator: '=', value: '/docs/entry-points' }
         ]
       },
       {
-        title: 'Tools overview',
+        title: 'Инструменты — обзор',
         contentCollection: 'docs',
         contentFilters: [
           { field: 'path', operator: '=', value: '/docs/tools' }
         ]
       },
       {
-        title: 'API reference overview',
+        title: 'Справочник API — обзор',
         contentCollection: 'docs',
         contentFilters: [
           { field: 'path', operator: '=', value: '/docs/api-reference' }
         ]
       },
       {
-        title: 'Getting Started',
+        title: 'Начало работы',
         contentCollection: 'docs',
         contentFilters: [
           { field: 'path', operator: 'LIKE', value: '/docs/getting-started/%' }
         ]
       },
       {
-        title: 'Actions',
+        title: 'Действия',
         contentCollection: 'docs',
         contentFilters: [
           { field: 'path', operator: 'LIKE', value: '/docs/actions/%' }
         ]
       },
       {
-        title: 'Entry points',
+        title: 'Точки входа',
         contentCollection: 'docs',
         contentFilters: [
           { field: 'path', operator: 'LIKE', value: '/docs/entry-points/%' }
         ]
       },
       {
-        title: 'Tools',
+        title: 'Инструменты',
         contentCollection: 'docs',
         contentFilters: [
           { field: 'path', operator: 'LIKE', value: '/docs/tools/%' }
         ]
       },
       {
-        title: 'API reference',
+        title: 'Справочник API',
         contentCollection: 'docs',
         contentFilters: [
           { field: 'path', operator: 'LIKE', value: '/docs/api-reference/%' }
         ]
       },
       {
-        title: 'Examples',
+        title: 'Рецепты',
         contentCollection: 'docs',
         contentFilters: [
           { field: 'path', operator: 'LIKE', value: '/docs/examples/%' }
@@ -392,18 +416,19 @@ export default defineNuxtConfig({
       }
     ],
     notes: [
-      'The content is automatically generated from the same source as the official documentation.'
+      'Текст собран автоматически из страниц этого сайта (bx-shef/b24-js-sdk).'
     ]
   },
 
   mcp: {
-    // eng-only: set NUXT_MCP_ENABLED=true on the English production deployment.
+    // Включается NUXT_MCP_ENABLED=true на рабочем сайте (Dockerfile в deploy/).
     // The bare `import.meta.dev` branch must stay standalone so Nuxt statically
     // replaces it during `nuxt prepare` — that generates the #nuxt-mcp-toolkit
     // alias that server/api/ai.post.ts imports (otherwise typecheck breaks).
     enabled: process.env.NUXT_MCP_ENABLED === 'true' ? true : import.meta.dev,
     name: 'bx-shef JS SDK',
-    version: '1.0.0',
+    // Версия сервера — версия пакета SDK, как в ответах инструментов (#205)
+    version: pkg.version,
     route: `/mcp/`, // ${baseUrl}
     browserRedirect: '/docs/getting-started/ai/mcp/',
     // Раздел «MCP-сервер» в llms.txt пишет docs/server/plugins/llms.ts — по-русски и с рабочими ссылками.
@@ -419,12 +444,13 @@ export default defineNuxtConfig({
   },
 
   schemaOrg: {
+    // Издатель сайта — bx-shef (форк), а не Битрикс24 (#205)
     identity: {
       type: 'Organization',
-      name: 'Bitrix24',
-      logo: '/b24-logo.svg',
+      name: 'bx-shef',
+      logo: '/apple-touch-icon.png',
       sameAs: [
-        'https://github.com/bitrix24'
+        'https://github.com/bx-shef'
       ]
     }
   }
