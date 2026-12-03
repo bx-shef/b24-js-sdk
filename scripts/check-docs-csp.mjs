@@ -111,6 +111,11 @@ function serveBuiltSite(override) {
     if (path === BASE || path.startsWith(`${BASE}/`)) {
       path = path.slice(BASE.length)
     }
+    // `nuxt generate` writes `/docs/foo` as `docs/foo.html` (autoSubfolderIndex: false), and the site's links
+    // have no trailing slash — so a page path without an extension is that `.html` file.
+    if (path !== '' && path !== '/' && !path.endsWith('/') && !extname(path)) {
+      path = `${path}.html`
+    }
     let file = resolve(ROOT, `.${path.startsWith('/') ? path : `/${path}`}`)
     // Confine to the built site: `join`/`resolve` happily walk out of ROOT via
     // `..`, and this server has no authentication.
@@ -119,15 +124,8 @@ function serveBuiltSite(override) {
       response.end('outside the built site')
       return
     }
-    // `nuxt generate` writes `/docs/foo` as `docs/foo.html` (autoSubfolderIndex: false): the site's links have
-    // no trailing slash, so that file is the page; `docs/foo/index.html` is only a redirect stub, if any.
-    // The `.html` sibling is a new path: confined to the built site on its own, like `file` above.
-    const htmlFile = resolve(`${file}.html`)
-    const hasHtml = htmlFile.startsWith(ROOT + sep) && existsSync(htmlFile)
-    if (!existsSync(file) && hasHtml) {
-      file = htmlFile
-    } else if (existsSync(file) && statSync(file).isDirectory()) {
-      file = hasHtml ? htmlFile : join(file, 'index.html')
+    if (existsSync(file) && statSync(file).isDirectory()) {
+      file = join(file, 'index.html')
     }
     if (!existsSync(file)) {
       response.writeHead(404)
