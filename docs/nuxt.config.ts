@@ -307,84 +307,84 @@ export default defineNuxtConfig({
     },
     sections: [
       {
-        title: 'Installation (Nuxt, Vue, React, Node.js, UMD)',
+        title: 'Установка (Nuxt, Vue, React, Node.js, UMD)',
         contentCollection: 'docs',
         contentFilters: [
           { field: 'path', operator: 'LIKE', value: '/docs/getting-started/installation/%' }
         ]
       },
       {
-        title: 'Getting Started overview',
+        title: 'Начало работы — обзор',
         contentCollection: 'docs',
         contentFilters: [
           { field: 'path', operator: '=', value: '/docs/getting-started' }
         ]
       },
       {
-        title: 'Actions overview',
+        title: 'Действия — обзор',
         contentCollection: 'docs',
         contentFilters: [
           { field: 'path', operator: '=', value: '/docs/actions' }
         ]
       },
       {
-        title: 'Entry points overview',
+        title: 'Точки входа — обзор',
         contentCollection: 'docs',
         contentFilters: [
           { field: 'path', operator: '=', value: '/docs/entry-points' }
         ]
       },
       {
-        title: 'Tools overview',
+        title: 'Инструменты — обзор',
         contentCollection: 'docs',
         contentFilters: [
           { field: 'path', operator: '=', value: '/docs/tools' }
         ]
       },
       {
-        title: 'API reference overview',
+        title: 'Справочник API — обзор',
         contentCollection: 'docs',
         contentFilters: [
           { field: 'path', operator: '=', value: '/docs/api-reference' }
         ]
       },
       {
-        title: 'Getting Started',
+        title: 'Начало работы',
         contentCollection: 'docs',
         contentFilters: [
           { field: 'path', operator: 'LIKE', value: '/docs/getting-started/%' }
         ]
       },
       {
-        title: 'Actions',
+        title: 'Действия',
         contentCollection: 'docs',
         contentFilters: [
           { field: 'path', operator: 'LIKE', value: '/docs/actions/%' }
         ]
       },
       {
-        title: 'Entry points',
+        title: 'Точки входа',
         contentCollection: 'docs',
         contentFilters: [
           { field: 'path', operator: 'LIKE', value: '/docs/entry-points/%' }
         ]
       },
       {
-        title: 'Tools',
+        title: 'Инструменты',
         contentCollection: 'docs',
         contentFilters: [
           { field: 'path', operator: 'LIKE', value: '/docs/tools/%' }
         ]
       },
       {
-        title: 'API reference',
+        title: 'Справочник API',
         contentCollection: 'docs',
         contentFilters: [
           { field: 'path', operator: 'LIKE', value: '/docs/api-reference/%' }
         ]
       },
       {
-        title: 'Examples',
+        title: 'Рецепты',
         contentCollection: 'docs',
         contentFilters: [
           { field: 'path', operator: 'LIKE', value: '/docs/examples/%' }
@@ -392,18 +392,19 @@ export default defineNuxtConfig({
       }
     ],
     notes: [
-      'The content is automatically generated from the same source as the official documentation.'
+      'Текст собран автоматически из страниц этого сайта (bx-shef/b24-js-sdk).'
     ]
   },
 
   mcp: {
-    // eng-only: set NUXT_MCP_ENABLED=true on the English production deployment.
+    // Включается NUXT_MCP_ENABLED=true на рабочем сайте (Dockerfile в deploy/).
     // The bare `import.meta.dev` branch must stay standalone so Nuxt statically
     // replaces it during `nuxt prepare` — that generates the #nuxt-mcp-toolkit
     // alias that server/api/ai.post.ts imports (otherwise typecheck breaks).
     enabled: process.env.NUXT_MCP_ENABLED === 'true' ? true : import.meta.dev,
     name: 'bx-shef JS SDK',
-    version: '1.0.0',
+    // Версия сервера — версия пакета SDK, как в ответах инструментов (#205)
+    version: pkg.version,
     route: `/mcp/`, // ${baseUrl}
     browserRedirect: '/docs/getting-started/ai/mcp/',
     // Раздел «MCP-сервер» в llms.txt пишет docs/server/plugins/llms.ts — по-русски и с рабочими ссылками.
@@ -419,12 +420,13 @@ export default defineNuxtConfig({
   },
 
   schemaOrg: {
+    // Издатель сайта — bx-shef (форк), а не Битрикс24 (#205)
     identity: {
       type: 'Organization',
-      name: 'Bitrix24',
-      logo: '/b24-logo.svg',
+      name: 'bx-shef',
+      logo: '/apple-touch-icon.png',
       sameAs: [
-        'https://github.com/bitrix24'
+        'https://github.com/bx-shef'
       ]
     }
   }
