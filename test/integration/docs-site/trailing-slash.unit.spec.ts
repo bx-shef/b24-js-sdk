@@ -61,6 +61,10 @@ describe('ссылки документации — без слеша на ко�
       ...walk(resolve(root, 'docs/app'), /\.(?:vue|ts)$/).filter(f => !f.includes('middleware'))
     ]
     const bad: string[] = []
+    // Компоненты, которые сами дописывают слеш к пути страницы (PagesList давал 40 страниц-заглушек при generate)
+    for (const file of files.filter(f => f.endsWith('.vue'))) {
+      if (/\bwithTrailingSlash\(/.test(readFileSync(file, 'utf8'))) bad.push(`${file.slice(root.length + 1)}: withTrailingSlash()`)
+    }
     const patterns = [
       /\]\((\/docs\/[^)\s#]*\/)(?:#[^)\s]*)?\)/g, // [текст](/docs/…/)
       /^\s*to:\s*(\/docs\/\S*\/)\s*$/gm, // to: /docs/…/
