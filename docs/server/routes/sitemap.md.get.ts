@@ -20,15 +20,15 @@ export default defineEventHandler(async (event) => {
   }
 
   const sectionLabels: Record<string, string> = {
-    'getting-started': 'Getting Started',
-    'actions': 'Actions',
-    'entry-points': 'Entry points',
-    'tools': 'Tools',
-    'api-reference': 'API reference',
-    'examples': 'Examples'
+    'getting-started': 'Начало работы',
+    'actions': 'Действия',
+    'entry-points': 'Точки входа',
+    'tools': 'Инструменты',
+    'api-reference': 'Справочник API',
+    'examples': 'Рецепты'
   }
 
-  let md = '# Sitemap\n\n'
+  let md = '# Карта сайта\n\n'
 
   const config = useRuntimeConfig()
   const baseUrl = `${config.public.canonicalUrl}${config.public.baseUrl}/raw`

@@ -30,7 +30,7 @@ export default defineNitroPlugin((nitroApp) => {
     const site = `${config.public.canonicalUrl}${config.public.baseUrl}`
     sections.push({
       title: 'MCP-сервер',
-      description: `Сайт работает как MCP-сервер (Model Context Protocol, транспорт Streamable HTTP, без авторизации): ${site}/mcp/. Инструменты — список и текст страниц документации, примеры кода; промпты — подбор метода SDK и генерация примера.`,
+      description: `Сайт работает как MCP-сервер (Model Context Protocol, транспорт Streamable HTTP, без авторизации): ${site}/mcp/. Инструменты — поиск по документации, список и текст страниц, примеры кода; промпты — подбор метода SDK и генерация примера.`,
       links: [
         {
           title: 'Адрес MCP-сервера',
@@ -49,7 +49,9 @@ export default defineNitroPlugin((nitroApp) => {
     const docSetIdx = sections.findIndex(s => s.title === 'Documentation Sets')
     if (docSetIdx !== -1) {
       const [docSet] = sections.splice(docSetIdx, 1)
-      sections.push(docSet)
+      // Заголовок раздела модуль пишет по-английски — заменяем после сравнения по нему выше
+      docSet!.title = 'Полная документация'
+      sections.push(docSet!)
     }
   })
 
