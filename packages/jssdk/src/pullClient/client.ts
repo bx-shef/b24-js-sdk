@@ -1217,8 +1217,10 @@ export class PullClient implements ConnectorParent {
         userId
       ].filter(cb => cb !== callback)
 
-      if (this._userStatusCallbacks[userId].length === 0) {
-        return this.requireJsonRpcAdapter().executeOutgoingRpcCommand(
+      // Without the adapter the client never connected, so the server holds no subscription to drop:
+      // removing the callback locally is the whole job (#61)
+      if (this._userStatusCallbacks[userId].length === 0 && this._jsonRpcAdapter) {
+        return this._jsonRpcAdapter.executeOutgoingRpcCommand(
           RpcMethod.UnsubscribeStatusChange,
           {
             userId

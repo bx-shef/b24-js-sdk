@@ -16,14 +16,15 @@ function createClient(): { client: PullClient, internals: Internals } {
 }
 
 describe('Pull: паритет с клиентом ядра (#61)', () => {
-  it('ping, подписка и отписка на статус до start() — отказ, а не «успех» или вечное ожидание', async () => {
+  it('ping и подписка на статус до start() — отказ, а не «успех» или вечное ожидание; отписка снимает колбэк локально', async () => {
     const { client, internals } = createClient()
     expect(internals._jsonRpcAdapter).toBeFalsy()
     await expect(client.ping()).rejects.toMatchObject({ code: 'JSSDK_PULL_SEND_REFUSED' })
     await expect(client.subscribeUserStatusChange(5, () => {})).rejects.toMatchObject({ code: 'JSSDK_PULL_SEND_REFUSED' })
     internals._userStatusCallbacks[5] = [() => {}]
     const cb = internals._userStatusCallbacks[5][0]
-    await expect(client.unsubscribeUserStatusChange(5, cb)).rejects.toMatchObject({ code: 'JSSDK_PULL_SEND_REFUSED' })
+    await expect(client.unsubscribeUserStatusChange(5, cb)).resolves.toBeUndefined()
+    expect(internals._userStatusCallbacks[5]).toEqual([])
   })
 
   it('sendMessage по JSON-RPC отправляет id получателей числами', async () => {
@@ -84,6 +85,16 @@ describe('Pull: паритет с клиентом ядра (#61)', () => {
     expect(({} as Record<string, unknown>).polluted).toBeUndefined()
     expect(internals._session.history.im.message).toBe(2)
     expect(internals._session.messageCount).toBe(4)
+  })
+
+  it('событие online без времени сервера не доставляется, со свежим временем — доставляется', () => {
+    const { client, internals } = createClient()
+    const seen: unknown[] = []
+    client.subscribe({ type: SubscriptionType.Online, callback: (data: unknown) => seen.push(data) })
+    internals.handleIncomingEvents([{ mid: 'm1', text: { module_id: 'online', command: 'userStatus', params: { a: 1 }, extra: {} } }])
+    expect(seen).toHaveLength(0)
+    internals.handleIncomingEvents([{ mid: 'm2', text: { module_id: 'online', command: 'userStatus', params: { a: 1 }, extra: { server_time_ago: 3 } } }])
+    expect(seen).toHaveLength(1)
   })
 
   it('флаг websocket_enabled без значения — WebSocket выключен', () => {
