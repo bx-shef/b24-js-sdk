@@ -68,7 +68,7 @@ describe('ссылки документации — без слеша на ко�
     const patterns = [
       /\]\((\/docs\/[^)\s#]*\/)(?:#[^)\s]*)?\)/g, // [текст](/docs/…/)
       /^\s*to:\s*(\/docs\/\S*\/)\s*$/gm, // to: /docs/…/
-      /(?:to|href)(?::|\s*=)\s*['"](\/docs\/[^'"]*\/)['"]/g // to="/docs/…/", to: '/docs/…/'
+      /(?:to|href)(?::|\s*=)\s*['"](\/docs\/[^'"#]*\/)(?:#[^'"]*)?['"]/g // to="/docs/…/", to: '/docs/…/#якорь'
     ]
     for (const file of files) {
       const text = readFileSync(file, 'utf8')

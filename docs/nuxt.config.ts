@@ -430,7 +430,7 @@ export default defineNuxtConfig({
     // Версия сервера — версия пакета SDK, как в ответах инструментов (#205)
     version: pkg.version,
     route: `/mcp/`, // ${baseUrl}
-    browserRedirect: '/docs/getting-started/ai/mcp/',
+    browserRedirect: '/docs/getting-started/ai/mcp',
     // Раздел «MCP-сервер» в llms.txt пишет docs/server/plugins/llms.ts — по-русски и с рабочими ссылками.
     // Раздел модуля был английским, а его ссылки шли через замену на /raw/…md: /raw/mcp.md отвечал 500.
     llms: false

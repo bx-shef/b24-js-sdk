@@ -76,11 +76,11 @@ const DEFAULT_PAGES = [
   // The 404 page renders from `docs/app/error.vue`, a different subtree from
   // every other page here, and it is what a visitor gets after any broken link.
   '/404.html',
-  '/docs/getting-started/',
-  '/docs/tools/core-ajax-result/',
+  '/docs/getting-started',
+  '/docs/tools/core-ajax-result',
   '/docs/api-reference',
-  '/docs/examples/crm-analytics/',
-  '/docs/getting-started/migration/v3/'
+  '/docs/examples/crm-analytics',
+  '/docs/getting-started/migration/v3'
 ]
 
 const CONTENT_TYPES = {
@@ -119,8 +119,12 @@ function serveBuiltSite(override) {
       response.end('outside the built site')
       return
     }
-    if (existsSync(file) && statSync(file).isDirectory()) {
-      file = join(file, 'index.html')
+    // `nuxt generate` writes `/docs/foo` as `docs/foo.html` (autoSubfolderIndex: false): the site's links have
+    // no trailing slash, so that file is the page; `docs/foo/index.html` is only a redirect stub, if any.
+    if (!existsSync(file) && existsSync(`${file}.html`)) {
+      file = `${file}.html`
+    } else if (existsSync(file) && statSync(file).isDirectory()) {
+      file = existsSync(`${file}.html`) ? `${file}.html` : join(file, 'index.html')
     }
     if (!existsSync(file)) {
       response.writeHead(404)
