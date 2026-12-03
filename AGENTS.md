@@ -96,7 +96,7 @@ scripts/
 | `b24jssdk-filtering` | фильтр v2 с префиксами в ключах (`'>=createdTime'`) и фильтр v3 в виде массива троек (`[['fld','>=',v]]`); операторы; даты через `Text.toB24Format`; правило удаления `order` в `callList` |
 | `b24jssdk-frame-ui` | менеджеры только для iframe: slider / dialog (`selectUser/Users/CRM/Access`) / parent / placement (с `setValue`) / options / auth |
 | `b24jssdk-helpers` | `useB24Helper`, `B24HelperManager`, клиент Pull, форматирование валют, опции приложения и пользователя |
-| `b24jssdk-recipes` | 12 сквозных мини-приложений на TypeScript; типы проверяются в CI через `pnpm run skills:typecheck`, модульные тесты — через `pnpm run skills:test`. Обе команды сначала устанавливают собственные зависимости этого каталога — он намеренно не входит в рабочее пространство, поэтому корневой `pnpm install` их не ставит (см. [README-DEPS.md](skills/b24jssdk-recipes/README-DEPS.md)) |
+| `b24jssdk-recipes` | 13 сквозных мини-приложений на TypeScript; типы проверяются в CI через `pnpm run skills:typecheck`, модульные тесты — через `pnpm run skills:test`. Обе команды сначала устанавливают собственные зависимости этого каталога — он намеренно не входит в рабочее пространство, поэтому корневой `pnpm install` их не ставит (см. [README-DEPS.md](skills/b24jssdk-recipes/README-DEPS.md)) |
 | `b24jssdk-vibecode` | Когда сочетать SDK с HTTP API VibeCode (редко — по умолчанию их держат раздельно) |
 
 Документы по сопровождению и аудиту лежат рядом: `.github/contributing/maintenance.md` (еженедельный сценарий проверки `docs/llms-full.txt`), `.github/contributing/report.md` (опорные факты со ссылками на строки `packages/jssdk/src/...`) и `.github/contributing/suggested-examples.md` (приоритизированные пробелы).

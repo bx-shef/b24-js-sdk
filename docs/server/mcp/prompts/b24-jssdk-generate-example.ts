@@ -5,10 +5,11 @@ export default defineMcpPrompt({
   description: 'Сгенерировать пример кода с JS SDK Битрикс24 для конкретной задачи',
   inputSchema: {
     usecase: z.string().describe('Задача (например: «обновить 100 сделок пакетным запросом», «загрузка файла с прогрессом»)'),
-    restApiVersion: z.string().optional().describe('Версия REST API: ver2 или ver3 (по умолчанию ver3)')
+    restApiVersion: z.string().optional().describe('Версия REST API: ver2 или ver3 (по умолчанию ver2, как в навыках SDK)')
   },
   async handler({ usecase, restApiVersion }) {
-    const version = restApiVersion || 'ver3'
+    // По умолчанию v2 — так же советуют навыки (skills/README.md); v3 — когда метод есть в v3 (#205)
+    const version = restApiVersion || 'ver2'
 
     return {
       messages: [

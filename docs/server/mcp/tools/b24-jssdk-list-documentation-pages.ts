@@ -1,9 +1,15 @@
 import { queryCollection } from '@nuxt/content/server'
-import { withTrailingSlash } from 'ufo'
+import { withoutTrailingSlash } from 'ufo'
 
 export default defineMcpTool({
   title: 'Список страниц документации',
   description: 'Все страницы документации JS SDK: путь, заголовок и описание',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false
+  },
   cache: '1h',
   async handler() {
     const event = useEvent()
@@ -12,11 +18,11 @@ export default defineMcpTool({
 
     const config = useRuntimeConfig()
 
-    return jsonResult(pages.map(page => ({
+    return withMeta(config.public.version, pages.map(page => ({
       title: page.title,
       description: page.description,
-      path: `${config.public.baseUrl}${withTrailingSlash(page.path)}`,
-      url: `${config.public.canonicalUrl}${config.public.baseUrl}${withTrailingSlash(page.path)}`
+      path: `${config.public.baseUrl}${withoutTrailingSlash(page.path)}`,
+      url: `${config.public.canonicalUrl}${config.public.baseUrl}${withoutTrailingSlash(page.path)}`
     })))
   }
 })
