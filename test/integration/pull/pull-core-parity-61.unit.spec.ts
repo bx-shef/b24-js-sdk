@@ -34,6 +34,7 @@ describe('Pull: паритет с клиентом ядра (#61)', () => {
     await client.sendMessage(['5', 7] as unknown as number[], 'im', 'cmd', {})
     expect(execute.mock.calls[0]![1].userList).toEqual([5, 7])
     await expect(client.sendMessage('5' as unknown as number[], 'im', 'cmd', {})).rejects.toBeInstanceOf(TypeError)
+    await expect(client.sendMessage(['abc', 0] as unknown as number[], 'im', 'cmd', {})).rejects.toBeInstanceOf(TypeError)
   })
 
   it('после переподключения подписка на статус уходит с числовым userId', () => {

@@ -830,7 +830,11 @@ export class PullClient implements ConnectorParent {
           // The core fires the BX event onPullError, which nobody listens to in the SDK: emit an Error
           // event, otherwise a subscriber only sees `offline`, the same as a network drop (#61)
           this.getLogger().error('Pull: the portal refused the push-server config (AUTHORIZE_ERROR); the client stays offline', { code: error?.code, status: error?.status }).catch(() => {})
-          this.emit({ type: SubscriptionType.Error, data: { error: 'AUTHORIZE_ERROR' } })
+          try {
+            this.emit({ type: SubscriptionType.Error, data: { error: 'AUTHORIZE_ERROR' } })
+          } catch (callbackError) {
+            this.getLogger().error('Pull: an Error subscriber threw', { message: (callbackError as Error)?.message }).catch(() => {})
+          }
         }
       }
     )
@@ -968,9 +972,13 @@ export class PullClient implements ConnectorParent {
     if (!Array.isArray(users)) {
       throw new TypeError(`${getDateForLog()}: Pull.sendMessage: users must be an array`)
     }
+    const recipients = users.map(Number)
+    if (recipients.some(id => !Number.isSafeInteger(id) || id <= 0)) {
+      throw new TypeError(`${getDateForLog()}: Pull.sendMessage: every user id must be a positive integer`)
+    }
     const message = {
       // As the core does (`users.map(Number)`): the push server matches recipients by numeric id (#61)
-      userList: users.map(Number),
+      userList: recipients,
       body: {
         module_id: moduleId,
         command: command,
@@ -1631,8 +1639,9 @@ export class PullClient implements ConnectorParent {
       } else if (moduleId === 'pull') {
         this.handleInternalPullEvent(command, message)
       } else if (moduleId == 'online') {
-        // As the core: an event without the server time is dropped, not delivered as fresh (#61)
-        if (Number(message?.extra?.server_time_ago) < 240) {
+        // As the core (`server_time_ago < 240`): an event without the server time is dropped, not delivered as fresh (#61)
+        const serverTimeAgo = message?.extra?.server_time_ago
+        if (serverTimeAgo !== undefined && serverTimeAgo < 240) {
           this.onCustomEvent(
             'onPullOnlineEvent',
             [command, message.params, message.extra],
@@ -1965,7 +1974,7 @@ export class PullClient implements ConnectorParent {
             userId: Number(userId)
           }
         ).catch((error) => {
-          this.getLogger().warning('Pull: could not restore a user status subscription after reconnect', { userId, error }).catch(() => {})
+          this.getLogger().warning('Pull: could not restore a user status subscription after reconnect', { userId, code: error?.code, message: error?.message }).catch(() => {})
         })
       }
     }
