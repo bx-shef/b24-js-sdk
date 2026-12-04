@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@bxshefby/b24jssdk": "workspace:*",
-    "@bxshefby/b24ui-nuxt": "^2.19.0",
+    "@bxshefby/b24ui-nuxt": "^2.20.0",
     "nuxt": "^4.5.2"
   },
   "devDependencies": {
