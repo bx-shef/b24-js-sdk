@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { withTrailingSlash } from 'ufo'
+import { withoutTrailingSlash } from 'ufo'
 
 /**
  * Карточки страниц раздела документации для его обзорной страницы (`0.index.md`).
@@ -49,7 +49,7 @@ const cardTitle = (page: { title: string, navigation?: unknown }) => {
       :key="page.path"
       :title="cardTitle(page)"
       :description="page.description"
-      :to="withTrailingSlash(page.path)"
+      :to="withoutTrailingSlash(page.path)"
       :class="page.restApiVersion ? `${page.restApiVersion}-only` : undefined"
       :b24ui="{
         root: 'overflow-hidden group ring-muted',
