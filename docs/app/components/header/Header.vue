@@ -81,6 +81,7 @@ defineShortcuts({
     <B24NavigationMenu
       :items="desktopLinks"
       orientation="horizontal"
+      :unmount-on-hide="false"
     />
 
     <template #right>

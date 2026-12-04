@@ -14,6 +14,14 @@ const _useHeader = () => {
 
   // Ресурсы — одни и те же в меню компьютера и в бургер-меню телефона (#71: на телефоне их не было)
   const resourceLinks = computed<NavigationMenuItem[]>(() => [
+    // Каталог шаблонов Bitrix24 UI — как в меню «Ресурсы» сайта UI (bx-shef/b24-ui#226)
+    {
+      label: 'Шаблоны',
+      description: 'Готовые шаблоны приложений на Bitrix24 UI',
+      icon: 'i-bx24-outline-form',
+      to: 'https://b24-ui.bx-shef.by/templates/',
+      target: '_blank'
+    },
     {
       label: 'B24 UI',
       description: 'Интерфейс приложений в стиле Битрикс24',
