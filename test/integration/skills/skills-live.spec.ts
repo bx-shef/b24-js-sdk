@@ -288,14 +288,15 @@ describe('skills-live @skills', () => {
         ctx.skip()
         return
       }
-      const response = await getB24Client().actions.v3.call.make<{ task: { id: number } }>({
+      const response = await getB24Client().actions.v3.call.make<{ item: { id: number } }>({
         method: 'tasks.task.get',
         params: { id: found.taskId },
         requestId: 'skills-live/rest-v3-call'
       })
       expect(response.isSuccess).toBe(true)
-      // The skill says v3 returns camelCase fields under a unified `result`.
-      expect(response.getData()!.result.task).toHaveProperty('id')
+      // v3 returns the record camelCased under `result.item`, as the skills and recipes say
+      // (`result.task` is the v2 shape; b24-rest-docs lists both for this method).
+      expect(response.getData()!.result.item).toHaveProperty('id')
     })
 
     portalIt('v3 tasks.task.list needs no cursorIdKey override (the skill\'s table)', async () => {
@@ -490,21 +491,31 @@ describe('skills-live @skills', () => {
   // ── b24jssdk-filtering ─────────────────────────────────────────────────
   describe('b24jssdk-filtering/SKILL.md', () => {
     portalIt('a v2 prefix-keyed filter narrows the result set', async (ctx) => {
-      if (found.contactId === null) {
-        console.warn('[skills-live] SKIP — no contact on this portal to filter on')
+      // The bound is the smallest contact id, so the filtered walk must return every other contact
+      // and nothing at or below the bound. An empty answer would pass a per-row check vacuously (#225).
+      const all = await getB24Client().actions.v2.callList.make<{ ID: string }>({
+        method: 'crm.contact.list',
+        params: { select: ['ID'] },
+        idKey: 'ID',
+        requestId: 'skills-live/filtering-v2-all'
+      })
+      expect(all.isSuccess).toBe(true)
+      const ids = all.getData()!.map(row => Number(row.ID)).sort((a, b) => a - b)
+      if (ids.length < 2) {
+        console.warn('[skills-live] SKIP — fewer than two contacts on this portal, nothing to narrow')
         ctx.skip()
         return
       }
+      const bound = ids[0]!
       const response = await getB24Client().actions.v2.callList.make<{ ID: string }>({
         method: 'crm.contact.list',
-        params: { select: ['ID'], filter: { '>ID': found.contactId } },
+        params: { select: ['ID'], filter: { '>ID': bound } },
         idKey: 'ID',
         requestId: 'skills-live/filtering-v2-prefix'
       })
       expect(response.isSuccess).toBe(true)
-      for (const row of response.getData()!) {
-        expect(Number(row.ID)).toBeGreaterThan(found.contactId!)
-      }
+      const narrowed = response.getData()!.map(row => Number(row.ID)).sort((a, b) => a - b)
+      expect(narrowed).toEqual(ids.slice(1))
     })
 
     portalIt('a v3 array-of-triples filter is accepted', async () => {
