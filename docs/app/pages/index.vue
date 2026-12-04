@@ -146,7 +146,7 @@ const iconFromIconName = (iconName?: string) => {
         </div>
         <!-- Полный каталог с фильтром — на странице «Примеры» (#134, A4) -->
         <div class="mt-6 flex flex-wrap items-center gap-3">
-          <B24Button to="/docs/examples/#расширенный-каталог" color="air-secondary">
+          <B24Button to="/docs/examples#расширенный-каталог" color="air-secondary">
             Все рецепты →
           </B24Button>
           <B24Button to="/request?source=home" color="air-tertiary">

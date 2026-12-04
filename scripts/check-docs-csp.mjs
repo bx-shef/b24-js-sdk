@@ -76,11 +76,11 @@ const DEFAULT_PAGES = [
   // The 404 page renders from `docs/app/error.vue`, a different subtree from
   // every other page here, and it is what a visitor gets after any broken link.
   '/404.html',
-  '/docs/getting-started/',
-  '/docs/tools/core-ajax-result/',
+  '/docs/getting-started',
+  '/docs/tools/core-ajax-result',
   '/docs/api-reference',
-  '/docs/examples/crm-analytics/',
-  '/docs/getting-started/migration/v3/'
+  '/docs/examples/crm-analytics',
+  '/docs/getting-started/migration/v3'
 ]
 
 const CONTENT_TYPES = {
@@ -110,6 +110,11 @@ function serveBuiltSite(override) {
     // else entirely or 404ing with nothing to explain why.
     if (path === BASE || path.startsWith(`${BASE}/`)) {
       path = path.slice(BASE.length)
+    }
+    // `nuxt generate` writes `/docs/foo` as `docs/foo.html` (autoSubfolderIndex: false), and the site's links
+    // have no trailing slash — so a page path without an extension is that `.html` file.
+    if (path !== '' && path !== '/' && !path.endsWith('/') && !extname(path)) {
+      path = `${path}.html`
     }
     let file = resolve(ROOT, `.${path.startsWith('/') ? path : `/${path}`}`)
     // Confine to the built site: `join`/`resolve` happily walk out of ROOT via
