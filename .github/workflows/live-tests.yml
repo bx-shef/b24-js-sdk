@@ -39,8 +39,12 @@ jobs:
             exit 1
           fi
           # GitHub маскирует секрет только целиком; ключ и адрес портала по отдельности — нет.
+          if ! node -e 'new URL(process.env.B24_HOOK)' 2>/dev/null; then
+            echo "::error::B24_HOOK не похож на адрес вебхука (нужно https://<портал>/rest/<id>/<ключ>/): обновите секрет B24_HOOK."
+            exit 1
+          fi
           host=$(node -e 'console.log(new URL(process.env.B24_HOOK).host)')
-          key=$(node -e 'const p = new URL(process.env.B24_HOOK).pathname.split("/").filter(Boolean); let i = p.indexOf("rest"); if (p[i + 1] === "api") i++; console.log(i >= 0 ? p[i + 2] || "" : "")')
+          key=$(node -e 'const p = new URL(process.env.B24_HOOK).pathname.split("/").filter(Boolean); let i = p.indexOf("rest"); if (i >= 0 && p[i + 1] === "api") i++; console.log(i >= 0 ? p[i + 2] || "" : "")')
           echo "::add-mask::$host"
           if [ -n "$key" ]; then echo "::add-mask::$key"; fi
 

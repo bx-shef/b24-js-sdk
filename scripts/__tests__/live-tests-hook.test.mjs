@@ -48,15 +48,17 @@ test('шаг с !cancelled() требует успешной подготовк�
 /** Заглушка портала: отвечает по очереди из `replies`, считает запросы. */
 async function portal(replies) {
   let calls = 0
+  const at = []
   const server = createServer((req, res) => {
     const reply = replies[Math.min(calls, replies.length - 1)]
     calls++
+    at.push(Date.now())
     res.writeHead(reply.status, reply.headers ?? { 'content-type': 'application/json' })
     res.end(reply.body ?? '')
   })
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   const base = `http://127.0.0.1:${server.address().port}/rest/1/${KEY}/`
-  return { base, calls: () => calls, close: () => new Promise(resolve => server.close(resolve)) }
+  return { base, calls: () => calls, at, close: () => new Promise(resolve => server.close(resolve)) }
 }
 
 function runStep(hook) {
@@ -118,6 +120,8 @@ test('временный сбой (503) — повтор, затем успех'
   assert.equal(code, 0, out)
   assert.equal(p.calls(), 2)
   assert.match(out, /Попытка 1: HTTP 503, QUERY_LIMIT_EXCEEDED/)
+  // Пауза перед повтором: без неё три запроса уходят за доли секунды и ничего не дают.
+  assert.ok(p.at[1] - p.at[0] >= 4_500, `повтор без паузы: ${p.at[1] - p.at[0]} мс`)
 })
 
 test('B24_HOOK не адрес — понятная ошибка, без запроса и без текста секрета', async () => {
