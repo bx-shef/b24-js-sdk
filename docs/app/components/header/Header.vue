@@ -78,9 +78,12 @@ defineShortcuts({
          Без панели меню вместе с переключателем семейства помещается с ~1100 px (замер #178, четыре пункта), поэтому оно с xl, а ниже — кнопка меню (toggle/content); с панелью
          кнопка меню видна до 2xl, иначе вне /docs навигации не остаётся. Базовые классы b24ui (center `lg:flex`,
          toggle/content/overlay `lg:hidden`) tailwind-merge не убирает, если указать только xl/2xl, — их надо перекрыть на lg. -->
+    <!-- unmount-on-hide=false: содержимое «Ресурсов» есть в серверном HTML (скрыто атрибутом hidden до открытия),
+         чтобы ссылки семейства, в том числе «Шаблоны», видели поисковики и проверка контракта сайтов (b24-ui#226). -->
     <B24NavigationMenu
       :items="desktopLinks"
       orientation="horizontal"
+      :unmount-on-hide="false"
     />
 
     <template #right>
