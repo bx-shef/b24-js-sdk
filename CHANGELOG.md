@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.4.1](https://github.com/bx-shef/b24-js-sdk/compare/v3.4.0...v3.4.1) (2026-12-04)
+
+
+### Исправления
+
+* **jssdk:** `callList.make` и `fetchList.make` (`restApi:v2`) не затирают свой фильтр пользователя `>ID`: он становится нижней границей обхода; значение, которое не является целым, заменяется на 0 с `warning` ([#224](https://github.com/bx-shef/b24-js-sdk/issues/224)) ([cab6372](https://github.com/bx-shef/b24-js-sdk/commit/cab6372e60dae6921d0ed3d7b4fe43df8de5513c))
+
 ## [3.4.0](https://github.com/bx-shef/b24-js-sdk/compare/v3.3.0...v3.4.0) (2026-12-03)
 
 
