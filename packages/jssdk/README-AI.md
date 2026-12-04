@@ -430,6 +430,7 @@ const uniq = $b24.auth.getUniq('prefix') // unique per member
   - `options.isHaltOnError = false` накапливает ошибки (вызовы в форме объекта индексируются по метке запроса — читайте через `getErrorsByKey()` / `getErrorMessagesByKey()`); `true` останавливается на первой
   - `options.returnAjaxResult = true` возвращает `AjaxResult` для каждой команды
 - `callList.make({ method, params, idKey?, cursorIdKey?, customKeyForResult? })` => `Promise<Result>` (автоматическая постраничная выборка)
+  - v2: своё `filter['>' + cursorIdKey]` (например `{ '>ID': 1000 }`) — нижняя граница обхода; не целое и не строка из цифр — заменяется на 0 с `warning`
 - `fetchList.make({ … те же параметры … })` => `AsyncGenerator<any[]>`
 - `batchByChunk.make({ calls, options })` => `Promise<Result>` (разбивает на части любое число команд)
 
