@@ -63,8 +63,11 @@ function runStep(hook) {
   return new Promise((resolve) => {
     const child = spawn('bash', ['-e', '-c', hookStep.run], { env: { ...process.env, B24_HOOK: hook } })
     let out = ''
-    child.stdout.on('data', chunk => { out += chunk })
-    child.stderr.on('data', chunk => { out += chunk })
+    const collect = (chunk) => {
+      out += chunk
+    }
+    child.stdout.on('data', collect)
+    child.stderr.on('data', collect)
     child.on('close', code => resolve({ code, out }))
   })
 }
