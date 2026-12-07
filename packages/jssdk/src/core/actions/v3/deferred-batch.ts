@@ -649,9 +649,10 @@ export class DeferredBatchV3 extends AbstractAction {
 
 /**
  * The pause before the next download attempt (#230), on the same curve as a REST retry
- * (`RestrictionManager.handleError`): `retryDelay` doubling per attempt, capped at 30 s (or at
- * `retryDelay` when that is longer), ±10% jitter so parallel jobs do not retry in step, at least
- * 100 ms. A 429 waits for `Retry-After` when the portal names it (capped at 30 s), otherwise at
+ * (`RestrictionManager.handleError`): `retryDelay` doubling per attempt, ±10% jitter so parallel
+ * jobs do not retry in step, at least 100 ms. Capped at 30 s even when `retryDelay` is longer — unlike
+ * REST, where a `retryDelay` over 2³¹ ms would fire at once in Node and a long one cannot be stopped
+ * through the public `download()`. A 429 waits for `Retry-After` when the portal names it (capped at 30 s), otherwise at
  * least 10 s, as a REST call over an operating limit does.
  */
 function downloadRetryPause(baseDelay: number, attempt: number, status: number, headers?: Record<string, unknown>): number {
@@ -659,9 +660,9 @@ function downloadRetryPause(baseDelay: number, attempt: number, status: number, 
     const retryAfter = Number(headers?.['retry-after'])
     return Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(30_000, retryAfter * 1_000) : 10_000
   }
-  const delay = Math.min(Math.max(30_000, baseDelay), baseDelay * 2 ** attempt)
+  const delay = Math.min(30_000, baseDelay * 2 ** attempt)
   const jitter = delay * 0.1 * (Math.random() * 2 - 1)
-  return Math.max(100, delay + jitter)
+  return Math.min(30_000, Math.max(100, delay + jitter))
 }
 
 function abortedError(id?: number): SdkError {
