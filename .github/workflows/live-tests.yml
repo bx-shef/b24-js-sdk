@@ -102,7 +102,7 @@ jobs:
         if: inputs.suite == 'diag'
         env:
           B24_HOOK: ${{ secrets.B24_HOOK }}
-          ROUNDS: '6'
+          ROUNDS: '1'
         run: node .github/diag/diag-230.mjs
 
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -121,6 +121,16 @@ jobs:
 
       # Находит записи с меткой b24jssdk-test или создаёт недостающие (ничего не удаляет)
       # и кладёт их ID в B24_TEST_IDS для следующих шагов — тесты берут ID оттуда.
+      - name: Диагностика #230 через SDK
+        if: inputs.suite == 'diag'
+        env:
+          B24_HOOK: ${{ secrets.B24_HOOK }}
+          N: '10'
+        run: |
+          MODE=keepalive node .github/diag/diag-230-sdk.mjs || true
+          MODE=keepalive PAUSE=6000 node .github/diag/diag-230-sdk.mjs || true
+          MODE=fresh PAUSE=6000 node .github/diag/diag-230-sdk.mjs || true
+
       - name: Записи для тестов на портале
         if: inputs.suite == 'sdk' || inputs.suite == 'all'
         env:
