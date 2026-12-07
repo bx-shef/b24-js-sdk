@@ -40,7 +40,7 @@ const ROWS = [{ item: { id: 1 } }, { items: [{ id: 2 }] }]
  * A portal stand-in: answers each `rest.deferredbatch.*` method from a script,
  * and records what was sent.
  */
-function portal(b24: B24Hook, script: { statuses?: DeferredBatchJob[], file?: Uint8Array, getError?: unknown, getStatus?: number, listResult?: unknown, addResult?: unknown } = {}) {
+function portal(b24: B24Hook, script: { statuses?: DeferredBatchJob[], file?: Uint8Array, getError?: unknown, getErrors?: unknown[], getStatus?: number, listResult?: unknown, addResult?: unknown } = {}) {
   const statuses = [...(script.statuses ?? [job('pending'), job('done')])]
   const sent: Array<{ method: string, body: any, headers: Record<string, unknown> }> = []
   const http = b24.getHttpClient(ApiVersion.v3)
@@ -56,7 +56,9 @@ function portal(b24: B24Hook, script: { statuses?: DeferredBatchJob[], file?: Ui
     throw new Error(`unexpected ${method}`)
   })
 
+  const getErrors = [...(script.getErrors ?? [])]
   const get = vi.spyOn(http.ajaxClient, 'get').mockImplementation(async () => {
+    if (getErrors.length > 0) throw getErrors.shift()
     if (script.getError) throw script.getError
     const file = script.file ?? new Uint8Array(gzipSync(JSON.stringify(ROWS)))
     return { status: script.getStatus ?? 200, statusText: 'OK', headers: {}, config: {} as never, data: file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) } as never
@@ -77,6 +79,8 @@ describe('actions.v3.deferredBatch', () => {
 
   function hook(): B24Hook {
     b24 = B24Hook.fromWebhookUrl(`https://example.bitrix24.com/rest/1/${SECRET}`)
+    // Download retries wait `retryDelay`; 1 ms keeps the failure cases fast (#230).
+    void b24.setRestrictionManagerParams({ retryDelay: 1 })
     return b24
   }
 
@@ -247,8 +251,61 @@ describe('actions.v3.deferredBatch', () => {
     const rows = await b24.actions.v3.deferredBatch.download(7)
 
     const text = [...rows.errors.values()].map(e => e.message).join(' ')
-    expect(text).toContain('(HTTP no response).')
+    expect(text).toContain('(HTTP no response; attempts: 3).')
     expect(text).not.toContain(SECRET)
+  })
+
+  // #230: on a lossy path to the portal a single request can hang until the 30 s timeout. A REST
+  // call of the same client is retried `maxRetries` times; the download was not, and lost the job.
+  it('@apiV3 a dropped download is retried and the rows still arrive (#230)', async () => {
+    const b24 = hook()
+    const p = portal(b24, { getErrors: [new AxiosError('timeout of 30000ms exceeded', 'ECONNABORTED')] })
+
+    const rows = await b24.actions.v3.deferredBatch.download(7)
+
+    expect(rows.isSuccess, rows.getErrorMessages().join('; ')).toBe(true)
+    expect(rows.getData()).toEqual(ROWS)
+    expect(p.get).toHaveBeenCalledTimes(2)
+    expect(p.called('rest.deferredbatch.downloadresult')).toHaveLength(1)
+  })
+
+  it('@apiV3 a 5xx download is retried; a 404 is not (#230)', async () => {
+    const b24 = hook()
+    const fail = (status: number) => new AxiosError('Request failed', 'ERR_BAD_RESPONSE', undefined, undefined,
+      { status, statusText: '', headers: {}, config: {} as never, data: '' })
+    const p = portal(b24, { getErrors: [fail(503)] })
+    expect((await b24.actions.v3.deferredBatch.download(7)).isSuccess).toBe(true)
+    expect(p.get).toHaveBeenCalledTimes(2)
+
+    vi.restoreAllMocks()
+    const q = portal(b24, { getError: fail(404) })
+    expect((await b24.actions.v3.deferredBatch.download(7)).isSuccess).toBe(false)
+    expect(q.get).toHaveBeenCalledTimes(1)
+  })
+
+  it('@apiV3 the download gives up after maxRetries and says how many attempts it made (#230)', async () => {
+    const b24 = hook()
+    const p = portal(b24, { getError: new AxiosError(`timeout for ${SECRET}`, 'ECONNABORTED') })
+
+    const rows = await b24.actions.v3.deferredBatch.download(7)
+
+    expect(rows.isSuccess).toBe(false)
+    expect(p.get).toHaveBeenCalledTimes(3)
+    const text = [...rows.errors.values()].map(e => e.message).join(' ')
+    expect(text).toContain('HTTP no response, ECONNABORTED; attempts: 3')
+    expect(text).not.toContain(SECRET)
+  })
+
+  it('@apiV3 retryOnNetworkError: false keeps the download to one attempt (#230)', async () => {
+    const b24 = hook()
+    await b24.setRestrictionManagerParams({ retryOnNetworkError: false })
+    const p = portal(b24, { getError: new AxiosError('timeout', 'ECONNABORTED') })
+
+    const rows = await b24.actions.v3.deferredBatch.download(7)
+
+    expect(rows.isSuccess).toBe(false)
+    expect(p.get).toHaveBeenCalledTimes(1)
+    expect(rows.getErrorMessages().join(' ')).toContain('(HTTP no response, ECONNABORTED).')
   })
 
   it('@apiV3 list() returns the jobs', async () => {
