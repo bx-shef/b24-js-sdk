@@ -25,43 +25,25 @@ concurrency:
 
 jobs:
   probe:
-    strategy:
-      fail-fast: false
-      matrix:
-        n: [1, 2, 3, 4, 5, 6, 7, 8]
     if: inputs.suite == 'diag'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - name: Маска
         env:
           B24_HOOK: ${{ secrets.B24_HOOK }}
         run: |
-          host=$(node -e 'console.log(new URL(process.env.B24_HOOK).host)')
-          echo "::add-mask::$host"
+          echo "::add-mask::$(node -e 'console.log(new URL(process.env.B24_HOOK).host)')"
           node -e 'const p=new URL(process.env.B24_HOOK).pathname.split("/").filter(Boolean);console.log("::add-mask::"+p[p.indexOf("rest")+2])'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Сеть раннера
+      - name: Наблюдение 20 минут
         env:
           B24_HOOK: ${{ secrets.B24_HOOK }}
-        run: |
-          host=$(node -e 'console.log(new URL(process.env.B24_HOOK).host)')
-          echo "MTU интерфейса: $(ip -o link show eth0 | grep -o 'mtu [0-9]*')"
-          for ip in $(getent ahostsv4 "$host" | awk '{print $1}' | sort -u); do
-            n=$(echo "$ip" | awk -F. '{print $4 % 2 ? "A" : "B"}')
-            for size in 1200 1400 1472; do
-              if ping -c 2 -W 3 -M do -s $size "$ip" >/dev/null 2>&1; then r=ok; else r=нет; fi
-              echo "ping DF $size → адрес $n: $r"
-            done
-            tracepath -n -m 20 "$ip" 2>/dev/null | grep -E "pmtu|Resume" | tail -2 | sed "s/$ip/<адрес $n>/g"
-          done
-      - name: Замер
-        env:
-          B24_HOOK: ${{ secrets.B24_HOOK }}
-          ROUNDS: '2'
-        run: node .github/diag/diag-230.mjs
+          WHERE: github
+          DURATION_MIN: '20'
+        run: node .github/diag/monitor-230.mjs
 
   portal:
     name: SDK и навыки на портале
