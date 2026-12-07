@@ -405,7 +405,7 @@ export class DeferredBatchV3 extends AbstractAction {
     return this.#download<T>(id)
   }
 
-  /** `download()` with the `signal` of `make()`: an abort also stops the pauses between retries. */
+  /** `download()` with the `signal` of `make()`: an abort stops the attempt in flight and the pause between retries. */
   async #download<T>(id: number, signal?: AbortSignal): Promise<Result<T[]>> {
     const result = new Result<T[]>()
     const link = await this.getDownloadUrl(id)
