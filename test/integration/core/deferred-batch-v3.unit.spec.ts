@@ -348,6 +348,37 @@ describe('actions.v3.deferredBatch', () => {
     expect(rows.getErrorMessages().join(' ')).toContain('attempts: 1')
   })
 
+  it('@apiV3 maxRetries above 10 is held at 10 download attempts (#230)', async () => {
+    const b24 = await hook()
+    await b24.setRestrictionManagerParams({ maxRetries: 50 })
+    const p = portal(b24, { getError: new AxiosError('timeout', 'ECONNABORTED') })
+
+    const rows = await b24.actions.v3.deferredBatch.download(7)
+
+    expect(rows.isSuccess).toBe(false)
+    expect(p.get).toHaveBeenCalledTimes(10)
+  }, 20_000)
+
+  it('@apiV3 make() aborted during a hanging download attempt stops it and says the job is done (#230)', async () => {
+    const b24 = await hook()
+    const p = portal(b24, { statuses: [job('done')] })
+    const controller = new AbortController()
+    p.get.mockImplementation(async (_url: string, config: any) => new Promise((_resolve, reject) => {
+      config?.signal?.addEventListener('abort', () => reject(new AxiosError('canceled', 'ERR_CANCELED')), { once: true })
+      setTimeout(() => controller.abort(), 20)
+    }) as never)
+
+    const started = Date.now()
+    const response = await b24.actions.v3.deferredBatch.make({ calls: [['rest.scope.list']], signal: controller.signal, pollInterval: 1 })
+
+    expect(response.isSuccess).toBe(false)
+    expect(Date.now() - started).toBeLessThan(2_000)
+    expect(p.get).toHaveBeenCalledTimes(1)
+    const text = response.getErrorMessages().join(' ')
+    expect(text).toContain('the job is done')
+    expect(text).not.toContain(SECRET)
+  })
+
   it('@apiV3 the retry pauses on the REST curve: retryDelay, then doubled (#230)', async () => {
     const b24 = await hook()
     await b24.setRestrictionManagerParams({ retryDelay: 200 })

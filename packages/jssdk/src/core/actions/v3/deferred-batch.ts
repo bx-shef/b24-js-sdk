@@ -424,7 +424,7 @@ export class DeferredBatchV3 extends AbstractAction {
     const http = this._b24.getHttpClient(ApiVersion.v3)
     const params = http.getRestrictionManagerParams()
     const attempts = Number.isFinite(params.maxRetries) ? Math.min(10, Math.max(1, Math.floor(params.maxRetries!))) : 3
-    const baseDelay = Number.isFinite(params.retryDelay) && params.retryDelay! > 0 ? params.retryDelay! : 1_000
+    const baseDelay = Number.isFinite(params.retryDelay) && params.retryDelay! >= 0 ? params.retryDelay! : 1_000
 
     let bytes: ArrayBuffer | null = null
     let pause = 0
@@ -432,7 +432,7 @@ export class DeferredBatchV3 extends AbstractAction {
       if (attempt > 0) {
         await this.#sleep(pause, signal)
         if (signal?.aborted) {
-          return result.addError(abortedError(id), 'base-error')
+          return result.addError(downloadAbortedError(id), 'base-error')
         }
       }
       try {
@@ -441,7 +441,8 @@ export class DeferredBatchV3 extends AbstractAction {
         // carried to wherever a redirect points.
         const response = await http.ajaxClient.get<ArrayBuffer>(link.getData()!, {
           responseType: 'arraybuffer',
-          maxRedirects: 0
+          maxRedirects: 0,
+          signal
         })
         // A refused redirect on the fetch adapter is an opaque response with
         // status 0, which axios resolves instead of rejecting. Deterministic — not retried.
@@ -455,6 +456,9 @@ export class DeferredBatchV3 extends AbstractAction {
         bytes = response.data
         break
       } catch (error) {
+        if (signal?.aborted) {
+          return result.addError(downloadAbortedError(id), 'base-error')
+        }
         // The URL is deliberately left out of the error: it carries the secret.
         const status = Number((error as { response?: { status?: number } })?.response?.status ?? 0)
         // A dropped connection, a timeout, 408, 429 and 5xx can pass on the next try; any other 4xx
@@ -663,6 +667,15 @@ function downloadRetryPause(baseDelay: number, attempt: number, status: number, 
   const delay = Math.min(30_000, baseDelay * 2 ** attempt)
   const jitter = delay * 0.1 * (Math.random() * 2 - 1)
   return Math.min(30_000, Math.max(100, delay + jitter))
+}
+
+/** `make()` aborted while fetching the file: the job is done, its result can still be downloaded. */
+function downloadAbortedError(id: number): SdkError {
+  return new SdkError({
+    code: 'JSSDK_DEFERRED_BATCH_ABORTED',
+    description: `deferredBatch: downloading the result of job #${id} was aborted; the job is done — fetch it with download(${id}).`,
+    status: 499
+  })
 }
 
 function abortedError(id?: number): SdkError {
