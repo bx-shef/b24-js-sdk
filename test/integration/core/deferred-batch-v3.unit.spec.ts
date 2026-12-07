@@ -77,15 +77,15 @@ describe('actions.v3.deferredBatch', () => {
     b24 = null
   })
 
-  function hook(): B24Hook {
+  async function hook(): Promise<B24Hook> {
     b24 = B24Hook.fromWebhookUrl(`https://example.bitrix24.com/rest/1/${SECRET}`)
-    // Download retries wait `retryDelay`; 1 ms keeps the failure cases fast (#230).
-    void b24.setRestrictionManagerParams({ retryDelay: 1 })
+    // Download retries wait from `retryDelay` (at least 100 ms); 1 keeps the failure cases fast (#230).
+    await b24.setRestrictionManagerParams({ retryDelay: 1 })
     return b24
   }
 
   it('@apiV3 make() runs add → wait → download → decode → delete and resolves with the rows', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     const p = portal(b24)
     const seen: string[] = []
 
@@ -103,7 +103,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 add() sends both command forms as { method, query }', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     const p = portal(b24)
 
     await b24.actions.v3.deferredBatch.add({
@@ -117,7 +117,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 add() carries an idempotency key as the Idempotency-Key header', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     const p = portal(b24)
 
     await b24.actions.v3.deferredBatch.add({ calls: [['rest.scope.list']], idempotencyKey: 'export-42' })
@@ -126,7 +126,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 make() with deleteAfter: false keeps the job', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     const p = portal(b24)
 
     const response = await b24.actions.v3.deferredBatch.make({ calls: [['rest.scope.list']], pollInterval: 250, deleteAfter: false })
@@ -136,7 +136,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 a job that ends in error fails with JSSDK_DEFERRED_BATCH_FAILED and downloads nothing', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     const p = portal(b24, { statuses: [job('processing'), job('error', { errorMessage: 'boom' })] })
 
     const response = await b24.actions.v3.deferredBatch.make({ calls: [['rest.scope.list']], pollInterval: 250 })
@@ -148,7 +148,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 waitFor() returns the failed job as data, with the portal message on it', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     portal(b24, { statuses: [job('error', { errorMessage: 'boom' })] })
 
     const finished = await b24.actions.v3.deferredBatch.waitFor(7, { pollInterval: 250 })
@@ -158,7 +158,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 waitFor() gives up after the timeout, leaving the job alone', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     const p = portal(b24, { statuses: [job('processing')] })
 
     const finished = await b24.actions.v3.deferredBatch.waitFor(7, { pollInterval: 250, timeout: 300 })
@@ -169,7 +169,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 waitFor() stops when the signal is aborted', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     portal(b24, { statuses: [job('processing')] })
     const controller = new AbortController()
 
@@ -181,7 +181,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 onStatus fires once per status change, and a throwing callback does not stop the wait', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     portal(b24, { statuses: [job('pending'), job('pending'), job('processing'), job('done')] })
     const seen: string[] = []
 
@@ -198,7 +198,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 a portal refusal becomes an error on the Result, not a throw', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     vi.spyOn(b24.getHttpClient(ApiVersion.v3).ajaxClient, 'post').mockRejectedValue(new AxiosError(
       'Request failed with status code 403', 'ERR_BAD_REQUEST', undefined, undefined,
       {
@@ -214,7 +214,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 a failed download names the HTTP status and never the URL, which carries the secret', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     portal(b24, {
       getError: new AxiosError('Request failed', 'ERR_BAD_REQUEST', undefined, undefined,
         { status: 404, statusText: 'Not Found', headers: {}, config: {} as never, data: '' })
@@ -232,7 +232,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 a download with no response names the transport code — a timeout differs from a drop (#48)', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     portal(b24, { getError: new AxiosError(`timeout of 30000ms exceeded for ${SECRET}`, 'ECONNABORTED') })
 
     const rows = await b24.actions.v3.deferredBatch.download(7)
@@ -243,7 +243,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 a code that is not a short constant is left out of the message', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     const error = new AxiosError('boom')
     ;(error as { code?: string }).code = `https://portal/${SECRET}`
     portal(b24, { getError: error })
@@ -258,7 +258,7 @@ describe('actions.v3.deferredBatch', () => {
   // #230: on a lossy path to the portal a single request can hang until the 30 s timeout. A REST
   // call of the same client is retried `maxRetries` times; the download was not, and lost the job.
   it('@apiV3 a dropped download is retried and the rows still arrive (#230)', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     const p = portal(b24, { getErrors: [new AxiosError('timeout of 30000ms exceeded', 'ECONNABORTED')] })
 
     const rows = await b24.actions.v3.deferredBatch.download(7)
@@ -270,7 +270,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 a 5xx download is retried; a 404 is not (#230)', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     const fail = (status: number) => new AxiosError('Request failed', 'ERR_BAD_RESPONSE', undefined, undefined,
       { status, statusText: '', headers: {}, config: {} as never, data: '' })
     const p = portal(b24, { getErrors: [fail(503)] })
@@ -284,7 +284,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 the download gives up after maxRetries and says how many attempts it made (#230)', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     const p = portal(b24, { getError: new AxiosError(`timeout for ${SECRET}`, 'ECONNABORTED') })
 
     const rows = await b24.actions.v3.deferredBatch.download(7)
@@ -296,20 +296,91 @@ describe('actions.v3.deferredBatch', () => {
     expect(text).not.toContain(SECRET)
   })
 
-  it('@apiV3 retryOnNetworkError: false keeps the download to one attempt (#230)', async () => {
-    const b24 = hook()
+  it('@apiV3 retryOnNetworkError: false does not stop the download retry — fetching a file writes nothing (#230)', async () => {
+    const b24 = await hook()
     await b24.setRestrictionManagerParams({ retryOnNetworkError: false })
+    const p = portal(b24, { getErrors: [new AxiosError('timeout', 'ECONNABORTED')] })
+
+    const rows = await b24.actions.v3.deferredBatch.download(7)
+
+    expect(rows.isSuccess, rows.getErrorMessages().join('; ')).toBe(true)
+    expect(p.get).toHaveBeenCalledTimes(2)
+  })
+
+  it('@apiV3 408 and 429 are retried; 429 waits for Retry-After (#230)', async () => {
+    const b24 = await hook()
+    const fail = (status: number, headers: Record<string, string> = {}) => new AxiosError('Request failed', 'ERR_BAD_REQUEST', undefined, undefined,
+      { status, statusText: '', headers, config: {} as never, data: '' })
+    const p = portal(b24, { getErrors: [fail(408), fail(429, { 'retry-after': '0.2' })] })
+
+    const started = Date.now()
+    const rows = await b24.actions.v3.deferredBatch.download(7)
+
+    expect(rows.isSuccess, rows.getErrorMessages().join('; ')).toBe(true)
+    expect(p.get).toHaveBeenCalledTimes(3)
+    const took = Date.now() - started
+    expect(took).toBeGreaterThanOrEqual(180)
+    // Retry-After 0.2 s honoured — not the 10 s a 429 waits without it.
+    expect(took).toBeLessThan(3_000)
+  })
+
+  it('@apiV3 a redirect is never retried: the link is a credential (#230)', async () => {
+    const b24 = await hook()
+    const p = portal(b24, { getError: new AxiosError('Redirect', 'ERR_FR_MAX_REDIRECTS', undefined, undefined,
+      { status: 302, statusText: 'Found', headers: { location: 'https://elsewhere.example/' }, config: {} as never, data: '' }) })
+
+    const rows = await b24.actions.v3.deferredBatch.download(7)
+
+    expect(rows.isSuccess).toBe(false)
+    expect(p.get).toHaveBeenCalledTimes(1)
+    expect(rows.getErrorMessages().join(' ')).not.toContain('elsewhere')
+  })
+
+  it('@apiV3 maxRetries: 1 is one download attempt (#230)', async () => {
+    const b24 = await hook()
+    await b24.setRestrictionManagerParams({ maxRetries: 1 })
     const p = portal(b24, { getError: new AxiosError('timeout', 'ECONNABORTED') })
 
     const rows = await b24.actions.v3.deferredBatch.download(7)
 
     expect(rows.isSuccess).toBe(false)
     expect(p.get).toHaveBeenCalledTimes(1)
-    expect(rows.getErrorMessages().join(' ')).toContain('(HTTP no response, ECONNABORTED).')
+    expect(rows.getErrorMessages().join(' ')).toContain('attempts: 1')
+  })
+
+  it('@apiV3 the retry pauses on the REST curve: retryDelay, then doubled (#230)', async () => {
+    const b24 = await hook()
+    await b24.setRestrictionManagerParams({ retryDelay: 200 })
+    portal(b24, { getError: new AxiosError('timeout', 'ECONNABORTED') })
+
+    const started = Date.now()
+    await b24.actions.v3.deferredBatch.download(7)
+
+    // 200 + 400 ms, ±10% jitter each.
+    expect(Date.now() - started).toBeGreaterThanOrEqual(530)
+  })
+
+  it('@apiV3 make() aborted during a retry pause stops without another attempt (#230)', async () => {
+    const b24 = await hook()
+    await b24.setRestrictionManagerParams({ retryDelay: 5_000 })
+    const p = portal(b24, { statuses: [job('done')], getError: new AxiosError('timeout', 'ECONNABORTED') })
+    const controller = new AbortController()
+    p.get.mockImplementationOnce(async () => {
+      setTimeout(() => controller.abort(), 20)
+      throw new AxiosError('timeout', 'ECONNABORTED')
+    })
+
+    const started = Date.now()
+    const response = await b24.actions.v3.deferredBatch.make({ calls: [['rest.scope.list']], signal: controller.signal, pollInterval: 1 })
+
+    expect(response.isSuccess).toBe(false)
+    expect([...response.errors.values()].map(e => (e as { code?: string }).code)).toContain('JSSDK_DEFERRED_BATCH_ABORTED')
+    expect(p.get).toHaveBeenCalledTimes(1)
+    expect(Date.now() - started).toBeLessThan(2_000)
   })
 
   it('@apiV3 list() returns the jobs', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     portal(b24)
 
     const jobs = await b24.actions.v3.deferredBatch.list()
@@ -318,7 +389,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 an empty calls array throws before anything is sent', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     const p = portal(b24)
 
     await expect(b24.actions.v3.deferredBatch.make({ calls: [] })).rejects.toMatchObject({ code: 'JSSDK_DEFERRED_BATCH_EMPTY' })
@@ -326,7 +397,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 an async onStatus that rejects is logged, not an unhandled rejection', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     portal(b24, { statuses: [job('pending'), job('done')] })
     const unhandled: unknown[] = []
     const onUnhandled = (reason: unknown) => unhandled.push(reason)
@@ -348,7 +419,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 an abort during a status request is seen at once, not after a full interval', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     portal(b24, { statuses: [job('processing')] })
     const controller = new AbortController()
     const startedAt = Date.now()
@@ -364,7 +435,7 @@ describe('actions.v3.deferredBatch', () => {
   }, 3_000)
 
   it('@apiV3 a non-finite pollInterval falls back to the default instead of polling in a tight loop', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     const p = portal(b24, { statuses: [job('processing')] })
 
     const finished = await b24.actions.v3.deferredBatch.waitFor(7, { pollInterval: Number.NaN, timeout: 1_000 })
@@ -374,16 +445,18 @@ describe('actions.v3.deferredBatch', () => {
   }, 3_000)
 
   it('@apiV3 a download answered with no status (a refused redirect on fetch) is a download failure', async () => {
-    const b24 = hook()
-    portal(b24, { getStatus: 0, file: new Uint8Array() })
+    const b24 = await hook()
+    const p = portal(b24, { getStatus: 0, file: new Uint8Array() })
 
     const rows = await b24.actions.v3.deferredBatch.download(7)
 
     expect([...rows.errors.values()].map(e => (e as { code?: string }).code)).toEqual(['JSSDK_DEFERRED_BATCH_DOWNLOAD_FAILED'])
+    // A refused redirect is deterministic and the link is a credential — never retried (#230).
+    expect(p.get).toHaveBeenCalledTimes(1)
   })
 
   it('@apiV3 an answer without the expected data is an error, not a throw', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     portal(b24, { addResult: {} })
 
     const response = await b24.actions.v3.deferredBatch.make({ calls: [['rest.scope.list']] })
@@ -392,7 +465,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 list() reads a bare array and an { items } envelope, and refuses anything else', async () => {
-    const bare = hook()
+    const bare = await hook()
     portal(bare, { listResult: [] })
     expect((await bare.actions.v3.deferredBatch.list()).getData()).toEqual([])
     vi.restoreAllMocks()
@@ -406,7 +479,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 an error the transport throws becomes an error on the Result, and nothing is sent', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     const p = portal(b24)
 
     const response = await b24.actions.v3.deferredBatch.make({ calls: [['rest.scope.list']], idempotencyKey: 'has space' })
@@ -417,7 +490,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 a result file that does not decode is a failure, not an empty success', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     portal(b24, { file: new TextEncoder().encode('{"a":1}') })
 
     const rows = await b24.actions.v3.deferredBatch.download(7)
@@ -427,7 +500,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 add() sends requestId as bx24_request_id', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     const post = vi.spyOn(b24.getHttpClient(ApiVersion.v3).ajaxClient, 'post').mockResolvedValue(ok({ item: job('pending') }) as never)
 
     await b24.actions.v3.deferredBatch.add({ calls: [['rest.scope.list']], requestId: 'req-42' })
@@ -436,7 +509,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 a pollInterval below the minimum is raised to it', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     const p = portal(b24, { statuses: [job('processing')] })
 
     await b24.actions.v3.deferredBatch.waitFor(7, { pollInterval: 1, timeout: 200 })
@@ -445,7 +518,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 make() hands the new job to onStatus before waiting, so an early abort does not lose its id', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     const p = portal(b24, { statuses: [job('processing')] })
     const controller = new AbortController()
     const ids: number[] = []
@@ -465,7 +538,7 @@ describe('actions.v3.deferredBatch', () => {
   }, 3_000)
 
   it('@apiV3 make() with an already-aborted signal adds nothing', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     const p = portal(b24)
     const controller = new AbortController()
     controller.abort()
@@ -477,7 +550,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 a negative timeout is treated as 0', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     portal(b24, { statuses: [job('processing')] })
 
     const finished = await b24.actions.v3.deferredBatch.waitFor(7, { timeout: -5 })
@@ -486,7 +559,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 timeout: Infinity waits until the signal aborts', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     portal(b24, { statuses: [job('processing')] })
     const controller = new AbortController()
     setTimeout(() => controller.abort(), 600)
@@ -497,7 +570,7 @@ describe('actions.v3.deferredBatch', () => {
   }, 3_000)
 
   it('@apiV3 delete() counts any success, whatever the answer carries', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     vi.spyOn(b24.getHttpClient(ApiVersion.v3).ajaxClient, 'post').mockResolvedValue(ok(null) as never)
 
     const deleted = await b24.actions.v3.deferredBatch.delete(7)
@@ -506,7 +579,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 make() deletes a job that ended in error, and names it in the error', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     const p = portal(b24, { statuses: [job('error', { errorMessage: 'Result does not exists' })] })
 
     const response = await b24.actions.v3.deferredBatch.make({ calls: [['rest.scope.list']], pollInterval: 250 })
@@ -516,7 +589,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 make() with deleteAfter: false keeps a job that ended in error', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     const p = portal(b24, { statuses: [job('error')] })
 
     await b24.actions.v3.deferredBatch.make({ calls: [['rest.scope.list']], pollInterval: 250, deleteAfter: false })
@@ -525,7 +598,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 a timeout names the job, which keeps running and is not deleted', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     const p = portal(b24, { statuses: [job('processing')] })
 
     const response = await b24.actions.v3.deferredBatch.make({ calls: [['rest.scope.list']], pollInterval: 250, timeout: 300 })
@@ -535,7 +608,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 malformed calls throw even when the signal is already aborted', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     const controller = new AbortController()
     controller.abort()
 
@@ -544,7 +617,7 @@ describe('actions.v3.deferredBatch', () => {
   })
 
   it('@apiV3 timeout: Infinity is not capped at the default 10 minutes', async () => {
-    const b24 = hook()
+    const b24 = await hook()
     portal(b24, { statuses: [job('processing')] })
     const controller = new AbortController()
     const now = Date.now()
@@ -562,29 +635,29 @@ describe('actions.v3.deferredBatch', () => {
 
   describe('decode()', () => {
     it('gunzips and parses the file', async () => {
-      const rows = await hook().actions.v3.deferredBatch.decode(gzipSync(JSON.stringify(ROWS)))
+      const rows = await (await hook()).actions.v3.deferredBatch.decode(gzipSync(JSON.stringify(ROWS)))
       expect(rows).toEqual(ROWS)
     })
 
     it('parses bytes that are already inflated', async () => {
-      const rows = await hook().actions.v3.deferredBatch.decode(new TextEncoder().encode(JSON.stringify(ROWS)))
+      const rows = await (await hook()).actions.v3.deferredBatch.decode(new TextEncoder().encode(JSON.stringify(ROWS)))
       expect(rows).toEqual(ROWS)
     })
 
     it('accepts an ArrayBuffer', async () => {
       const bytes = new TextEncoder().encode('[1,2]')
-      const rows = await hook().actions.v3.deferredBatch.decode(bytes.buffer)
+      const rows = await (await hook()).actions.v3.deferredBatch.decode(bytes.buffer)
       expect(rows).toEqual([1, 2])
     })
 
     it('refuses JSON that is not an array', async () => {
-      await expect(hook().actions.v3.deferredBatch.decode(gzipSync('{"a":1}')))
+      await expect((await hook()).actions.v3.deferredBatch.decode(gzipSync('{"a":1}')))
         .rejects.toMatchObject({ code: 'JSSDK_DEFERRED_BATCH_DECODE_FAILED' })
     })
 
     it('refuses broken gzip', async () => {
       const broken = Uint8Array.from([0x1F, 0x8B, 1, 2, 3, 4])
-      await expect(hook().actions.v3.deferredBatch.decode(broken))
+      await expect((await hook()).actions.v3.deferredBatch.decode(broken))
         .rejects.toMatchObject({ code: 'JSSDK_DEFERRED_BATCH_DECODE_FAILED' })
     })
   })

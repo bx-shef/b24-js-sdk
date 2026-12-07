@@ -209,7 +209,7 @@ export class DeferredBatchV3 extends AbstractAction {
       return this.#carryErrors(finished, result)
     }
 
-    const rows = await this.download<T>(id)
+    const rows = await this.#download<T>(id, options.signal)
     if (!rows.isSuccess) {
       return this.#carryErrors(rows, result)
     }
@@ -402,6 +402,11 @@ export class DeferredBatchV3 extends AbstractAction {
    * console.log(rows.getData()!.length)
    */
   public async download<T = unknown>(id: number): Promise<Result<T[]>> {
+    return this.#download<T>(id)
+  }
+
+  /** `download()` with the `signal` of `make()`: an abort also stops the pauses between retries. */
+  async #download<T>(id: number, signal?: AbortSignal): Promise<Result<T[]>> {
     const result = new Result<T[]>()
     const link = await this.getDownloadUrl(id)
     if (!link.isSuccess) {
@@ -410,19 +415,25 @@ export class DeferredBatchV3 extends AbstractAction {
 
     // Fork: (#230) the download is retried like a REST call of the same client. A REST call gets
     // `maxRetries` attempts on a dropped connection or a timeout; this request went straight to axios
-    // and got one. On a lossy path to the portal (measured from GitHub Actions: a single request to
-    // one of the portal's addresses taking 20–69 s) that one attempt was the whole job lost after the
-    // portal had already done the work. Same knobs, so a caller who turned retries off keeps them off.
-    // The link is reused: the portal serves it again (measured: twice, and again after 65 s).
+    // and got one. Measured from GitHub Actions: opening a TCP connection to one of the portal's two
+    // addresses took 5–69 s in a quarter to a half of tries (a lost SYN, resent), sometimes never —
+    // that one attempt was the whole job lost after the portal had already done the work.
+    // `retryOnNetworkError` is not read here on purpose: it exists so a write is not sent twice, and
+    // fetching a file is a read — repeating it duplicates nothing. The link is reused: the portal serves
+    // it again (measured: twice, and again after 65 s).
     const http = this._b24.getHttpClient(ApiVersion.v3)
     const params = http.getRestrictionManagerParams()
-    const attempts = params.retryOnNetworkError === false ? 1 : Math.max(1, params.maxRetries ?? 1)
-    const baseDelay = Math.max(0, params.retryDelay ?? 1_000)
+    const attempts = Number.isFinite(params.maxRetries) ? Math.min(10, Math.max(1, Math.floor(params.maxRetries!))) : 3
+    const baseDelay = Number.isFinite(params.retryDelay) && params.retryDelay! > 0 ? params.retryDelay! : 1_000
 
     let bytes: ArrayBuffer | null = null
+    let pause = 0
     for (let attempt = 0; attempt < attempts; attempt++) {
       if (attempt > 0) {
-        await new Promise(resolve => setTimeout(resolve, Math.min(30_000, baseDelay * 2 ** (attempt - 1))))
+        await this.#sleep(pause, signal)
+        if (signal?.aborted) {
+          return result.addError(abortedError(id), 'base-error')
+        }
       }
       try {
         // Through the SDK's own HTTP client, so a caller's proxy / agent settings
@@ -450,6 +461,7 @@ export class DeferredBatchV3 extends AbstractAction {
         // is the portal's answer and will not change.
         const transient = status === 0 || status === 408 || status === 429 || status >= 500
         if (transient && attempt + 1 < attempts) {
+          pause = downloadRetryPause(baseDelay, attempt, status, (error as { response?: { headers?: Record<string, unknown> } })?.response?.headers)
           continue
         }
         // The transport's error code (ECONNABORTED for a timeout, ECONNRESET, ERR_NETWORK…) tells a slow
@@ -457,7 +469,7 @@ export class DeferredBatchV3 extends AbstractAction {
         // which can quote the URL.
         const rawCode = (error as { code?: unknown })?.code
         const code = !status && typeof rawCode === 'string' && /^[A-Z][A-Z0-9_]{2,39}$/.test(rawCode) ? `, ${rawCode}` : ''
-        const tries = attempt > 0 ? `; attempts: ${attempt + 1}` : ''
+        const tries = `; attempts: ${attempt + 1}`
         return result.addError(new SdkError({
           code: 'JSSDK_DEFERRED_BATCH_DOWNLOAD_FAILED',
           description: `deferredBatch: the result file could not be downloaded (HTTP ${status || 'no response'}${code}${tries}).`,
@@ -466,7 +478,7 @@ export class DeferredBatchV3 extends AbstractAction {
       }
     }
     if (bytes === null) {
-      // Only when `attempts` is 0, which the `Math.max` above rules out; kept so the type is narrowed.
+      // Unreachable: `attempts` is at least 1 and every attempt returns or sets `bytes`. Kept for the type.
       return result.addError(new SdkError({
         code: 'JSSDK_DEFERRED_BATCH_DOWNLOAD_FAILED',
         description: 'deferredBatch: the result file could not be downloaded.',
@@ -633,6 +645,23 @@ export class DeferredBatchV3 extends AbstractAction {
       signal?.addEventListener('abort', done, { once: true })
     })
   }
+}
+
+/**
+ * The pause before the next download attempt (#230), on the same curve as a REST retry
+ * (`RestrictionManager.handleError`): `retryDelay` doubling per attempt, capped at 30 s (or at
+ * `retryDelay` when that is longer), ±10% jitter so parallel jobs do not retry in step, at least
+ * 100 ms. A 429 waits for `Retry-After` when the portal names it (capped at 30 s), otherwise at
+ * least 10 s, as a REST call over an operating limit does.
+ */
+function downloadRetryPause(baseDelay: number, attempt: number, status: number, headers?: Record<string, unknown>): number {
+  if (status === 429) {
+    const retryAfter = Number(headers?.['retry-after'])
+    return Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(30_000, retryAfter * 1_000) : 10_000
+  }
+  const delay = Math.min(Math.max(30_000, baseDelay), baseDelay * 2 ** attempt)
+  const jitter = delay * 0.1 * (Math.random() * 2 - 1)
+  return Math.max(100, delay + jitter)
 }
 
 function abortedError(id?: number): SdkError {
