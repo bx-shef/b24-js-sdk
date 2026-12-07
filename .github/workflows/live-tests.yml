@@ -26,6 +26,10 @@ concurrency:
 jobs:
   probe:
     if: inputs.suite == 'diag'
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -38,12 +42,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Наблюдение 20 минут
+      - name: Соединения 10 минут
         env:
           B24_HOOK: ${{ secrets.B24_HOOK }}
-          WHERE: github
-          DURATION_MIN: '20'
-        run: node .github/diag/monitor-230.mjs
+          WHERE: github-${{ matrix.n }}
+          DURATION_MIN: '10'
+        run: node .github/diag/connect-230.mjs
 
   portal:
     name: SDK и навыки на портале
