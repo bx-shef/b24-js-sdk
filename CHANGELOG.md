@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.4.1](https://github.com/bx-shef/b24-js-sdk/compare/v3.4.0...v3.4.1) (2026-12-07)
+
+
+### Исправления
+
+* **docs:** b24ui 2.20.0 и текущий пункт меню на адресах со слешем ([#222](https://github.com/bx-shef/b24-js-sdk/issues/222)) ([87a909d](https://github.com/bx-shef/b24-js-sdk/commit/87a909db9e1765b3e51ad2aae88be9fdb7b9378c))
+* **jssdk:** callList и fetchList v2 не затирают фильтр &gt;ID пользователя ([#224](https://github.com/bx-shef/b24-js-sdk/issues/224)) ([cab6372](https://github.com/bx-shef/b24-js-sdk/commit/cab6372e60dae6921d0ed3d7b4fe43df8de5513c))
+* **jssdk:** deferredBatch.download повторяет скачивание при сбое сети, как REST-вызовы ([#230](https://github.com/bx-shef/b24-js-sdk/issues/230)) ([#234](https://github.com/bx-shef/b24-js-sdk/issues/234)) ([2f20d61](https://github.com/bx-shef/b24-js-sdk/commit/2f20d613d77af870c90a8420e0484edb5aaacb03))
+
+
+### Зависимости
+
+* bump minimatch from 11.0.9 to 11.0.10 ([#233](https://github.com/bx-shef/b24-js-sdk/issues/233)) ([f7a2d3c](https://github.com/bx-shef/b24-js-sdk/commit/f7a2d3c000a6c6a23ff85cc62e2b46de37ad2fd3))
+
 ## [3.4.0](https://github.com/bx-shef/b24-js-sdk/compare/v3.3.0...v3.4.0) (2026-12-03)
 
 
