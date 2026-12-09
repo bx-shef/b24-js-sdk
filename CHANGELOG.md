@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.4.2](https://github.com/bx-shef/b24-js-sdk/compare/v3.4.1...v3.4.2) (2026-12-09)
+
+
+### Исправления
+
+* **docs:** поиск по сайту понимает русские запросы из нескольких слов ([#231](https://github.com/bx-shef/b24-js-sdk/issues/231)) ([#242](https://github.com/bx-shef/b24-js-sdk/issues/242)) ([dfb6fd2](https://github.com/bx-shef/b24-js-sdk/commit/dfb6fd2ea594b3bc889adeb42381760d778e903c))
+* **jssdk:** текст ошибки портала при пустом коде больше не теряется, в batch такая команда — ошибка ([#249](https://github.com/bx-shef/b24-js-sdk/issues/249)) ([#253](https://github.com/bx-shef/b24-js-sdk/issues/253)) ([3e1beaa](https://github.com/bx-shef/b24-js-sdk/commit/3e1beaa4e13d9e90e0d73b99188f8504c165e917))
+
+
+### Документация
+
+* битые ссылки на справочник REST API Битрикс24 ведут на действующие страницы ([#235](https://github.com/bx-shef/b24-js-sdk/issues/235)) ([#263](https://github.com/bx-shef/b24-js-sdk/issues/263)) ([3ebecaf](https://github.com/bx-shef/b24-js-sdk/commit/3ebecaf719e14e2a494c4c562565289e03508cd4))
+* карта проекта сверена с фактом, AGENTS.md без противоречий ([#240](https://github.com/bx-shef/b24-js-sdk/issues/240)) ([#252](https://github.com/bx-shef/b24-js-sdk/issues/252)) ([a59deaa](https://github.com/bx-shef/b24-js-sdk/commit/a59deaa1d6690e2772c0bc22faaa057d8654b177))
+
 ## [3.4.1](https://github.com/bx-shef/b24-js-sdk/compare/v3.4.0...v3.4.1) (2026-12-07)
 
 
