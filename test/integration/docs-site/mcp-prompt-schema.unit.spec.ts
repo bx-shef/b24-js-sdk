@@ -10,7 +10,9 @@ let prompt: any
 
 beforeAll(async () => {
   (globalThis as any).defineMcpPrompt = (definition: unknown) => definition
-  prompt = (await import('../../../docs/server/mcp/prompts/b24-jssdk-generate-example')).default
+  // Путь вычисляется, а не пишется строкой: иначе проверка типов корня потянет файл сайта без авто-импортов Nuxt
+  const file = new URL('../../../docs/server/mcp/prompts/b24-jssdk-generate-example.ts', import.meta.url).href
+  prompt = (await import(/* @vite-ignore */ file)).default
 })
 
 describe('MCP-промпт b24-jssdk-generate-example: версия REST API (#236)', () => {
