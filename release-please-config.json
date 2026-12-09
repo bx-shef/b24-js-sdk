@@ -33,6 +33,10 @@
           "type": "json",
           "path": "packages/jssdk-nuxt/package.json",
           "jsonpath": "$.version"
+        },
+        {
+          "type": "generic",
+          "path": "docs/project-map.md"
         }
       ],
       "changelog-sections": [
