@@ -138,7 +138,7 @@ if (err instanceof AjaxError) {
 | Транспорт | Файл | Форма конечной точки |
 | --- | --- | --- |
 | v2 | `packages/jssdk/src/core/http/v2.ts` | `https://<portal>/rest/<method>.json` (устаревшая, устаревание идёт) |
-| v3 | `packages/jssdk/src/core/http/v3.ts` | `https://<portal>/rest/v3/<method>` (новые маршруты, внедрение идёт — см. [apidocs.bitrix24.com/api-reference/rest-v3](https://apidocs.bitrix24.com/api-reference/rest-v3/index.html)) |
+| v3 | `packages/jssdk/src/core/http/v3.ts` | `https://<portal>/rest/v3/<method>` (новые маршруты, внедрение идёт — см. [apidocs.bitrix24.com/api-reference/rest-v3](https://apidocs.bitrix24.com/api-reference/rest-v3.html)) |
 
 Когда метод доступен **и** в v2, и в v3, SDK пишет предупреждение, призывающее перейти на v3. Не заглушайте это предупреждение.
 
