@@ -208,7 +208,7 @@ Hash changed: <old-sha256-prefix>… → <new-sha256-prefix>…
 
 | Что проверяем | Источник истины |
 | --- | --- |
-| Существует ли метод в v3? | OpenAPI самого портала (`rest.documentation.openapi`) или [apidocs rest-v3](https://apidocs.bitrix24.com/api-reference/rest-v3/index.html) — SDK больше не хранит белый список `version-manager`; методы v3 проверяет сервер |
+| Существует ли метод в v3? | OpenAPI самого портала (`rest.documentation.openapi`) или [apidocs rest-v3](https://apidocs.bitrix24.com/api-reference/rest-v3.html) — SDK больше не хранит белый список `version-manager`; методы v3 проверяет сервер |
 | Каков синтаксис фильтра v3? | `skills/b24jssdk-filtering/SKILL.md` (раздел про v3) |
 | Каков синтаксис фильтра v2 / список префиксов? | `skills/b24jssdk-filtering/SKILL.md` (таблица v2) |
 | Какова форма вызова actions API? | `test/integration/js-docs/actions-v{2,3}.spec.ts` |
