@@ -115,6 +115,16 @@ test('редирект (портал закрыт) — сразу ошибка �
   assert.match(out, /::error::портал перенаправляет/)
 })
 
+test('редирект с кодом тарифа в теле — ошибка про перенаправление, не про тариф', async () => {
+  const p = await portal([{ status: 302, headers: { 'location': 'http://127.0.0.1:1/elsewhere', 'content-type': 'application/json' }, body: JSON.stringify({ error: 'FEATURE_NOT_AVAILABLE_ON_CURRENT_PLAN' }) }])
+  const { code, out } = await runStep(p.base)
+  await p.close()
+  assert.equal(code, 1)
+  assert.equal(p.calls(), 1)
+  assert.match(out, /::error::портал перенаправляет/)
+  assert.ok(!out.includes('тарифе'), 'на редиректе сообщение про тариф неверно')
+})
+
 test('200 с HTML вместо REST — ошибка без повторов', async () => {
   const p = await portal([{ status: 200, headers: { 'content-type': 'text/html' }, body: '<html>portal closed</html>' }])
   const { code, out } = await runStep(p.base)

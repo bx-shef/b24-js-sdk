@@ -28,6 +28,12 @@ describe('parseErrorPayload: empty v2 code with a text (#249)', () => {
     expect(parseErrorPayload({ error: '' }, 'X', 'Y')).toBeUndefined()
   })
 
+  it('a non-string text or a numeric code is not a portal error', () => {
+    expect(parseErrorPayload({ error: '', error_description: null }, 'X', 'Y')).toBeUndefined()
+    expect(parseErrorPayload({ error: '', error_description: 404 }, 'X', 'Y')).toBeUndefined()
+    expect(parseErrorPayload({ error: 0, error_description: 'Something' }, 'X', 'Y')).toBeUndefined()
+  })
+
   it('the "0" code keeps falling back, the text is kept', () => {
     expect(parseErrorPayload({ error: '0', error_description: 'Something' }, 'X', 'Y'))
       .toEqual({ code: 'X', description: 'Something', isV3Envelope: false })
