@@ -62,6 +62,17 @@ const prodUrl = process?.env.NUXT_PUBLIC_SITE_URL ?? ''
 const baseUrl = process?.env.NUXT_PUBLIC_BASE_URL ?? ''
 const canonicalUrl = process?.env.NUXT_PUBLIC_CANONICAL_URL ?? ''
 const gitUrl = process?.env.NUXT_PUBLIC_GIT_URL ?? ''
+/**
+ * Подсветка кода — та же пара тем, что у сайта Bitrix24 UI (bx-shef/b24-ui, docs/nuxt.config.ts), #239:
+ * без неё тёмная палитра шла и в светлую тему, строчный код был жёлтым на светлом (1,14:1).
+ * Светлая — github-light-high-contrast, «обычная» (тёмные блоки) и тёмная — github-dark-high-contrast.
+ */
+const highlightTheme = {
+  light: 'github-light-high-contrast',
+  default: 'github-dark-high-contrast',
+  dark: 'github-dark-high-contrast'
+}
+
 export default defineNuxtConfig({
   modules: [
     // '@bxshefby/b24jssdk-nuxt',
@@ -118,7 +129,8 @@ export default defineNuxtConfig({
     build: {
       markdown: {
         highlight: {
-          langs: ['bash', 'ts', 'typescript', 'diff', 'vue', 'tsx', 'jsx', 'json', 'yml', 'css', 'mdc', 'blade', 'edge']
+          langs: ['bash', 'ts', 'typescript', 'diff', 'vue', 'tsx', 'jsx', 'json', 'yml', 'css', 'mdc', 'blade', 'edge'],
+          theme: highlightTheme
         }
       }
     }
@@ -126,6 +138,7 @@ export default defineNuxtConfig({
 
   mdc: {
     highlight: {
+      theme: highlightTheme,
       noApiRoute: false
     }
   },
