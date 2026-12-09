@@ -90,6 +90,7 @@ jobs:
 
       # Маска журнала на файл не действует: адрес портала из трассы убираем перед выгрузкой.
       - name: Scrub the portal host from the trace
+        id: scrub
         if: ${{ always() && steps.guard.outputs.skip == 'false' }}
         env:
           B24_HOOK: ${{ secrets.B24_HOOK }}
@@ -103,7 +104,8 @@ jobs:
             fs.writeFileSync(f, s)'
 
       - name: Upload full trace log
-        if: ${{ always() && steps.guard.outputs.skip == 'false' }}
+        # Не очистили — не выгружаем: в трассе остался бы адрес портала.
+        if: ${{ always() && steps.scrub.outcome == 'success' }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: smoke-retry-log
