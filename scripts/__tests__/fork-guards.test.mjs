@@ -101,7 +101,7 @@ for (const file of RELEASE.filter(f => f.includes('npm-publish'))) {
 }
 
 const EXPECTED = {
-  '.github/workflows/smoke-retry.yml': 1,
+  '.github/workflows/smoke-retry.yml': 0,
   '.github/workflows/ci.yml': 4 // Setup Pages, Create и Upload Pages artifact, deploy
 }
 
@@ -110,6 +110,14 @@ for (const [file, n] of Object.entries(EXPECTED)) {
     assert.equal(count(read(file), GUARD), n)
   })
 }
+
+// Ночная проверка повторов идёт в нашем репозитории на нашем портале — тем же секретом, что живые тесты.
+test('smoke-retry.yml: ночь идёт в форке с секретом B24_HOOK', () => {
+  const s = read('.github/workflows/smoke-retry.yml')
+  assert.equal(count(s, "if: github.repository == 'bx-shef/b24-js-sdk'"), 1)
+  assert.equal(count(s, '${{ secrets.B24_HOOK }}'), 2)
+  assert.doesNotMatch(s, /NUXT_BITRIX24_TEST_WEBHOOK_URL/)
+})
 
 test('dependabot.yml: свои PR Dependabot выключены', () => {
   const s = read('.github/dependabot.yml')
