@@ -109,3 +109,22 @@ test('an empty sweep is an error, not a clean run', { skip: SKIP }, () => {
   assert.equal(result.status, 1)
   assert.match((result.stdout ?? '') + (result.stderr ?? ''), /no TS blocks found/)
 })
+
+// #236: каталог шаблонов Bitrix24 UI пополняется — число шаблонов в навыке устаревает молча.
+test('навыки не называют число шаблонов Bitrix24 UI', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs')
+  const { join } = await import('node:path')
+  const skillsDir = join(import.meta.dirname, '..', '..', 'skills')
+  for (const dir of readdirSync(skillsDir, { withFileTypes: true })) {
+    if (!dir.isDirectory()) continue
+    let text
+    try {
+      text = readFileSync(join(skillsDir, dir.name, 'SKILL.md'), 'utf8')
+    } catch {
+      continue
+    }
+    for (const line of text.split('\n').filter(l => l.includes('b24-ui.bx-shef.by/templates'))) {
+      assert.doesNotMatch(line, /\d+\s+(?:бизнес-)?шаблон/, `${dir.name}/SKILL.md: ${line.slice(0, 80)}`)
+    }
+  }
+})
