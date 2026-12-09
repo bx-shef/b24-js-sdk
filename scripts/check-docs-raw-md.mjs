@@ -30,8 +30,23 @@ const RULES = [
   { re: /\{rel=/, what: 'link attributes `{rel=…}` left in the text' },
   { re: /<[a-z][\w-]*\s[^>]*\b(?:className|dataFootnotes)=/i, what: 'render attributes on an HTML element (`<section className=…>`)' },
   { re: /<(?:pages-list|recipe-catalog)\b/, what: 'an unexpanded `<pages-list>` / `<recipe-catalog>` tag' },
-  { re: /\S\s*```[\w-]*\s*$/, what: 'a code fence glued to the text before it' }
+  { test: line => gluedFence(line) !== null, what: 'a code fence glued to the text before it' }
 ]
+
+// Same predicate as `gluedFence` in docs/server/utils/clearMD.ts: a fence after
+// quote/list prefixes only (`> ```ts`, `- ```ts`) is valid Markdown. The unit
+// tests feed both the same lines (clear-md.unit.spec.ts, check-docs-raw-md.test.mjs).
+const FENCE_PREFIX = /^[\s>]*(?:(?:[-*+]|\d+[.)])\s*)?$/
+function gluedFence(line) {
+  const glued = /^(.*\S)\s*```[\w-]*\s*$/.exec(line)
+  if (!glued) return null
+  const before = glued[1]
+  if (FENCE_PREFIX.test(before)) return null
+  if (/`/.test(before.replace(/`[^`]*`/g, ''))) return null
+  return before
+}
+const OPENER = /^[\s>]*(?:(?:[-*+]|\d+[.)])\s+)?```[^`]*$/
+const QUOTED = /^\s*>/
 
 if (!existsSync(join(ROOT, 'raw'))) {
   console.error(`docs-raw-md: no built Markdown at ${join(ROOT, 'raw')}. Run \`pnpm run docs:generate\` first.`)
@@ -39,21 +54,32 @@ if (!existsSync(join(ROOT, 'raw'))) {
 }
 
 const files = walkFiles(join(ROOT, 'raw'), { extension: '.md' })
-const llmsFull = join(ROOT, 'llms-full.txt')
-if (existsSync(llmsFull)) files.push(llmsFull)
+for (const name of ['llms-full.txt', 'llms.txt']) {
+  if (existsSync(join(ROOT, name))) files.push(join(ROOT, name))
+}
 
 const problems = []
 for (const file of files) {
   let inCode = false
+  let quotedOpener = false
+  const where = index => `${relative(ROOT, file).split(sep).join('/')}:${index + 1}`
   readFileSync(file, 'utf8').split('\n').forEach((line, index) => {
     if (inCode) {
-      if (/^\s*(?:>\s*)*```\s*$/.test(line)) inCode = false
+      if (/^\s*(?:>\s*)*```\s*$/.test(line)) {
+        // Closed by a quoted fence but opened outside the quote: the opening fence fell out of its quote.
+        // (Code lines themselves may start with `>`, e.g. the end of a TypeScript generic, so only the fence counts.)
+        if (!quotedOpener && QUOTED.test(line)) problems.push(`${where(index)}: a code block opened outside a quote but closed inside it`)
+        inCode = false
+      }
       return
     }
-    for (const { re, what } of RULES) {
-      if (re.test(line)) problems.push(`${relative(ROOT, file).split(sep).join('/')}:${index + 1}: ${what}`)
+    for (const { re, test, what } of RULES) {
+      if (re ? re.test(line) : test(line)) problems.push(`${where(index)}: ${what}`)
     }
-    if (/^\s*(?:>\s*)*```/.test(line) || /\S\s*```[\w-]*\s*$/.test(line)) inCode = true
+    if (OPENER.test(line) || gluedFence(line) !== null) {
+      inCode = true
+      quotedOpener = QUOTED.test(line)
+    }
   })
 }
 

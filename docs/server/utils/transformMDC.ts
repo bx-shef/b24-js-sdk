@@ -330,7 +330,10 @@ export async function transformMDC(event: H3Event, doc: Document): Promise<Docum
 
     const allChildren: any[] = []
     if (title) {
-      allChildren.push(['p', {}, ['strong', {}, title]])
+      // Форк: (#238) у карточки с `to` (главные рецепты) заголовок — ссылка, иначе агенту некуда идти.
+      // Адрес дальше переводит в `/raw/…md` `processLinks`.
+      const heading = typeof attrs.to === 'string' && attrs.to ? ['a', { href: attrs.to }, title] : title
+      allChildren.push(['p', {}, ['strong', {}, heading]])
     }
     allChildren.push(...collectBlockChildren(content))
 
@@ -409,12 +412,20 @@ export async function transformMDC(event: H3Event, doc: Document): Promise<Docum
     const [nb, sb] = stemOrder(b.stem)
     return na - nb || sa.localeCompare(sb)
   }
+  const byNumber = (a: { stem?: string }, b: { stem?: string }) => stemOrder(a.stem)[0] - stemOrder(b.stem)[0]
+  // Текст из frontmatter: `[` и `]` сломали бы ссылку «[название](адрес)».
+  const escapeLinkText = (text: string) => text.replace(/[\\[\]]/g, '\\$&')
+  // Как `cardTitle` в RecipeCatalog.vue: без «Рецепт:», с заглавной буквы.
+  const recipeTitle = (title?: string) => {
+    const text = (title ?? '').replace(/^(Recipe|Рецепт):\s*/, '')
+    return text.charAt(0).toUpperCase() + text.slice(1)
+  }
   const isPage = (path?: string) => typeof path === 'string' && !path.split('/').pop()!.startsWith('.')
   const pageItem = (page: { path: string, title?: string, description?: string, navigation?: unknown, restApiVersion?: unknown }) => {
     const nav = page.navigation as { title?: string } | boolean | undefined
     const title = (typeof nav === 'object' && nav?.title) ? nav.title : (page.title ?? page.path)
     const version = page.restApiVersion === 'rest-api-ver2' ? ' (REST API v2)' : page.restApiVersion === 'rest-api-ver3' ? ' (REST API v3)' : ''
-    const item: any[] = ['li', {}, ['a', { href: rawLink(page.path) }, title + version]]
+    const item: any[] = ['li', {}, ['a', { href: rawLink(page.path) }, escapeLinkText(title + version)]]
     if (page.description) item.push(` — ${page.description}`)
     return item
   }
@@ -455,8 +466,8 @@ export async function transformMDC(event: H3Event, doc: Document): Promise<Docum
       .all()
     const items = (recipes as any[])
       .filter(recipe => !recipe.featured && recipe.path !== '/docs/examples' && isPage(recipe.path))
-      .sort(byStem)
-      .map(pageItem)
+      .sort(byNumber)
+      .map(recipe => pageItem({ ...recipe, title: recipeTitle(recipe.title) }))
     for (const node of recipeNodes) toList(node, items)
   }
 
@@ -594,7 +605,7 @@ export async function transformMDC(event: H3Event, doc: Document): Promise<Docum
     }
   })
 
-  for (const child of doc.body.value) stripRenderAttrs(child)
+  for (const child of (Array.isArray(doc.body) ? doc.body : doc.body?.value ?? [])) stripRenderAttrs(child)
   processLinks(doc.body.value, baseUrl)
 
   // Flatten __flatten markers by splicing their children into parents

@@ -66,3 +66,20 @@ test('className внутри блока кода — не ошибка', () => {
   const { code, out } = run({ 'a.md': '```vue\n<div className="x" />\n```\n' })
   assert.equal(code, 0, out)
 })
+
+// Те же строки проверяет clear-md.unit.spec.ts для gluedFence в clearMD.ts: два предиката не должны разойтись.
+test('ограждение в цитате и в пункте списка — правильная разметка', () => {
+  const { code, out } = run({ 'a.md': '> Заметка:\n>\n> ```ts\n> const a = 1\n> ```\n\n- ```ts\n  const b = 2\n  ```\n' })
+  assert.equal(code, 0, out)
+})
+
+test('ограждение, выпавшее из цитаты, — ошибка', () => {
+  const { code, out } = run({ 'a.md': '>\n\n```ts\n> const a = 1\n> ```\n' })
+  assert.equal(code, 1)
+  assert.match(out, /opened outside a quote but closed inside it/)
+})
+
+test('строка кода, начинающаяся с `>`, — не ошибка', () => {
+  const { code, out } = run({ 'a.md': '```ts\ntype A = ReadonlyArray<\n  string\n>\n```\n' })
+  assert.equal(code, 0, out)
+})
