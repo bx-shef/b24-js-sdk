@@ -14,7 +14,9 @@ export default defineMcpTool({
   async handler() {
     const event = useEvent()
 
-    const pages = await queryCollection(event, 'docs').all()
+    // Форк: (#235) `.navigation.yml` раздела — настройки меню, не страница; в списке он был «страницей» без текста.
+    const pages = (await queryCollection(event, 'docs').all())
+      .filter(page => !(page.path.split('/').pop() ?? '').startsWith('.'))
 
     const config = useRuntimeConfig()
 

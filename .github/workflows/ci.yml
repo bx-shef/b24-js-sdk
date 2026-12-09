@@ -408,6 +408,11 @@ jobs:
         # otherwise ship silently. See .github/contributing/docs-csp.md.
         run: node scripts/check-docs-csp-present.mjs
 
+      - name: Check the Markdown versions of the pages
+        # /raw/…md and llms-full.txt are what agents read: no render attributes,
+        # no unexpanded page lists, no code fence glued to a list item (#238).
+        run: node scripts/check-docs-raw-md.mjs
+
       - name: Create Pages artifact
         if: github.repository == 'bitrix24/b24jssdk' && github.workflow == 'ci' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         run: |

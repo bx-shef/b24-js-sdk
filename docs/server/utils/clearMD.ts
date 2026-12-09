@@ -150,6 +150,37 @@ function normalizeCell(text: string): string {
     .trim()
 }
 
+// Форк: (#238) блок кода внутри пункта списка `minimark` выводит без перевода строки: «1. **Текст:**```ts» и
+// сразу за закрывающим ограждением — «2. …». Открывающее ограждение тогда не распознаётся, и всё до следующего
+// ``` (вплоть до заголовка раздела) читается как код. Ставим ограждения на свои строки с пустой строкой
+// до и после. Внутри блока кода ничего не трогаем.
+export function separateFences(content: string): string {
+  const out: string[] = []
+  let inCode = false
+  for (const line of content.split('\n')) {
+    if (inCode) {
+      out.push(line)
+      if (/^\s*(?:>\s*)*```\s*$/.test(line)) {
+        inCode = false
+        out.push('')
+      }
+      continue
+    }
+    const glued = /^(.*\S)\s*(```[\w-]*)\s*$/.exec(line)
+    if (glued && !/`/.test(glued[1]!.replace(/`[^`]*`/g, ''))) {
+      out.push(glued[1]!, '', glued[2]!)
+      inCode = true
+      continue
+    }
+    if (/^\s*(?:>\s*)*```/.test(line)) {
+      if (out.length > 0 && out[out.length - 1]!.trim() !== '') out.push('')
+      inCode = true
+    }
+    out.push(line)
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n')
+}
+
 export function clearMD(content: string): string {
   let result = content
 
@@ -158,6 +189,7 @@ export function clearMD(content: string): string {
   result = convertHtmlTablesToMarkdown(result)
   result = clearTags(result)
   result = clearNewLine(result)
+  result = separateFences(result)
   result = cleanSpacesPreserveCode(result)
 
   return result

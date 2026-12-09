@@ -373,6 +373,14 @@ export default defineNuxtConfig({
         ]
       },
       {
+        // Обзор рецептов (#238): страница-каталог `/docs/examples` в llms.txt не попадала — ни один раздел её не выбирал
+        title: 'Рецепты — обзор',
+        contentCollection: 'docs',
+        contentFilters: [
+          { field: 'path', operator: '=', value: '/docs/examples' }
+        ]
+      },
+      {
         title: 'Начало работы',
         contentCollection: 'docs',
         contentFilters: [

@@ -9,6 +9,7 @@ import examples from '#code-example/nitro'
 // B24Hook / B24Frame and reads useRuntimeConfig().
 import { prepareCode } from '../../app/utils/codeTransform'
 import { flattenMarkers, flattenRestApiVersionChildren } from './restApiVersionBlocks'
+import { stripRenderAttrs } from './stripRenderAttrs'
 
 /**
  * @see docs/server/plugins/llms.ts
@@ -393,6 +394,72 @@ export async function transformMDC(event: H3Event, doc: Document): Promise<Docum
     }
   }
 
+  // Форк: (#238) `::pages-list` и `::recipe-catalog` на сайте рисуют карточки страниц раздела; в Markdown они
+  // уходили пустыми тегами, и агент не видел, какие страницы в разделе есть. Здесь — те же выборки, что у
+  // `PagesList.vue` и `RecipeCatalog.vue`, списком ссылок «название — описание». Служебный `.navigation`
+  // (настройки раздела) — не страница, в список не попадает (#235).
+  const rawLink = (path: string) => `${config.public.canonicalUrl}${config.public.baseUrl}/raw${path}.md`
+  const stemOrder = (stem?: string) => {
+    const name = (stem ?? '').split('/').pop() ?? ''
+    const num = /^(\d+)\./.exec(name)
+    return [num ? Number(num[1]) : Number.MAX_SAFE_INTEGER, name] as const
+  }
+  const byStem = (a: { stem?: string }, b: { stem?: string }) => {
+    const [na, sa] = stemOrder(a.stem)
+    const [nb, sb] = stemOrder(b.stem)
+    return na - nb || sa.localeCompare(sb)
+  }
+  const isPage = (path?: string) => typeof path === 'string' && !path.split('/').pop()!.startsWith('.')
+  const pageItem = (page: { path: string, title?: string, description?: string, navigation?: unknown, restApiVersion?: unknown }) => {
+    const nav = page.navigation as { title?: string } | boolean | undefined
+    const title = (typeof nav === 'object' && nav?.title) ? nav.title : (page.title ?? page.path)
+    const version = page.restApiVersion === 'rest-api-ver2' ? ' (REST API v2)' : page.restApiVersion === 'rest-api-ver3' ? ' (REST API v3)' : ''
+    const item: any[] = ['li', {}, ['a', { href: rawLink(page.path) }, title + version]]
+    if (page.description) item.push(` — ${page.description}`)
+    return item
+  }
+  const toList = (node: any[], items: any[]) => {
+    node[0] = 'ul'
+    node[1] = {}
+    node.length = 2
+    for (const item of items) node.push(item)
+  }
+
+  const pagesListNodes: any[] = []
+  visit(doc.body, (node) => {
+    if (Array.isArray(node) && node[0] === 'pages-list') pagesListNodes.push(node)
+    return true
+  }, node => node)
+  for (const node of pagesListNodes) {
+    const section = node[1]?.section
+    const category = node[1]?.category
+    if (!section || !category) continue
+    const pages = await queryCollection(event, 'docs')
+      .where('path', 'LIKE', `/docs/${section}/%`)
+      .where('extension', '=', 'md')
+      .where('category', '=', category)
+      .select('path', 'stem', 'title', 'description', 'navigation', 'restApiVersion')
+      .all()
+    toList(node, (pages as any[]).filter(page => isPage(page.path)).sort(byStem).map(pageItem))
+  }
+
+  const recipeNodes: any[] = []
+  visit(doc.body, (node) => {
+    if (Array.isArray(node) && node[0] === 'recipe-catalog') recipeNodes.push(node)
+    return true
+  }, node => node)
+  if (recipeNodes.length > 0) {
+    const recipes = await queryCollection(event, 'docs')
+      .where('path', 'LIKE', '/docs/examples/%')
+      .select('path', 'stem', 'title', 'description', 'featured')
+      .all()
+    const items = (recipes as any[])
+      .filter(recipe => !recipe.featured && recipe.path !== '/docs/examples' && isPage(recipe.path))
+      .sort(byStem)
+      .map(pageItem)
+    for (const node of recipeNodes) toList(node, items)
+  }
+
   // Remove wrapper elements by extracting children content
   const wrapperTypes = ['card-group', 'accordion', 'steps', 'code-group', 'code-collapse', 'tabs', 'div']
   for (const wrapperType of wrapperTypes) {
@@ -527,6 +594,7 @@ export async function transformMDC(event: H3Event, doc: Document): Promise<Docum
     }
   })
 
+  for (const child of doc.body.value) stripRenderAttrs(child)
   processLinks(doc.body.value, baseUrl)
 
   // Flatten __flatten markers by splicing their children into parents

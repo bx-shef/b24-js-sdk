@@ -26,7 +26,8 @@ const { data } = await useAsyncData('recipe-catalog', () =>
 
 const recipes = computed(() =>
   [...(data.value ?? [])]
-    .filter(recipe => !recipe.featured && recipe.path !== '/docs/examples')
+    // `.navigation.yml` раздела — настройки меню, не рецепт (#235)
+    .filter(recipe => !recipe.featured && recipe.path !== '/docs/examples' && !(recipe.path.split('/').pop() ?? '').startsWith('.'))
     .sort((a, b) => stemOrder(a.stem) - stemOrder(b.stem))
 )
 
