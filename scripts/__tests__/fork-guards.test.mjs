@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Форк bx-shef/b24-js-sdk: автоматика bitrix24 (ночной smoke, GitHub Pages, PR Dependabot)
+// Форк bx-shef/b24-js-sdk: автоматика bitrix24 (GitHub Pages, PR Dependabot)
 // здесь выключена условием github.repository и нулевыми лимитами. Слияние из bitrix24 может молча снять
 // защиту при разрешении конфликта — этот тест краснеет, если условие пропало.
 //
@@ -101,7 +101,7 @@ for (const file of RELEASE.filter(f => f.includes('npm-publish'))) {
 }
 
 const EXPECTED = {
-  '.github/workflows/smoke-retry.yml': 1,
+  '.github/workflows/smoke-retry.yml': 0,
   '.github/workflows/ci.yml': 4 // Setup Pages, Create и Upload Pages artifact, deploy
 }
 
@@ -110,6 +110,17 @@ for (const [file, n] of Object.entries(EXPECTED)) {
     assert.equal(count(read(file), GUARD), n)
   })
 }
+
+// Ночная проверка повторов идёт в нашем репозитории на нашем портале — тем же секретом, что живые тесты.
+test('smoke-retry.yml: ночь идёт в форке с секретом B24_HOOK', () => {
+  const s = read('.github/workflows/smoke-retry.yml')
+  // Строка целиком: дописанное `|| true` снимет защиту, а подстрока его пропустит.
+  assert.match(job(s, 'smoke'), /^ {4}if: github\.repository == 'bx-shef\/b24-js-sdk' && github\.ref == 'refs\/heads\/main'$/m)
+  assert.equal(count(s, '${{ secrets.B24_HOOK }}'), 3) // проверка секрета, запуск, чистка трассы
+  assert.match(s, /::add-mask::\$host/)
+  assert.match(s, /persist-credentials: false/)
+  assert.doesNotMatch(s, /NUXT_BITRIX24_TEST_WEBHOOK_URL/)
+})
 
 test('dependabot.yml: свои PR Dependabot выключены', () => {
   const s = read('.github/dependabot.yml')
