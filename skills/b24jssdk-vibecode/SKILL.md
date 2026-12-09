@@ -13,7 +13,7 @@ VibeCode (`https://vibecode.bitrix24.tech`) — это **отдельный HTTP
 
 Сценарий семейства — страница [«Создать приложение с AI»](https://b24-ui.bx-shef.by/vibecoding/). Порядок:
 
-1. **Возьмите готовый шаблон, если он подходит.** Каталог — [b24-ui.bx-shef.by/templates/](https://b24-ui.bx-shef.by/templates/) или MCP Bitrix24 UI (`b24-ui-list-templates`): 11 бизнес-шаблонов на Nuxt и Vue (starter, dashboard, docs, landing, saas, chat, calendar, editor; у starter, dashboard и chat есть вариант на Vue). Код — в `bx-shef/b24-ui-template-<id>`, запуск — по README шаблона.
+1. **Возьмите готовый шаблон, если он подходит.** Каталог — [b24-ui.bx-shef.by/templates/](https://b24-ui.bx-shef.by/templates/) или MCP Bitrix24 UI (`b24-ui-list-templates`): бизнес-шаблоны на Nuxt и Vue. Список и число шаблонов берите оттуда, а не из этого навыка: каталог пополняется. Код — в `bx-shef/b24-ui-template-<id>`, запуск — по README шаблона.
 2. **Не заменяйте то, что в шаблоне уже есть.** Авторизация, серверные маршруты, база данных и сборка шаблона остаются как есть, пока нет причины их менять. SDK добавляется туда, где нужен REST Битрикс24.
 3. **Выберите точку входа по архитектуре, а не по шаблону:**
 
