@@ -440,3 +440,11 @@ test('сайт: og:url рядом с canonical, og:locale ru_RU, ссылка н
   const footer = read('docs/app/components/Footer.vue')
   assert.ok(footer.includes('const upstreamUrl = \'https://github.com/bitrix24/b24jssdk\'') && footer.includes(':to="upstreamUrl"'), '«Основано на» не ведёт на bitrix24/b24jssdk')
 })
+
+test('значок для экрана телефона: ссылка в <head> и сам файл 180×180 (#241)', () => {
+  const config = read('docs/nuxt.config.ts')
+  assert.match(config, /rel: 'apple-touch-icon', href: `\$\{baseUrl\}\/apple-touch-icon\.png`/)
+  const png = readFileSync(join(ROOT, 'docs/public/apple-touch-icon.png'))
+  assert.equal(png.subarray(1, 4).toString(), 'PNG')
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [180, 180])
+})
