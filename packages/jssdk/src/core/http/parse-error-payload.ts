@@ -134,13 +134,15 @@ export function parseErrorPayload(
   //
   // Fork: (#249) the portal answers some failures with an empty code and the
   // reason only in the text — a missing record is `{"error":"","error_description":"Not found"}`.
-  // Reading `error` alone counted that body as "no error here", so the caller got
-  // the transport's `ERR_BAD_REQUEST` and lost "Not found". An empty code with a
-  // non-empty text is a portal error too: the text is kept, the code falls back.
+  // Reading `error` alone counted that body as "no error here": over HTTP the caller
+  // got the transport's code (`ERR_BAD_REQUEST`) without "Not found", and a 200 body
+  // or a batch command's `result_error` with such a pair passed as a success. An
+  // empty code with a non-blank text is a portal error too: the text is kept, the
+  // code falls back (`ERR_BAD_REQUEST`, `ERR_BAD_RESPONSE`, `JSSDK_RESPONSE_ERROR`).
   const v2Description = (responseData as TypeDescriptionError)?.error_description
   if (
     typeof responseData.error === 'string'
-    && (responseData.error !== '' || (typeof v2Description === 'string' && v2Description !== ''))
+    && (responseData.error !== '' || (typeof v2Description === 'string' && v2Description.trim() !== ''))
   ) {
     return {
       code: responseData.error !== '' && responseData.error !== '0' ? responseData.error : fallbackCode,
