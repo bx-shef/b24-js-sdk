@@ -78,6 +78,11 @@ jobs:
               const code = typeof body?.error === 'string' && /^[A-Za-z0-9_]{2,60}$/.test(body.error) ? body.error : 'нет кода'
               last = `HTTP ${res.status}, ${code}`
               if (!transient(res.status, code)) {
+                // Тариф портала закрыл REST целиком: вебхук верный, менять его бесполезно (09.12).
+                if (code === 'FEATURE_NOT_AVAILABLE_ON_CURRENT_PLAN' && (res.status < 300 || res.status >= 400)) {
+                  console.log(`::error::REST тестового портала недоступен на текущем тарифе (${last}): продлите тариф портала или замените B24_HOOK вебхуком другого портала.`)
+                  process.exit(1)
+                }
                 const why = res.status >= 300 && res.status < 400
                   ? 'портал перенаправляет запрос — портал закрыт или адрес в B24_HOOK устарел'
                   : 'портал ответил, но вебхук не принял'
