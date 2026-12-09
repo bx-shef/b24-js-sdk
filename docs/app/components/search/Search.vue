@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ContentNavigationItem } from '@nuxt/content'
 import { watchDebounced } from '@vueuse/core'
+import { withSearchMorphology } from '@bxshefby/b24ui-nuxt/utils/content-search'
 
 defineProps<{
   navigation?: ContentNavigationItem[]
@@ -9,10 +10,13 @@ defineProps<{
 // Индекс поиска — SQLite (wasm) и выгрузка всей документации, около 1,6 МБ до сжатия. Он грузится при первом
 // открытии поиска, а не на каждой странице (как в b24-ui). Окно поиска смонтировано заранее (#95), поэтому
 // набранное до загрузки индекса не теряется: результаты приходят, когда индекс готов.
-const { status, search, init } = useSearchCollection('docs', {
+const { status, search: searchIndex, init } = useSearchCollection('docs', {
   immediate: false,
   ignoredTags: ['style']
 })
+// Поиск по-русски (#231): индекс ищет точную форму слова и требует все слова, поэтому «сделок» не находил «сделки».
+// Обёртка из b24-ui ищет по основе слова, сводит «е» и «ё», отбрасывает предлоги и показывает частичные совпадения.
+const search = withSearchMorphology(searchIndex)
 const { open } = useContentSearch()
 watch(open, (value) => {
   if (value && status.value === 'idle') init()
