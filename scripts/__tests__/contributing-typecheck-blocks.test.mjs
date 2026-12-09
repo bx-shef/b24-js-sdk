@@ -8,7 +8,8 @@
 // gate discovers, that an empty sweep is a failure rather than a pass, and that
 // a broken fence in a guide actually fails.
 
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
@@ -32,7 +33,8 @@ test('the guides are walked, not listed', () => {
   // prose into them. A hand-maintained list went stale once already (#401), so
   // assert the gate walks the directory rather than naming files.
   const source = readFileSync(SCRIPT, 'utf8')
-  assert.match(source, /walkMarkdownFiles\(join\(REPO_ROOT, '\.github', 'contributing'\)\)/)
+  assert.match(source, /process\.env\.CONTRIBUTING_TYPECHECK_SRC \|\| join\(REPO_ROOT, '\.github', 'contributing'\)/)
+  assert.match(source, /walkMarkdownFiles\(GUIDES_DIR\)/)
 
   const onDisk = readdirSync(GUIDES).filter(name => name.endsWith('.md'))
   assert.ok(onDisk.length > 0, 'no guides found — the layout changed')
@@ -62,17 +64,25 @@ test('a deliberately broken fence in a guide fails the gate', { skip: SKIP }, ()
   const marker = 'const result = await b24.actions.v3.call.make({'
   assert.ok(original.includes(marker), 'the fence this test injects into moved')
 
+  // Портим копию во временном каталоге: запись в .github/contributing видна параллельному docs-lint
+  // как изменённый файл.
+  const dir = mkdtempSync(join(tmpdir(), 'contributing-gate-'))
   try {
     writeFileSync(
-      target,
+      join(dir, 'transports-and-results.md'),
       original.replace(marker, `const injected: number = 'not a number'\n${marker}`),
       'utf8'
     )
-    const run = spawnSync(process.execPath, [SCRIPT], { cwd: REPO_ROOT, encoding: 'utf8' })
+    const run = spawnSync(process.execPath, [SCRIPT], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      env: { ...process.env, CONTRIBUTING_TYPECHECK_SRC: dir }
+    })
     assert.equal(run.status, 1, 'the gate passed on a fence that does not compile')
     assert.match(run.stdout, /transports-and-results\.md:\d+:\d+ TS2322/)
+    assert.equal(readFileSync(target, 'utf8'), original, 'the test must not touch .github/contributing')
   } finally {
-    writeFileSync(target, original, 'utf8')
+    rmSync(dir, { recursive: true, force: true })
   }
 })
 
