@@ -95,6 +95,17 @@ test('портал отверг вебхук (401, код строчными) �
   assert.ok(!out.includes(KEY), 'ключ вебхука попал в вывод')
 })
 
+test('тариф закрыл REST (403 FEATURE_NOT_AVAILABLE_ON_CURRENT_PLAN) — ошибка про тариф, а не «обновите вебхук»', async () => {
+  const p = await portal([json(403, { error: 'FEATURE_NOT_AVAILABLE_ON_CURRENT_PLAN', error_description: 'Feature is not available on the current plan.' })])
+  const { code, out } = await runStep(p.base)
+  await p.close()
+  assert.equal(code, 1)
+  assert.equal(p.calls(), 1)
+  assert.match(out, /::error::REST тестового портала недоступен на текущем тарифе \(HTTP 403, FEATURE_NOT_AVAILABLE_ON_CURRENT_PLAN\)/)
+  assert.ok(!out.includes('обновите вебхук'), 'совет «обновите вебхук» при закрытом тарифе неверен')
+  assert.ok(!out.includes(KEY), 'ключ вебхука попал в вывод')
+})
+
 test('редирект (портал закрыт) — сразу ошибка про перенаправление, переход не выполняется', async () => {
   const p = await portal([{ status: 302, headers: { location: 'http://127.0.0.1:1/elsewhere' } }])
   const { code, out } = await runStep(p.base)

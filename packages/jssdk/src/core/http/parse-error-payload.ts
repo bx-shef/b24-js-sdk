@@ -131,9 +131,19 @@ export function parseErrorPayload(
   }
 
   // restApi:v2 — `error` is the code itself, with the text alongside it.
-  if (responseData.error && typeof responseData.error === 'string') {
+  //
+  // Fork: (#249) the portal answers some failures with an empty code and the
+  // reason only in the text — a missing record is `{"error":"","error_description":"Not found"}`.
+  // Reading `error` alone counted that body as "no error here", so the caller got
+  // the transport's `ERR_BAD_REQUEST` and lost "Not found". An empty code with a
+  // non-empty text is a portal error too: the text is kept, the code falls back.
+  const v2Description = (responseData as TypeDescriptionError)?.error_description
+  if (
+    typeof responseData.error === 'string'
+    && (responseData.error !== '' || (typeof v2Description === 'string' && v2Description !== ''))
+  ) {
     return {
-      code: responseData.error !== '0' ? responseData.error : fallbackCode,
+      code: responseData.error !== '' && responseData.error !== '0' ? responseData.error : fallbackCode,
       description: (responseData as TypeDescriptionError)?.error_description ?? fallbackDescription,
       isV3Envelope: false
     }
