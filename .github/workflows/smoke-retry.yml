@@ -3,8 +3,10 @@ name: smoke-retry
 # Live smoke tests for the retry-policy fix (PR #45 / issues #44, #46), driven by
 # the playgrounds/cli `smoke-retry` command. They need a real portal: the workflow
 # passes the `B24_HOOK` repository secret (a webhook URL, the same one live-tests.yml
-# uses) to the CLI, and runs only on a nightly schedule + manual dispatch — never on
-# PRs. It skips with a warning if the secret is unset. See playgrounds/cli/README.md.
+# uses) to the CLI, and runs only on a nightly schedule + manual dispatch from main —
+# never on PRs. It skips with a warning if the secret is unset. The repository is
+# public, so the portal host and webhook key are masked in the log and the host is
+# scrubbed from the uploaded trace. See playgrounds/cli/README.md.
 
 on:
   schedule:
@@ -27,8 +29,9 @@ concurrency:
 
 jobs:
   smoke:
-    # Ночная проверка идёт только в нашем репозитории: у копий нет секрета B24_HOOK и нашего портала.
-    if: github.repository == 'bx-shef/b24-js-sdk'
+    # Ночная проверка идёт только в нашем репозитории и только с main: у копий нет секрета B24_HOOK и
+    # нашего портала, а изменённый в другой ветке CLI мог бы напечатать секрет (как в live-tests.yml).
+    if: github.repository == 'bx-shef/b24-js-sdk' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -43,10 +46,19 @@ jobs:
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
+          # GitHub маскирует секрет только целиком; адрес портала и ключ по отдельности — нет.
+          if node -e 'new URL(process.env.B24_HOOK)' 2>/dev/null; then
+            host=$(node -e 'console.log(new URL(process.env.B24_HOOK).host)')
+            key=$(node -e 'const p = new URL(process.env.B24_HOOK).pathname.split("/").filter(Boolean); let i = p.indexOf("rest"); if (i >= 0 && p[i + 1] === "api") i++; console.log(i >= 0 ? p[i + 2] || "" : "")')
+            echo "::add-mask::$host"
+            if [ -n "$key" ]; then echo "::add-mask::$key"; fi
+          fi
 
       - name: Checkout
         if: steps.guard.outputs.skip == 'false'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install pnpm
         if: steps.guard.outputs.skip == 'false'
@@ -75,6 +87,20 @@ jobs:
           SCENARIO: ${{ inputs.scenario || 'all' }}
           TOTAL: ${{ inputs.total || '200' }}
         run: pnpm --filter @bxshefby/b24jssdk-cli dev smoke-retry --scenario="$SCENARIO" --total="$TOTAL" --logFile=smoke-retry.log
+
+      # Маска журнала на файл не действует: адрес портала из трассы убираем перед выгрузкой.
+      - name: Scrub the portal host from the trace
+        if: ${{ always() && steps.guard.outputs.skip == 'false' }}
+        env:
+          B24_HOOK: ${{ secrets.B24_HOOK }}
+        run: |
+          node -e '
+            const fs = require("fs"); const f = "playgrounds/cli/smoke-retry.log"
+            if (!fs.existsSync(f)) process.exit(0)
+            let host = ""; try { host = new URL(process.env.B24_HOOK).host } catch {}
+            let s = fs.readFileSync(f, "utf8").split(process.env.B24_HOOK).join("<B24_HOOK>")
+            if (host) s = s.split(host).join("<portal>")
+            fs.writeFileSync(f, s)'
 
       - name: Upload full trace log
         if: ${{ always() && steps.guard.outputs.skip == 'false' }}

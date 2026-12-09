@@ -167,7 +167,7 @@ pnpm vitest run --project jsSdk:unit -t "<test name>"
 
 **CI запускает `jsSdk:unit` автоматически** (`pnpm run package-jssdk:test:run-unit`) — портал не нужен. `jsSdk:integration` и `jsSdk:underLoad` — ваша локальная ответственность: убедитесь, что нужный фильтр тестов зелёный на настоящем портале, прежде чем отправлять изменения.
 
-Ночной workflow **[`smoke-retry.yml`](.github/workflows/smoke-retry.yml)** запускает сценарии проверки политики повторов из `playgrounds/cli` на живом портале, только в репозитории `bx-shef/b24-js-sdk`. Адрес вебхука он берёт из **секрета репозитория** `B24_HOOK` — того же, что у `live-tests.yml`; при отсутствии секрета он пропускается с предупреждением и никогда не запускается на pull request. Он завершается ошибкой (ненулевой код) при однозначной регрессии PR #45. См. [playgrounds/cli/README.md](playgrounds/cli/README.md#running-in-ci-nightly).
+Ночной workflow **[`smoke-retry.yml`](.github/workflows/smoke-retry.yml)** запускает сценарии проверки политики повторов из `playgrounds/cli` на живом портале, только в репозитории `bx-shef/b24-js-sdk` и только с ветки `main`. Адрес портала и ключ маскируются в журнале, адрес убирается из выгружаемой трассы. Адрес вебхука он берёт из **секрета репозитория** `B24_HOOK` — того же, что у `live-tests.yml`; при отсутствии секрета он пропускается с предупреждением и никогда не запускается на pull request. Он завершается ошибкой (ненулевой код) при однозначной регрессии PR #45. См. [playgrounds/cli/README.md](playgrounds/cli/README.md#running-in-ci-nightly).
 
 ### Выпуск релиза
 
