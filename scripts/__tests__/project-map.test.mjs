@@ -30,9 +30,9 @@ test('пути репозитория в карте существуют', () =>
   for (const [, raw] of local.matchAll(/`([^`\s]+)`/g)) {
     const path = raw.replace(/\/$/, '')
     // Путь — то, что начинается с известного каталога верхнего уровня или является файлом в корне.
-    const looksLikePath = /^(packages|docs|skills|playgrounds|scripts|tools|deploy|\.github|\.sync|\.claude)\//.test(path)
+    const looksLikePath = /^(?:packages|docs|skills|playgrounds|scripts|tools|deploy|\.github|\.sync|\.claude)\//.test(path)
       || /^[A-Z][A-Z_]*\.md$/.test(path)
-      || /^\.?[a-z][\w.-]*\.(json|ya?ml)$/.test(path)
+      || /^\.?[a-z][\w.-]*\.(?:json|ya?ml)$/.test(path)
     if (!looksLikePath || /[*<>]/.test(path)) continue
     if (!existsSync(resolve(ROOT, path)) && !existsSync(resolve(ROOT, '.github/workflows', path))) missing.push(raw)
   }
