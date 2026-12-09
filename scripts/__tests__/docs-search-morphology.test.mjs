@@ -34,7 +34,17 @@ test('окно поиска получает обёрнутый поиск, а �
     'обёртка должна принимать search из useSearchCollection')
   const bound = template.match(/:search="(\w+)"/)
   assert.ok(bound, 'у B24ContentSearch нет :search')
-  assert.equal(bound[1], wrappedName, 'B24ContentSearch должен получать результат withSearchMorphology')
+  // Окну поиска отдаётся либо сама обёртка, либо функция, которая зовёт её (с пределом длины запроса).
+  const callsWrapped = bound[1] === wrappedName
+    || new RegExp(`const\\s+${bound[1]}\\b[^\\n]*=>[\\s\\S]*?\\b${wrappedName}\\(`).test(script)
+  assert.ok(callsWrapped, 'B24ContentSearch должен получать поиск через withSearchMorphology')
+})
+
+test('длина запроса ограничена до обёртки (ревью #242: длинный ввод подвешивал вкладку)', () => {
+  assert.match(script, /const\s+MAX_QUERY_WORDS\s*=\s*\d+/)
+  assert.match(script, /const\s+MAX_QUERY_LENGTH\s*=\s*\d+/)
+  assert.match(script, /\.slice\(0,\s*MAX_QUERY_WORDS\)/)
+  assert.match(script, /\.slice\(0,\s*MAX_QUERY_LENGTH\)/)
 })
 
 test('docs требует @bxshefby/b24ui-nuxt не ниже 2.21.1 — там появилась обёртка', () => {
