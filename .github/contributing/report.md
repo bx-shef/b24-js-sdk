@@ -47,7 +47,7 @@ Issue не открывались, записей в SUGGESTED-EXAMPLES.md не�
 
 | Факт | Источник |
 | --- | --- |
-| Какие методы существуют в v3 (SDK больше не хранит белый список `#supportMethods` — он удалён; проверку делает сервер) | OpenAPI портала (`rest.documentation.openapi`) или [apidocs rest-v3](https://apidocs.bitrix24.com/api-reference/rest-v3/index.html) |
+| Какие методы существуют в v3 (SDK больше не хранит белый список `#supportMethods` — он удалён; проверку делает сервер) | OpenAPI портала (`rest.documentation.openapi`) или [apidocs rest-v3](https://apidocs.bitrix24.com/api-reference/rest-v3.html) |
 | `actions.v{2,3}.call.make` возвращает `Promise<AjaxResult<T>>`; доступ — `res.getData()!.result.<key>` | `core/actions/v{2,3}/call.ts`, `test/integration/js-docs/actions-v{2,3}.spec.ts` |
 | `actions.v{2,3}.callList.make` вырезает переданный пользователем `order` и принудительно ставит `{ [idKey]: 'ASC' }` | `core/actions/v2/call-list.ts:77-87`, аналог для v3 — `core/actions/v3/call-list.ts:77-87` |
 | `idKey` по умолчанию — `'ID'` для v2 (заглавными), `'id'` для v3 (строчными) | `core/actions/v2/call-list.ts:72`, `core/actions/v3/call-list.ts:72` |

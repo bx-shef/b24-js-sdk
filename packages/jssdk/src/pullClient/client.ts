@@ -932,7 +932,7 @@ export class PullClient implements ConnectorParent {
    * application REST surface, and an application's Pull client is documented
    * as receive-only, with its back end publishing through
    * `pull.application.event.add`. See
-   * {@link https://apidocs.bitrix24.ru/api-reference/interactivity/push-and-pull-in-browser.html}.
+   * {@link https://apidocs.bitrix24.ru/settings/interactivity/push-and-pull-in-browser.html}.
    *
    * Rejects with `JSSDK_PULL_PUBLIC_IDS_UNAVAILABLE` when that lookup fails.
    * Until 3.0.0 it resolved instead, and the message was dropped by the push
