@@ -43,7 +43,13 @@ requireSdkTypes('contributing:typecheck-blocks')
 // Walked, not listed. The guides are added to and split regularly — #420 plans
 // to move more code-adjacent prose into them — and a hand-maintained list went
 // stale once already in this repository (#401).
-const files = walkMarkdownFiles(join(REPO_ROOT, '.github', 'contributing'))
+// CONTRIBUTING_TYPECHECK_SRC — другой каталог руководств. Им пользуется только тест: он портит копию,
+// а не настоящее руководство, иначе параллельный docs-lint видит файл изменённым.
+const GUIDES_DIR = process.env.CONTRIBUTING_TYPECHECK_SRC || join(REPO_ROOT, '.github', 'contributing')
+if (process.env.CONTRIBUTING_TYPECHECK_SRC) {
+  console.log(`contributing-typecheck: каталог руководств переопределён: ${GUIDES_DIR}`)
+}
+const files = walkMarkdownFiles(GUIDES_DIR)
 
 process.exit(checkBlocks({
   label: 'contributing-typecheck',
