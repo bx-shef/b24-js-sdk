@@ -15,3 +15,13 @@ test('temporary errors retry before succeeding and a missing page fails', async 
   assert.equal(await checkLink('fixture', request, pause), undefined)
   assert.equal(await checkLink('fixture', request, pause), 'HTTP 404')
 })
+
+test('external redirect is reported without following it', async () => {
+  const url = 'https://apidocs.bitrix24.com/a'
+  const request = async (target, options) => {
+    assert.equal(target, url)
+    assert.equal(options.redirect, 'manual')
+    return Response.redirect('https://example.org/')
+  }
+  assert.match(await checkLink(url, request, async () => {}), /за пределы справочника/)
+})

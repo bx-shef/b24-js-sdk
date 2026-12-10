@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url'
 
 export function extractLinks(text) {
   const links = new Set()
-  for (const [match] of text.matchAll(/https?:\/\/apidocs\.bitrix24\.(?:com|ru)(?=\/|[\s<>)"'\x60]|$)(?:\/[^\s<>"'\x60)\]}]*)?/gi)) {
+  for (const [match] of text.matchAll(/https?:\/\/apidocs\.bitrix24\.(?:com|ru)(?=[/\s<>)"'\x60]|$)(?:\/[^\s<>"'\x60)\]}]*)?/gi)) {
     const url = new URL(match.replace(/[.,;:]+$/, ''))
     url.hash = ''
     links.add(url.href)
@@ -13,14 +13,29 @@ export function extractLinks(text) {
   return links
 }
 
+async function getStatus(url, request) {
+  const signal = AbortSignal.timeout(15000)
+  for (let hop = 0; hop <= 5; hop++) {
+    const response = await request(url, { signal, redirect: 'manual' })
+    await response.body?.cancel()
+    if (![301, 302, 303, 307, 308].includes(response.status)) return response.status
+    const location = response.headers.get('location')
+    if (!location) throw new Error('Редирект без Location')
+    const next = new URL(location, url)
+    if (!['https://apidocs.bitrix24.com', 'https://apidocs.bitrix24.ru'].includes(next.origin) || next.username || next.password) {
+      throw new Error('Редирект за пределы справочника')
+    }
+    url = next.href
+  }
+  throw new Error('Слишком много редиректов')
+}
+
 export async function checkLink(url, request = fetch, pause = setTimeout) {
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      const response = await request(url, { signal: AbortSignal.timeout(15000) })
-      await response.body?.cancel()
-      if (response.ok) return
-      if (response.status !== 429 && response.status < 500) return 'HTTP ' + response.status
-      if (attempt === 3) return 'HTTP ' + response.status
+      const status = await getStatus(url, request)
+      if (status >= 200 && status < 300) return
+      if (attempt === 3 || (status !== 429 && status < 500)) return 'HTTP ' + status
     } catch (error) {
       if (attempt === 3) return error.message
     }
