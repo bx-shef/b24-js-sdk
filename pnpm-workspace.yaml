@@ -65,6 +65,9 @@ catalog:
 # this floor still read `>=4.4.7`, so the tree stayed on 4.4.8 and carried
 # duplicate `@nuxt/kit` / `@nuxt/schema` trees.
 overrides:
+  # SVGO 4 and css-select 6 still request v7. The three selector advisories
+  # are fixed in 8.1.0. Remove this override when their ranges admit v8.
+  'css-what@7': '>=8.1.0 <9'
   # tar: GHSA-vmf3-w455-68vh (file smuggling) and, since 7.5.x, 13 high advisories (GHSA-wpwg-r92p-fjjh, GHSA-mhqm-9wj8-w7r4 and others,
   # PAX header injection, symlink escape) fixed only in 8.0.2+. Reached through
   # nitropack → @vercel/nft → @mapbox/node-pre-gyp; checked with a full docs build.
