@@ -1,6 +1,7 @@
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { createResolver } from '@nuxt/kit'
+import githubLight from '@shikijs/themes/github-light-high-contrast'
 import pkg from '../package.json'
 import { withoutTrailingSlash } from 'ufo'
 import { rolldownFileUrl } from './build/rolldown-file-url'
@@ -62,15 +63,25 @@ const prodUrl = process?.env.NUXT_PUBLIC_SITE_URL ?? ''
 const baseUrl = process?.env.NUXT_PUBLIC_BASE_URL ?? ''
 const canonicalUrl = process?.env.NUXT_PUBLIC_CANONICAL_URL ?? ''
 const gitUrl = process?.env.NUXT_PUBLIC_GIT_URL ?? ''
-/**
- * Подсветка кода — та же пара тем, что у сайта Bitrix24 UI (bx-shef/b24-ui, docs/nuxt.config.ts), #239:
- * без неё тёмная палитра шла и в светлую тему, строчный код был жёлтым на светлом (1,14:1).
- * Светлая — github-light-high-contrast, «обычная» (тёмные блоки) и тёмная — github-dark-high-contrast.
- */
+// Вложенные плашки B24 UI затемняют светлый фон. Используем более тёмные
+// оттенки для операторов, типов, функций и комментариев на этом фоне.
+const lightCodeTheme = {
+  ...githubLight,
+  name: 'sdk-light',
+  settings: githubLight.tokenColors ?? [],
+  colorReplacements: {
+    '#a0111f': '#700c17',
+    '#702c00': '#522000',
+    '#622cbc': '#462087',
+    '#66707b': '#343a40',
+    '#4b535d': '#343a40',
+    '#023b95': '#022d70'
+  }
+}
 const highlightTheme = {
-  light: 'github-light-high-contrast',
-  default: 'github-dark-high-contrast',
-  dark: 'github-dark-high-contrast'
+  'default': 'github-dark-high-contrast',
+  'edge-light': lightCodeTheme,
+  'dark': 'github-dark-high-contrast'
 }
 
 export default defineNuxtConfig({
@@ -141,7 +152,8 @@ export default defineNuxtConfig({
 
   mdc: {
     highlight: {
-      theme: highlightTheme,
+      theme: { ...highlightTheme, 'edge-light': lightCodeTheme.name },
+      themes: [lightCodeTheme],
       noApiRoute: false
     }
   },
