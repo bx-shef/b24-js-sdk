@@ -79,9 +79,8 @@ const lightCodeTheme = {
   }
 }
 const highlightTheme = {
-  'default': 'github-dark-high-contrast',
-  'edge-light': lightCodeTheme,
-  'dark': 'github-dark-high-contrast'
+  default: lightCodeTheme,
+  dark: 'github-dark-high-contrast'
 }
 
 export default defineNuxtConfig({
@@ -152,7 +151,7 @@ export default defineNuxtConfig({
 
   mdc: {
     highlight: {
-      theme: { ...highlightTheme, 'edge-light': lightCodeTheme.name },
+      theme: { ...highlightTheme, default: lightCodeTheme.name },
       themes: [lightCodeTheme],
       noApiRoute: false
     }
