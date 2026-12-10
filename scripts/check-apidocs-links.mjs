@@ -51,11 +51,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   if (!links.size) throw new Error('Не найдено ссылок на справочник')
   console.log('Проверяем адресов:', links.size)
-  for (const url of links) {
-    const error = await checkLink(url)
-    if (error) {
-      console.error(url, error)
-      process.exitCode = 1
+  const queue = links.values()
+  async function worker() {
+    for (const url of queue) {
+      const error = await checkLink(url)
+      if (error) {
+        console.error(url, error)
+        process.exitCode = 1
+      }
     }
   }
+  await Promise.all(Array.from({ length: 4 }, worker))
 }
