@@ -119,7 +119,7 @@ const iconFromIconName = (iconName?: string) => {
         <h2 class="text-2xl font-bold mb-2 text-label">
           Рецепты
         </h2>
-        <p class="text-muted mb-6">
+        <p class="text-description mb-6">
           Готовые решения: каждый рецепт — один файл, который можно скопировать целиком, с переменными окружения, примером вывода и разделом «Ограничения».
         </p>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -138,7 +138,7 @@ const iconFromIconName = (iconName?: string) => {
               <p class="font-semibold text-label mb-1">
                 {{ cardTitle(card.title) }}
               </p>
-              <p class="text-sm text-muted">
+              <p class="text-sm text-description">
                 {{ card.description }}
               </p>
             </B24Card>
@@ -146,7 +146,7 @@ const iconFromIconName = (iconName?: string) => {
         </div>
         <!-- Полный каталог с фильтром — на странице «Примеры» (#134, A4) -->
         <div class="mt-6 flex flex-wrap items-center gap-3">
-          <B24Button to="/docs/examples/#расширенный-каталог" color="air-secondary">
+          <B24Button to="/docs/examples#расширенный-каталог" color="air-secondary">
             Все рецепты →
           </B24Button>
           <B24Button to="/request?source=home" color="air-tertiary">

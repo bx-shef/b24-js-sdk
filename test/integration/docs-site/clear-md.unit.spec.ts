@@ -7,7 +7,7 @@
  * Portal-free (`jsSdk:unit`).
  */
 import { describe, it, expect } from 'vitest'
-import { clearMD } from '../../../docs/server/utils/clearMD'
+import { clearMD, gluedFence, separateFences } from '../../../docs/server/utils/clearMD'
 
 const table = (body: string) => `До\n\n<table>${body}</table>\n\nПосле`
 
@@ -56,5 +56,40 @@ describe('clearMD: HTML-таблицы в Markdown', () => {
   it('таблица без строк остаётся как есть', () => {
     const src = table('')
     expect(clearMD(src)).toContain('<table></table>')
+  })
+})
+
+describe('clearMD: блок кода в пункте списка (#238)', () => {
+  it('ограждение, приклеенное к тексту пункта, уходит на свою строку, следующий пункт — после пустой строки', () => {
+    const out = clearMD('1. **Отдельный экземпляр:**```ts\nconst a = 1\n```\n2. **Второй пункт.**\n\n## Рекомендации')
+    expect(out).toBe('1. **Отдельный экземпляр:**\n\n```ts\nconst a = 1\n```\n\n2. **Второй пункт.**\n\n## Рекомендации')
+  })
+
+  it('строчный код в конце строки не принимается за ограждение', () => {
+    expect(clearMD('Вызов `a`\n\nтекст')).toBe('Вызов `a`\n\nтекст')
+  })
+
+  it('содержимое блока кода не меняется', () => {
+    const code = '```ts\nconst s = `x````\nfoo()\n```'
+    expect(clearMD(`Текст\n\n${code}\n\nдальше`)).toBe(`Текст\n\n${code}\n\nдальше`)
+  })
+
+  // Те же строки проверяет scripts/__tests__/check-docs-raw-md.test.mjs: предикаты не должны разойтись.
+  it('ограждение в цитате и в пункте списка не трогается', () => {
+    const quoted = '> Заметка:\n>\n> ```ts\n> const a = 1\n> ```'
+    expect(clearMD(quoted)).toBe(quoted)
+    expect(separateFences('- ```ts\n  const b = 2\n  ```')).toBe('- ```ts\n  const b = 2\n  ```\n')
+  })
+
+  it('в цитате ограждение после текста уходит на свою строку и остаётся в цитате', () => {
+    expect(separateFences('> Текст:```ts\n> a\n> ```')).toBe('> Текст:\n>\n> ```ts\n> a\n> ```')
+  })
+
+  it('строчный код из двойных кавычек в начале строки — не ограждение', () => {
+    const line = '`` `x-${id}` `` уже является ключом, поэтому\nключ стабилен'
+    expect(separateFences(line)).toBe(line)
+    expect(gluedFence('> ```ts')).toBeNull()
+    expect(gluedFence('1. ```ts')).toBeNull()
+    expect(gluedFence('Текст:```ts')).not.toBeNull()
   })
 })

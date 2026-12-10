@@ -4,11 +4,16 @@ export default defineMcpPrompt({
   title: 'Сгенерировать пример кода с SDK',
   description: 'Сгенерировать пример кода с JS SDK Битрикс24 для конкретной задачи',
   inputSchema: {
-    usecase: z.string().describe('Задача (например: «обновить 100 сделок пакетным запросом», «загрузка файла с прогрессом»)'),
-    restApiVersion: z.string().optional().describe('Версия REST API: ver2 или ver3 (по умолчанию ver3)')
+    usecase: z.string().max(2000).describe('Задача (например: «обновить 100 сделок пакетным запросом», «загрузка файла с прогрессом»)'),
+    // Только две версии: иное значение отклоняется проверкой схемы и не попадает в текст промпта (#236).
+    // Клиент MCP видит у аргумента промпта лишь описание, поэтому допустимые значения названы и в нём.
+    // Пустую строку часть клиентов шлёт вместо незаполненного аргумента — это «по умолчанию». Не `z.preprocess`:
+    // с ним SDK MCP перестаёт видеть, что аргумент необязательный.
+    restApiVersion: z.union([z.literal(''), z.enum(['ver2', 'ver3'])]).optional().describe('Версия REST API: ver2 или ver3. По умолчанию ver2, как в навыках SDK; ver3 — когда метод есть в REST API v3')
   },
   async handler({ usecase, restApiVersion }) {
-    const version = restApiVersion || 'ver3'
+    // По умолчанию v2 — так же советуют навыки (skills/README.md); v3 — когда метод есть в v3 (#205)
+    const version = restApiVersion || 'ver2'
 
     return {
       messages: [

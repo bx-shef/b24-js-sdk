@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Каталог рецептов с фильтром по области (#134, A4): на главной — только избранные рецепты, полный каталог — здесь,
 // на странице «Примеры». Берутся все страницы /docs/examples/*, кроме введения и избранных (они выше в «Кулинарной книге»).
-// Слот компонента — тот же список ссылками в Markdown: здесь он не рисуется, но остаётся в /raw, llms-full.txt и MCP,
-// где компонентов нет.
+// В /raw, llms-full.txt и MCP компонентов нет: там тот же список строит transformMDC.ts (#238) — тот же отбор,
+// порядок по номеру и заголовок без «Рецепт:». Меняете отбор здесь — поменяйте и там.
 
 // Номер в имени файла задаёт порядок: «…/10.error-handling» должен идти после «…/2.…», а не перед ним
 const stemOrder = (stem?: string) => {
@@ -26,7 +26,8 @@ const { data } = await useAsyncData('recipe-catalog', () =>
 
 const recipes = computed(() =>
   [...(data.value ?? [])]
-    .filter(recipe => !recipe.featured && recipe.path !== '/docs/examples')
+    // `.navigation.yml` раздела — настройки меню, не рецепт (#235)
+    .filter(recipe => !recipe.featured && recipe.path !== '/docs/examples' && !(recipe.path.split('/').pop() ?? '').startsWith('.'))
     .sort((a, b) => stemOrder(a.stem) - stemOrder(b.stem))
 )
 

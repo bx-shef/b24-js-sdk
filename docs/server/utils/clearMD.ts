@@ -150,6 +150,60 @@ function normalizeCell(text: string): string {
     .trim()
 }
 
+// Форк: (#238) блок кода внутри пункта списка `minimark` выводит без перевода строки: «1. **Текст:**```ts» и
+// сразу за закрывающим ограждением — «2. …». Открывающее ограждение тогда не распознаётся, и всё до следующего
+// ``` (вплоть до заголовка раздела) читается как код. Ставим ограждения на свои строки с пустой строкой
+// до и после. Внутри блока кода ничего не трогаем.
+// Склеенным считаем ограждение, перед которым стоит ТЕКСТ, а не только префиксы строки: `> ```ts` в цитате и
+// `- ```ts` в пункте списка — правильная разметка, её трогать нельзя. Префикс цитаты при разрезе сохраняем.
+// По CommonMark строка с обратной кавычкой после ``` — строчный код, а не ограждение.
+// Допущение: ограждения — ровно три обратные кавычки (ни 4+, ни `~~~` в документации нет).
+const FENCE_PREFIX = /^[\s>]*(?:(?:[-*+]|\d+[.)])\s*)?$/
+
+/** Текст перед ``` в конце строки, если ограждение приклеено к тексту; иначе null. Общая с `scripts/check-docs-raw-md.mjs`. */
+export function gluedFence(line: string): { before: string, quote: string, fence: string } | null {
+  const glued = /^(.*\S)\s*(```[\w-]*)\s*$/.exec(line)
+  if (!glued) return null
+  const before = glued[1]!
+  if (FENCE_PREFIX.test(before)) return null
+  if (/`/.test(before.replace(/`[^`]*`/g, ''))) return null
+  const quote = /^(?:\s*>)*/.exec(before)![0]
+  return { before, quote, fence: glued[2]! }
+}
+
+export function separateFences(content: string): string {
+  const out: string[] = []
+  const quoteOf = (line: string) => /^(?:\s*>)*/.exec(line)![0]
+  const isBlank = (line: string) => line.replace(/^(?:\s*>)*/, '').trim() === ''
+  let inCode = false
+  let codeQuote = ''
+  for (const line of content.split('\n')) {
+    if (inCode) {
+      out.push(line)
+      if (/^\s*(?:>\s*)*```\s*$/.test(line)) {
+        inCode = false
+        // В цитате пустую строку не ставим: «>» продлил бы цитату на следующий абзац, а «» оборвал бы её.
+        if (!codeQuote) out.push('')
+      }
+      continue
+    }
+    const glued = gluedFence(line)
+    if (glued) {
+      out.push(glued.before, glued.quote ? glued.quote.trimEnd() : '', glued.quote ? `${glued.quote} ${glued.fence}` : glued.fence)
+      inCode = true
+      codeQuote = glued.quote
+      continue
+    }
+    if (/^[\s>]*(?:(?:[-*+]|\d+[.)])\s+)?```[^`]*$/.test(line)) {
+      codeQuote = quoteOf(line)
+      if (out.length > 0 && !isBlank(out[out.length - 1]!)) out.push(codeQuote.trimEnd())
+      inCode = true
+    }
+    out.push(line)
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n')
+}
+
 export function clearMD(content: string): string {
   let result = content
 
@@ -158,6 +212,7 @@ export function clearMD(content: string): string {
   result = convertHtmlTablesToMarkdown(result)
   result = clearTags(result)
   result = clearNewLine(result)
+  result = separateFences(result)
   result = cleanSpacesPreserveCode(result)
 
   return result

@@ -2,6 +2,8 @@
  * cookie-consent.js — баннер согласия на cookie для посадочных bx-shef (политика cookie: пп. 4.2, 4.4, 5.1).
  * Источник: bx-shef/Lp, public/cookie-consent.js. В другие репозитории — копия без правок;
  * при правке — поднять VERSION и разнести копии.
+ * 1.4.0 (bx-shef/b24-ui#193): на телефоне (до 600px) баннер компактный — короткий текст в одну-две строки,
+ * три кнопки в ряд («Отказаться», «Настроить», «Принять»); выбор тот же, окно «Настроить» — то же.
  *
  * Подключение (до кода аналитики, без async/defer):
  *   <script src="/cookie-consent.js" data-policy="https://offer.bx-shef.by/privacy"
@@ -21,7 +23,7 @@
  */
 (function (w, d) {
   'use strict'
-  var VERSION = '1.3.0'
+  var VERSION = '1.4.0'
   if (w.BxConsent) return
 
   var NAME = 'cookie_consent'
@@ -94,21 +96,25 @@
     s.textContent = '.bxcc{position:fixed;z-index:2147483000;left:16px;right:16px;bottom:16px;max-width:560px;'
       + 'margin:0 auto;padding:16px 18px;border-radius:14px;background:#1e2226;color:#e8eaec;'
       + 'font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 8px 32px rgba(0,0,0,.35)}'
-      + '.bxcc p{margin:0 0 12px}.bxcc a{color:#5fb3ff}.bxcc__row{display:flex;gap:8px;flex-wrap:wrap}'
+      + '.bxcc p{margin:0 0 12px}.bxcc a{color:#5fb3ff;text-decoration:underline}.bxcc__row{display:flex;gap:8px;flex-wrap:wrap}'
       + '.bxcc button{flex:1 1 auto;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid #4a5157;'
       + 'background:transparent;color:inherit;font:inherit;cursor:pointer}'
-      + '@media (max-width:600px){.bxcc{left:0;right:0;bottom:0;max-width:none;border-radius:14px 14px 0 0;'
-      + 'padding:14px 16px calc(14px + env(safe-area-inset-bottom));font-size:13px;max-height:60vh;overflow:auto}'
-      + '.bxcc__row{flex-direction:column-reverse}.bxcc button{width:100%}}'
       + '.bxcc button.bxcc__yes{background:#2fc6f6;border-color:#2fc6f6;color:#0b1a22;font-weight:600}'
       + '.bxcc button:focus-visible{outline:2px solid #5fb3ff;outline-offset:2px}'
       + '.bxcc__row{flex-wrap:wrap}.bxcc button.bxcc__cfg{border-color:transparent;text-decoration:underline}'
+      + '.bxcc__short{display:none}'
+      // Телефон: короткий текст в одну-две строки и кнопки в ряд — баннер не закрывает пол-экрана (#193)
+      + '@media (max-width:600px){.bxcc{left:0;right:0;bottom:0;max-width:none;border-radius:14px 14px 0 0;'
+      + 'padding:10px 12px calc(10px + env(safe-area-inset-bottom));font-size:13px;line-height:1.35;max-height:40vh;overflow:auto}'
+      + '.bxcc p{margin:0 0 8px}.bxcc__long,.bxcc__more{display:none}.bxcc__short{display:inline}'
+      + '.bxcc__row{flex-wrap:nowrap;gap:6px}.bxcc button{flex:1 1 0;min-width:0;min-height:40px;padding:6px 8px;white-space:nowrap}'
+      + '.bxcc button.bxcc__cfg{flex:0 0 auto;padding:6px 4px}}'
       + '.bxcs{position:fixed;z-index:2147483001;inset:0;display:flex;align-items:center;justify-content:center;'
       + 'padding:16px;background:rgba(0,0,0,.55);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}'
       + '.bxcs[hidden]{display:none}'
       + '.bxcs__box{position:relative;width:100%;max-width:520px;max-height:90vh;overflow:auto;padding:20px;border-radius:14px;'
       + 'background:#1e2226;color:#e8eaec;box-shadow:0 8px 32px rgba(0,0,0,.45)}'
-      + '.bxcs h2{margin:0 36px 12px 0;font-size:18px;line-height:1.3}.bxcs a{color:#5fb3ff}'
+      + '.bxcs h2{margin:0 36px 12px 0;font-size:18px;line-height:1.3}.bxcs a{color:#5fb3ff;text-decoration:underline}'
       + '.bxcs__x{position:absolute;top:10px;right:10px;width:36px;height:36px;border:0;border-radius:8px;background:transparent;'
       + 'color:inherit;font-size:22px;line-height:1;cursor:pointer}'
       + '.bxcs__t{padding:12px 0;border-top:1px solid #3a4046}'
@@ -132,15 +138,19 @@
     box.setAttribute('role', 'dialog')
     box.setAttribute('aria-live', 'polite')
     box.setAttribute('aria-label', 'Согласие на cookie')
-    box.innerHTML = '<p>Обязательные cookie нужны для работы сайта. С вашего согласия включим '
-      + '<span class="bxcc__svc"></span>. Подробнее — <a target="_blank" rel="noopener"></a>.</p>'
-      + '<div class="bxcc__row"><button type="button" class="bxcc__no">Отказаться от всех</button>'
+    // На телефоне — короткий текст (.bxcc__short) и короткие подписи кнопок (без .bxcc__more); полный перечень
+    // сервисов — в окне «Настроить» и в политике
+    box.innerHTML = '<p><span class="bxcc__long">Обязательные cookie нужны для работы сайта. С вашего согласия включим '
+      + '<span class="bxcc__svc"></span>. Подробнее — </span>'
+      + '<span class="bxcc__short">Обязательные cookie — для работы сайта, аналитика — с вашего согласия. </span>'
+      + '<a target="_blank" rel="noopener"></a><span class="bxcc__long">.</span></p>'
+      + '<div class="bxcc__row"><button type="button" class="bxcc__no">Отказаться<span class="bxcc__more"> от всех</span></button>'
       + '<button type="button" class="bxcc__cfg">Настроить</button>'
-      + '<button type="button" class="bxcc__yes">Принять все</button></div>'
+      + '<button type="button" class="bxcc__yes">Принять<span class="bxcc__more"> все</span></button></div>'
     box.querySelector('.bxcc__svc').textContent = services
     var a = box.querySelector('a')
     a.href = policy
-    a.textContent = 'в политике cookie'
+    a.innerHTML = '<span class="bxcc__long">в политике cookie</span><span class="bxcc__short">Подробнее</span>'
     box.querySelector('.bxcc__yes').onclick = function () { choose('granted') }
     box.querySelector('.bxcc__no').onclick = function () { choose('denied') }
     box.querySelector('.bxcc__cfg').onclick = function () { settings() }

@@ -89,7 +89,8 @@ export function useTheme() {
   ])
   const mode = computed({
     get() {
-      return colorMode.value
+      // Выбор посетителя («system» при теме по системе), а не вычисленная тема (#204)
+      return colorMode.preference
     },
     set(option) {
       colorMode.preference = option

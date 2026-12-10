@@ -1,7 +1,7 @@
 import type { BatchCommandV3, ICallBatchResult } from '../../../../../types/http'
 import type { IProcessingStrategy, ResponseHelper, ResultItems } from '../interface-strategy'
 import type { BatchResponseData } from '../../abstract-interaction-batch'
-import * as qs from 'qs-esm'
+import { stringifyQuery } from './query-string'
 import { AbstractProcessing } from '../interface-strategy'
 import { SdkError } from '../../../../sdk-error'
 import { AjaxResult } from '../../../../http/ajax-result'
@@ -9,7 +9,7 @@ import type { Result } from '../../../../result'
 
 export abstract class AbstractProcessingV2 extends AbstractProcessing implements IProcessingStrategy {
   protected _buildRow(command: BatchCommandV3): string {
-    return `${command.method}?${qs.stringify(command.query || {})}`
+    return `${command.method}?${stringifyQuery(command.query || {})}`
   }
 
   public buildCommands(commands: BatchCommandV3[]): string[] | Record<string, string> {

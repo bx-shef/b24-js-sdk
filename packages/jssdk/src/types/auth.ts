@@ -4,7 +4,7 @@ import type { EnumAppStatus } from './b24-helper'
 import type { ApiVersion } from './b24'
 
 /**
- * @link https://apidocs.bitrix24.com/api-reference/rest-v3/index.html#structure-of-an-unsuccessful-response
+ * @link https://apidocs.bitrix24.com/api-reference/rest-v3.html#structure-of-an-unsuccessful-response
  *
  * @todo ! move to packages/jssdk/src/types/payloads.ts
  */

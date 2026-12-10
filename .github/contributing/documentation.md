@@ -111,7 +111,7 @@ We are still updating this page. Some data may be missing here — we will compl
 ::caution{title="⚠️ REST API DEPRECATION"}
 **Bitrix24 is gradually transitioning to REST API version 3**.
 
-- When calling methods [available in REST API v3](https://apidocs.bitrix24.com/api-reference/rest-v3/index.html), the method automatically logs a warning.
+- When calling methods [available in REST API v3](https://apidocs.bitrix24.com/api-reference/rest-v3.html), the method automatically logs a warning.
 ::
 
 ::note

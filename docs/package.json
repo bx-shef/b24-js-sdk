@@ -14,7 +14,7 @@
     "@ai-sdk/deepseek": "^3.0.89",
     "@ai-sdk/mcp": "^2.0.103",
     "@ai-sdk/vue": "^4.0.179",
-    "@bxshefby/b24ui-nuxt": "^2.18.0",
+    "@bxshefby/b24ui-nuxt": "^2.22.0",
     "@bxshefby/b24jssdk": "workspace:*",
     "@bxshefby/b24jssdk-nuxt": "workspace:*",
     "@comark/vue": "^0.7.0",

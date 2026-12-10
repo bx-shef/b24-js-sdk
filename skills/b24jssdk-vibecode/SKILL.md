@@ -1,13 +1,33 @@
 ---
 name: b24jssdk-vibecode
-description: Как сочетать SDK b24jssdk с HTTP API VibeCode (vibecode.bitrix24.tech). Большинству команд НЕ нужно смешивать их — выберите одно. Навык объясняет почему, где они пересекаются и единственный практичный шаблон, когда нужны оба. Загружайте, только если пользователь прямо упоминает VibeCode. Используйте также на просьбы «VibeCode», «HTTP API без SDK», «выбрать SDK или VibeCode», «вайбкодинг для Битрикс24».
+description: Приложение Битрикс24 с AI-агентом — на готовом шаблоне Bitrix24 UI и с этим SDK, и как сочетать SDK с HTTP API VibeCode (vibecode.bitrix24.tech). Загружайте на просьбы «вайбкодинг для Битрикс24», «создать приложение с AI», «взять шаблон Bitrix24 UI», «VibeCode», «HTTP API без SDK», «выбрать SDK или VibeCode».
 ---
 
 # b24jssdk × VibeCode
 
-VibeCode (`https://vibecode.bitrix24.tech`) — это **отдельный HTTP-сервис**, построенный поверх REST Битрикс24. Он предоставляет JSON Entity API (`/v1/deals`, `/v1/contacts`, …), AI Router (`/v1/ai/chat/completions`), веб-поиск (`/v1/search`) и «инфраструктурный» API для размещаемых развёртываний. Это **не** REST Битрикс24.
+VibeCode (`https://vibecode.bitrix24.tech`) — это **отдельный HTTP-сервис**, построенный поверх REST Битрикс24. Он предоставляет JSON Entity API (`/v1/deals`, `/v1/contacts`, …), AI Router (`/v1/chat/completions`, формат OpenAI), веб-поиск (`/v1/search`) и «инфраструктурный» API для размещаемых развёртываний. Это **не** REST Битрикс24.
 
 `@bxshefby/b24jssdk` — тонкая TypeScript-обёртка над **самим REST Битрикс24**. Эти два продукта решают разные задачи и используют разные транспорты.
+
+## Приложение с AI: шаблон, точка входа, SDK
+
+Сценарий семейства — страница [«Создать приложение с AI»](https://b24-ui.bx-shef.by/vibecoding/). Порядок:
+
+1. **Возьмите готовый шаблон, если он подходит.** Каталог — [b24-ui.bx-shef.by/templates/](https://b24-ui.bx-shef.by/templates/) или MCP Bitrix24 UI (`b24-ui-list-templates`): бизнес-шаблоны на Nuxt и Vue (например, starter, dashboard, chat). Список и число шаблонов берите оттуда, а не из этого навыка: каталог пополняется. Код — в `bx-shef/b24-ui-template-<id>`, запуск — по README шаблона.
+2. **Не заменяйте то, что в шаблоне уже есть.** Авторизация, серверные маршруты, база данных и сборка шаблона остаются как есть, пока нет причины их менять. SDK добавляется туда, где нужен REST Битрикс24.
+3. **Выберите точку входа по архитектуре, а не по шаблону:**
+
+| Где работает код, который ходит в Битрикс24 | Точка входа |
+| --- | --- |
+| Страница открыта внутри портала (приложение во фрейме, встройка) | `B24Frame` — `initializeB24Frame()`, права текущего сотрудника |
+| Сервер, один портал (интеграция, бот, синхронизация) | `B24Hook` — адрес вебхука в переменной окружения, только на сервере |
+| Сервер, приложение для многих порталов (Маркет, OAuth) | `B24OAuth` — токены портала хранятся на сервере, обновление — через SDK |
+
+Сквозной пример «интерфейс b24ui + SDK + иконки bx24» в одной странице внутри портала, проверяемый в CI, — [рецепт «Сделки на b24ui»](https://b24-js-sdk.bx-shef.by/docs/examples/deal-board-ui). Иконки отдельно не ставятся: набор `bx24` приходит вместе с b24ui, имя пишется как `i-bx24-<имя>`.
+
+**Тестовые данные — по желанию, не обязательный шаг.** Если портала пока нет, можно собрать экраны на тестовых данных и подключить портал позже ([рецепт](https://b24-js-sdk.bx-shef.by/docs/examples/mock-then-portal)). Если портал есть, подключайте его сразу.
+
+Секреты — только на сервере: адрес вебхука, `client_secret` и токены OAuth не попадают в код браузера, в `appSet` встройки и в репозиторий. Права приложения (scope) — минимально нужные: `crm`, `task` и т. п. по методам, которые вызываются.
 
 ## Матрица выбора
 
@@ -26,11 +46,11 @@ VibeCode (`https://vibecode.bitrix24.tech`) — это **отдельный HTTP
 
 | Битрикс24 (b24jssdk) | VibeCode |
 | --- | --- |
-| `actions.v2.callList.make({ method: 'crm.item.list', params: { filter: { '>=opportunity': 50000 } } })` | `POST /v1/deals/search`, тело `{ "amount": { "$gte": 50000 } }` |
+| `actions.v2.callList.make({ method: 'crm.item.list', params: { entityTypeId: 2, filter: { '>=opportunity': 50000 } }, idKey: 'id', customKeyForResult: 'items' })` | `POST /v1/deals/search`, тело `{ "amount": { "$gte": 50000 } }` |
 | Операторы фильтра: `>=`, `<=`, `!`, `%`, `=%` (v2) или `[['fld','>=','v']]` (v3) | В стиле MongoDB: `$gte`, `$lte`, `$ne`, `$contains`, `$in` |
 | `phone: [{ VALUE, VALUE_TYPE }]` (множественное значение) | `phone: "+7..."` (часто одна строка) |
 | `STAGE_ID` / `stageId` (зависит от версии метода) | всегда camelCase |
-| Авторизация: секрет вебхука в URL или токены OAuth | Авторизация: `X-Api-Key: vibe_api_…` |
+| Авторизация: секрет вебхука в URL или токены OAuth | Авторизация: `X-Api-Key: vibe_api_…` (личный ключ); ключ `vibe_app_…` к запросам сущностей добавляет `Authorization: Bearer <токен сессии>` |
 
 Чтобы превратить работающий запрос b24jssdk в тело запроса VibeCode, нужно **переписать** синтаксис операторов и имена полей. Это не бесплатная замена. Выбрав одно, вы сохраняете согласованность кода.
 
@@ -59,14 +79,14 @@ if (!dealRes.isSuccess) throw new Error(dealRes.getErrorMessages().join('; '))
 const deal = dealRes.getData()!.result.item
 
 // 2. Ask the VibeCode AI Router (HTTP, no SDK)
-const aiRes = await fetch('https://vibecode.bitrix24.tech/v1/ai/chat/completions', {
+const aiRes = await fetch('https://vibecode.bitrix24.tech/v1/chat/completions', {
   method: 'POST',
   headers: {
     'X-Api-Key': process.env.VIBE_API_KEY!,
     'Content-Type': 'application/json'
   },
   body: JSON.stringify({
-    model: 'bitrix/bitrixgpt-5',
+    // `model` можно не указывать — возьмётся модель портала по умолчанию; список — GET /v1/models
     messages: [{ role: 'user', content: `Suggest a follow-up for: ${deal.title}` }]
   })
 })

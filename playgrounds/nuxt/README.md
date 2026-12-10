@@ -32,6 +32,19 @@ pnpm dev
 
 Opens at `http://localhost:3001`.
 
+## Deal board — b24ui + SDK + icons
+
+Route: **`/deal-board`**. Open it inside a Bitrix24 frame (scope `crm`).
+
+One page where all three parts work together: `B24Frame` reads the latest 50
+deals with `crm.item.list`, b24ui draws the summary and the list, `bx24` icons
+mark the deal states, and a deal opens in the portal slider. Outside a portal
+the page shows a warning instead of data. Pure logic lives in
+`app/utils/deal-board.ts` and is covered by
+`test/integration/playgrounds/deal-board.unit.spec.ts`, which also checks that
+every icon the page uses exists in the `bx24` set. Recipe:
+<https://b24-js-sdk.bx-shef.by/docs/examples/deal-board-ui>.
+
 ## v3 batch from a browser (issue #455)
 
 Route: **`/v3-batch-browser`**.

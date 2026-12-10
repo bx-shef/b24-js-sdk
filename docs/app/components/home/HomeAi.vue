@@ -40,7 +40,7 @@ function askAi() {
     <h2 class="text-2xl font-bold mb-1 text-label">
       Для AI
     </h2>
-    <p class="text-muted mb-4">
+    <p class="text-description mb-4">
       Задайте вопрос по документации, подключите документацию к своему агенту или соберите приложение с AI.
     </p>
 
@@ -51,7 +51,7 @@ function askAi() {
           <h3 class="mb-0 text-xl font-semibold text-label">
             Задать вопрос
           </h3>
-          <p class="mb-0 text-muted">
+          <p class="mb-0 text-description">
             Чат сайта отвечает по документации JS SDK и Bitrix24 UI: какой метод вызвать, как обойти большой список, как подписаться на события.
           </p>
           <div class="mt-auto">
@@ -74,7 +74,7 @@ function askAi() {
           <h3 class="mb-0 text-xl font-semibold text-label">
             Подключить агент
           </h3>
-          <p class="mb-0 text-muted">
+          <p class="mb-0 text-description">
             MCP-сервер и навыки для Claude Code, Cursor и VS Code: агент сам находит нужную страницу и пример. Адрес сервера:
             <code class="break-all">{{ mcpUrl }}</code>
           </p>
@@ -98,7 +98,7 @@ function askAi() {
           <h3 class="mb-0 text-xl font-semibold text-label">
             Создать приложение
           </h3>
-          <p class="mb-0 text-muted">
+          <p class="mb-0 text-description">
             Шаблон Nuxt или Vue, стартовый промпт для агента и подключение портала через JS SDK — на общей странице семейства.
           </p>
           <div class="mt-auto">
@@ -108,7 +108,7 @@ function askAi() {
       </B24Card>
     </div>
 
-    <p class="mt-4 mb-0 text-sm text-muted" data-llms>
+    <p class="mt-4 mb-0 text-sm text-description" data-llms>
       Для своего ассистента:
       <a :href="`${config.public.baseUrl}/llms.txt`" target="_blank" class="text-primary underline-offset-2 hover:underline">llms.txt</a> — индекс документации,
       <a :href="`${config.public.baseUrl}/llms-full.txt`" target="_blank" class="text-primary underline-offset-2 hover:underline">llms-full.txt</a> — полный текст.

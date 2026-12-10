@@ -35,8 +35,8 @@ const colorMode = useColorMode()
 
 // Тёмная тема сайта — `dark`, светлая — `light` (класс `edge-light`, app.config.ts). Своя кнопка вместо
 // B24ColorModeButton: та ставит светлую тему режимом `light`, а тёмной считает только `dark` — со старым
-// `edge-dark` она подписывалась «на тёмную» (#70). До монтирования режим неизвестен (хранится в браузере) —
-// кнопка считает тему тёмной, как и тема по умолчанию.
+// `edge-dark` она подписывалась «на тёмную» (#70). До монтирования тема неизвестна (выбор — в браузере, иначе тема
+// системы, #204): подпись кнопки нейтральная, «Переключить тему», а значок — как у тёмной.
 const mounted = useMounted()
 const isDarkMode = computed(() => !mounted.value || colorMode.value === 'dark' || colorMode.value === 'edge-dark')
 
@@ -78,9 +78,12 @@ defineShortcuts({
          Без панели меню вместе с переключателем семейства помещается с ~1100 px (замер #178, четыре пункта), поэтому оно с xl, а ниже — кнопка меню (toggle/content); с панелью
          кнопка меню видна до 2xl, иначе вне /docs навигации не остаётся. Базовые классы b24ui (center `lg:flex`,
          toggle/content/overlay `lg:hidden`) tailwind-merge не убирает, если указать только xl/2xl, — их надо перекрыть на lg. -->
+    <!-- unmount-on-hide=false: содержимое «Ресурсов» есть в серверном HTML (скрыто атрибутом hidden до открытия),
+         чтобы ссылки семейства, в том числе «Шаблоны», видели поисковики и проверка контракта сайтов (b24-ui#226). -->
     <B24NavigationMenu
       :items="desktopLinks"
       orientation="horizontal"
+      :unmount-on-hide="false"
     />
 
     <template #right>
@@ -100,7 +103,7 @@ defineShortcuts({
       <B24Button
         color="air-tertiary-no-accent"
         :icon="isDarkMode ? 'i-bx24-outline-sun' : 'i-bx24-outline-moon'"
-        :aria-label="isDarkMode ? 'Переключить на светлую тему' : 'Переключить на тёмную тему'"
+        :aria-label="!mounted ? 'Переключить тему' : isDarkMode ? 'Переключить на светлую тему' : 'Переключить на тёмную тему'"
         @click="toggleMode"
       />
 

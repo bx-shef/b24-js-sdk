@@ -1,0 +1,64 @@
+#!/usr/bin/env node
+// Сквозная проверка MCP сайта документации (#205): то, что ломалось незаметно для unit-тестов.
+// node scripts/mcp-smoke.mjs [адрес сайта]   (по умолчанию http://localhost:3000)
+import { readFileSync } from 'node:fs'
+
+const base = (process.argv[2] ?? 'http://localhost:3000').replace(/\/$/, '')
+const version = JSON.parse(readFileSync(new URL('../packages/jssdk/package.json', import.meta.url), 'utf8')).version
+let id = 0
+let failed = 0
+
+async function rpc(method, params = {}) {
+  const res = await fetch(`${base}/mcp/`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'accept': 'application/json, text/event-stream' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params })
+  })
+  const text = await res.text()
+  const json = text.startsWith('{') ? text : text.split('\n').filter(l => l.startsWith('data:')).map(l => l.slice(5)).join('')
+  return JSON.parse(json)
+}
+const call = async (name, args = {}) => (await rpc('tools/call', { name, arguments: args })).result
+const textOf = result => result?.content?.map(c => c.text).join('\n') ?? ''
+
+function check(title, ok, detail = '') {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${title}${ok || !detail ? '' : ` — ${detail}`}`)
+  if (!ok) failed++
+}
+
+const init = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'mcp-smoke', version: '1' } })
+check(`serverInfo.version = версия SDK ${version}`, init.result?.serverInfo?.version === version, JSON.stringify(init.result?.serverInfo))
+
+// Поиск по-русски и по-английски находит нужное (контрольные запросы)
+const golden = [['пакетный запрос', '/docs/actions/batch'], ['fetchList', '/docs/actions/fetch-list'], ['фильтр', '/docs/actions/filtering'], ['вебхук', '/docs/entry-points/hook']]
+let firstPath = ''
+for (const [query, expected] of golden) {
+  const result = await call('b24-jssdk-search-documentation', { query, limit: 8 })
+  const paths = (JSON.parse(textOf(result) || '{}').results ?? []).map(r => r.path)
+  firstPath ||= paths[0] ?? ''
+  check(`поиск «${query}» находит ${expected}`, paths.some(p => p.split('#')[0] === expected), paths.slice(0, 5).join(', '))
+}
+
+// Путь из поиска открывается инструментом страницы как есть, с якорем
+const page = await call('b24-jssdk-get-documentation-page', { path: firstPath })
+check(`страница по пути из поиска (${firstPath})`, !page?.isError && textOf(page).length > 200, textOf(page).slice(0, 200))
+check('у страницы sourceUrl, product и version', !!page?.structuredContent?.sourceUrl && page?.structuredContent?.version === version, JSON.stringify(page?.structuredContent))
+
+const bad = await call('b24-jssdk-get-documentation-page', { path: '/docs/../server' })
+check('путь с .. отвергается', bad?.isError === true || !!(await rpc('tools/call', { name: 'b24-jssdk-get-documentation-page', arguments: { path: '/docs/../server' } })).error)
+
+const list = await call('b24-jssdk-get-example', {})
+const names = JSON.parse(textOf(list) || '{}').examples ?? []
+check('get-example без имени отдаёт список примеров', names.length > 0, textOf(list).slice(0, 200))
+if (names.length) {
+  const one = await call('b24-jssdk-get-example', { exampleName: names[0] })
+  check(`пример ${names[0]} отдаётся`, !one?.isError && textOf(one).length > 0)
+}
+const proto = await rpc('tools/call', { name: 'b24-jssdk-get-example', arguments: { exampleName: 'constructor' } })
+check('имя constructor — понятный отказ, без сбоя', proto.result?.isError === true && /нет|не найден/i.test(textOf(proto.result)), JSON.stringify(proto).slice(0, 200))
+
+if (failed) {
+  console.error(`MCP: провалов — ${failed}`)
+  process.exit(1)
+}
+console.log('MCP: все проверки пройдены')

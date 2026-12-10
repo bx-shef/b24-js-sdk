@@ -110,7 +110,9 @@ export enum SubscriptionType {
   Client = 'client',
   Online = 'online',
   Status = 'status',
-  Revision = 'revision'
+  Revision = 'revision',
+  /** A client error it does not recover from by itself (e.g. AUTHORIZE_ERROR: the portal refused the config) */
+  Error = 'error'
 }
 
 export type TypeSubscriptionOptions = {

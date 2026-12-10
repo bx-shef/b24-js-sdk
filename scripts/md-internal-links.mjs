@@ -40,6 +40,16 @@ function targetFiles() {
       files.push(path)
     }
   }
+  // Навыки SDK (#205): ссылки из SKILL.md и README навыков читают агенты, битая ссылка там тихо уводит их не туда.
+  const skillsDir = join(ROOT, 'skills')
+  if (existsSync(skillsDir)) {
+    for (const name of readdirSync(skillsDir).sort()) {
+      const path = name.endsWith('.md') ? join(skillsDir, name) : join(skillsDir, name, 'SKILL.md')
+      if (existsSync(path)) {
+        files.push(path)
+      }
+    }
+  }
   const contribDir = join(ROOT, '.github', 'contributing')
   if (existsSync(contribDir)) {
     for (const name of readdirSync(contribDir).sort()) {

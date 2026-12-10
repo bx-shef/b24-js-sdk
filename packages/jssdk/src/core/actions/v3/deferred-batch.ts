@@ -209,7 +209,7 @@ export class DeferredBatchV3 extends AbstractAction {
       return this.#carryErrors(finished, result)
     }
 
-    const rows = await this.download<T>(id)
+    const rows = await this.#download<T>(id, options.signal)
     if (!rows.isSuccess) {
       return this.#carryErrors(rows, result)
     }
@@ -402,43 +402,91 @@ export class DeferredBatchV3 extends AbstractAction {
    * console.log(rows.getData()!.length)
    */
   public async download<T = unknown>(id: number): Promise<Result<T[]>> {
+    return this.#download<T>(id)
+  }
+
+  /** `download()` with the `signal` of `make()`: an abort stops the attempt in flight and the pause between retries. */
+  async #download<T>(id: number, signal?: AbortSignal): Promise<Result<T[]>> {
     const result = new Result<T[]>()
     const link = await this.getDownloadUrl(id)
     if (!link.isSuccess) {
       return this.#carryErrors(link, result)
     }
 
-    let bytes: ArrayBuffer
-    try {
-      // Through the SDK's own HTTP client, so a caller's proxy / agent settings
-      // apply. `maxRedirects: 0`: the URL is a credential and must not be
-      // carried to wherever a redirect points.
-      const response = await this._b24.getHttpClient(ApiVersion.v3).ajaxClient.get<ArrayBuffer>(link.getData()!, {
-        responseType: 'arraybuffer',
-        maxRedirects: 0
-      })
-      // A refused redirect on the fetch adapter is an opaque response with
-      // status 0, which axios resolves instead of rejecting.
-      if (!response.status) {
+    // Fork: (#230) the download is retried like a REST call of the same client. A REST call gets
+    // `maxRetries` attempts on a dropped connection or a timeout; this request went straight to axios
+    // and got one. Measured from GitHub Actions: opening a TCP connection to one of the portal's two
+    // addresses took 5–69 s in a quarter to a half of tries (a lost SYN, resent), sometimes never —
+    // that one attempt was the whole job lost after the portal had already done the work.
+    // `retryOnNetworkError` is not read here on purpose: it exists so a write is not sent twice, and
+    // fetching a file is a read — repeating it duplicates nothing. The link is reused: the portal serves
+    // it again (measured: twice, and again after 65 s).
+    const http = this._b24.getHttpClient(ApiVersion.v3)
+    const params = http.getRestrictionManagerParams()
+    const attempts = Number.isFinite(params.maxRetries) ? Math.min(10, Math.max(1, Math.floor(params.maxRetries!))) : 3
+    const baseDelay = Number.isFinite(params.retryDelay) && params.retryDelay! >= 0 ? params.retryDelay! : 1_000
+
+    let bytes: ArrayBuffer | null = null
+    let pause = 0
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      if (attempt > 0) {
+        await this.#sleep(pause, signal)
+        if (signal?.aborted) {
+          return result.addError(downloadAbortedError(id), 'base-error')
+        }
+      }
+      try {
+        // Through the SDK's own HTTP client, so a caller's proxy / agent settings
+        // apply. `maxRedirects: 0`: the URL is a credential and must not be
+        // carried to wherever a redirect points.
+        const response = await http.ajaxClient.get<ArrayBuffer>(link.getData()!, {
+          responseType: 'arraybuffer',
+          maxRedirects: 0,
+          signal
+        })
+        // A refused redirect on the fetch adapter is an opaque response with
+        // status 0, which axios resolves instead of rejecting. Deterministic — not retried.
+        if (!response.status) {
+          return result.addError(new SdkError({
+            code: 'JSSDK_DEFERRED_BATCH_DOWNLOAD_FAILED',
+            description: 'deferredBatch: the result file could not be downloaded (no status: a refused redirect or a dropped connection).',
+            status: 0
+          }), 'base-error')
+        }
+        bytes = response.data
+        break
+      } catch (error) {
+        if (signal?.aborted) {
+          return result.addError(downloadAbortedError(id), 'base-error')
+        }
+        // The URL is deliberately left out of the error: it carries the secret.
+        const status = Number((error as { response?: { status?: number } })?.response?.status ?? 0)
+        // A dropped connection, a timeout, 408, 429 and 5xx can pass on the next try; any other 4xx
+        // is the portal's answer and will not change.
+        const transient = status === 0 || status === 408 || status === 429 || status >= 500
+        if (transient && attempt + 1 < attempts) {
+          pause = downloadRetryPause(baseDelay, attempt, status, (error as { response?: { headers?: Record<string, unknown> } })?.response?.headers)
+          continue
+        }
+        // The transport's error code (ECONNABORTED for a timeout, ECONNRESET, ERR_NETWORK…) tells a slow
+        // portal from a dropped connection (#48). Only a short code from a fixed set — never the message,
+        // which can quote the URL.
+        const rawCode = (error as { code?: unknown })?.code
+        const code = !status && typeof rawCode === 'string' && /^[A-Z][A-Z0-9_]{2,39}$/.test(rawCode) ? `, ${rawCode}` : ''
+        const tries = `; attempts: ${attempt + 1}`
         return result.addError(new SdkError({
           code: 'JSSDK_DEFERRED_BATCH_DOWNLOAD_FAILED',
-          description: 'deferredBatch: the result file could not be downloaded (no status: a refused redirect or a dropped connection).',
-          status: 0
+          description: `deferredBatch: the result file could not be downloaded (HTTP ${status || 'no response'}${code}${tries}).`,
+          status: status || 500
         }), 'base-error')
       }
-      bytes = response.data
-    } catch (error) {
-      // The URL is deliberately left out of the error: it carries the secret.
-      const status = Number((error as { response?: { status?: number } })?.response?.status ?? 0)
-      // The transport's error code (ECONNABORTED for a timeout, ECONNRESET, ERR_NETWORK…) tells a slow
-      // portal from a dropped connection (#48). Only a short code from a fixed set — never the message,
-      // which can quote the URL.
-      const rawCode = (error as { code?: unknown })?.code
-      const code = !status && typeof rawCode === 'string' && /^[A-Z][A-Z0-9_]{2,39}$/.test(rawCode) ? `, ${rawCode}` : ''
+    }
+    if (bytes === null) {
+      // Unreachable: `attempts` is at least 1 and every attempt returns or sets `bytes`. Kept for the type.
       return result.addError(new SdkError({
         code: 'JSSDK_DEFERRED_BATCH_DOWNLOAD_FAILED',
-        description: `deferredBatch: the result file could not be downloaded (HTTP ${status || 'no response'}${code}).`,
-        status: status || 500
+        description: 'deferredBatch: the result file could not be downloaded.',
+        status: 500
       }), 'base-error')
     }
 
@@ -601,6 +649,33 @@ export class DeferredBatchV3 extends AbstractAction {
       signal?.addEventListener('abort', done, { once: true })
     })
   }
+}
+
+/**
+ * The pause before the next download attempt (#230), on the same curve as a REST retry
+ * (`RestrictionManager.handleError`): `retryDelay` doubling per attempt, ±10% jitter so parallel
+ * jobs do not retry in step, at least 100 ms. Capped at 30 s even when `retryDelay` is longer — unlike
+ * REST, where a `retryDelay` over 2³¹ ms would fire at once in Node and a long one cannot be stopped
+ * through the public `download()`. A 429 waits for `Retry-After` when the portal names it (capped at 30 s), otherwise at
+ * least 10 s, as a REST call over an operating limit does.
+ */
+function downloadRetryPause(baseDelay: number, attempt: number, status: number, headers?: Record<string, unknown>): number {
+  if (status === 429) {
+    const retryAfter = Number(headers?.['retry-after'])
+    return Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(30_000, retryAfter * 1_000) : 10_000
+  }
+  const delay = Math.min(30_000, baseDelay * 2 ** attempt)
+  const jitter = delay * 0.1 * (Math.random() * 2 - 1)
+  return Math.min(30_000, Math.max(100, delay + jitter))
+}
+
+/** `make()` aborted while fetching the file: the job is done, its result can still be downloaded. */
+function downloadAbortedError(id: number): SdkError {
+  return new SdkError({
+    code: 'JSSDK_DEFERRED_BATCH_ABORTED',
+    description: `deferredBatch: downloading the result of job #${id} was aborted; the job is done — fetch it with download(${id}).`,
+    status: 499
+  })
 }
 
 function abortedError(id?: number): SdkError {

@@ -1,7 +1,7 @@
 {
   "name": "@bxshefby/b24jssdk-main",
   "description": "Bitrix24 REST API JS SDK",
-  "version": "3.3.0",
+  "version": "3.4.2",
   "author": "ООО «БэИксШефБай»",
   "packageManager": "pnpm@12.8.1",
   "repository": {
@@ -97,6 +97,7 @@
     "js-yaml": "^5.4.2",
     "markdownlint-cli2": "^0.23.3",
     "nuxt": "^4.5.2",
+    "qs-esm": "^8.0.2",
     "vitest": "4.1.12",
     "vue-tsc": "^3.3.14"
   },

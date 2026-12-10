@@ -9,7 +9,8 @@
 // and that a diagnostic still lands on the right source line after the
 // presentation fence is unwrapped.
 
-import { existsSync, readdirSync, writeFileSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, writeFileSync, readFileSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
@@ -163,7 +164,8 @@ test('a line comment outside a JSDoc block is not an example', () => {
 
 test('the gate walks the SDK source, not a hand-written list', () => {
   const source = readFileSync(SCRIPT, 'utf8')
-  assert.match(source, /walkFiles\(join\(REPO_ROOT, 'packages', 'jssdk', 'src'\)/)
+  assert.match(source, /process\.env\.JSDOC_TYPECHECK_SRC \|\| join\(REPO_ROOT, 'packages', 'jssdk', 'src'\)/)
+  assert.match(source, /walkFiles\(SRC_DIR,/)
   assert.match(source, /extension: '\.ts'/)
 })
 
@@ -178,21 +180,30 @@ test('a deliberate type error in an @example fails the gate', { skip: SKIP }, ()
   // Verified by injection rather than inspection: the acceptance criterion of
   // #439 is that a broken example cannot reach main, and the only proof of that
   // is watching a broken one fail.
-  const target = join(REPO_ROOT, 'packages', 'jssdk', 'src', 'tools', 'index.ts')
-  const original = readFileSync(target, 'utf8')
+  // Портим копию во временном каталоге: запись в packages/jssdk/src видна параллельному docs-lint
+  // как изменённый исходник, и он выдаёт ложное предупреждение о свежести страницы.
+  const source = join(REPO_ROOT, 'packages', 'jssdk', 'src', 'tools', 'index.ts')
+  const original = readFileSync(source, 'utf8')
   const marker = ' * const result = getEnumValue('
   assert.ok(original.includes(marker), 'the example this test injects into moved')
 
+  const srcDir = mkdtempSync(join(tmpdir(), 'jsdoc-gate-'))
   try {
+    mkdirSync(join(srcDir, 'tools'))
     writeFileSync(
-      target,
+      join(srcDir, 'tools', 'index.ts'),
       original.replace(marker, ' * const injected: number = \'not a number\'\n' + marker),
       'utf8'
     )
-    const run = spawnSync(process.execPath, [SCRIPT], { cwd: REPO_ROOT, encoding: 'utf8' })
+    const run = spawnSync(process.execPath, [SCRIPT], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      env: { ...process.env, JSDOC_TYPECHECK_SRC: srcDir }
+    })
     assert.equal(run.status, 1, 'the gate passed on an example that does not compile')
     assert.match(run.stdout, /tools\/index\.ts:\d+:\d+ TS2322/)
+    assert.equal(readFileSync(source, 'utf8'), original, 'the test must not touch packages/jssdk/src')
   } finally {
-    writeFileSync(target, original, 'utf8')
+    rmSync(srcDir, { recursive: true, force: true })
   }
 })

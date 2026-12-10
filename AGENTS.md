@@ -1,6 +1,6 @@
 # AGENTS.md
 
-<sub>Последняя сверка: 2026-11-24.</sub>
+<sub>Последняя сверка: 2026-12-10.</sub>
 
 Этот файл — единый источник истины для AI-агентов и людей-контрибьюторов, работающих с репозиторием `@bxshefby/b24jssdk`. Подробные руководства в `.github/contributing/` указаны в соответствующих разделах ниже — загружайте их, только когда они относятся к вашей задаче.
 
@@ -73,7 +73,7 @@ scripts/
 
 Сквозные модули:
 
-- [packages/jssdk/src/core/http](packages/jssdk/src/core/http) — транспорт `AbstractHttp` (на axios), реализующий `TypeHttp`, `AjaxResult` / `AjaxError`, и стек лимитеров: `RateLimiter`, `OperatingLimiter`, `AdaptiveDelayer`, `ParamsFactory`. Шаблоны URL: v2 → `/rest/<method>.json`, v3 → `/rest/v3/<method>`. `Result` и `AjaxResult` — единые возвращаемые типы: постраничная выборка в v2 использует `isMore()` + `getNext(b24.getHttpClient(ApiVersion.v2))`; в v3 `getNext` нет, вместо него `actions.v3.callList.make` / `fetchList.make`. Поля `b24.http` нет — всегда обращайтесь через `b24.getHttpClient(version)`. Учётные данные в теле запросов скрываются до попадания в логгер через [packages/jssdk/src/core/http/redact.ts](packages/jssdk/src/core/http/redact.ts).
+- [packages/jssdk/src/core/http](packages/jssdk/src/core/http) — транспорт `AbstractHttp` (на axios), реализующий `TypeHttp`, `AjaxResult` / `AjaxError`, и стек лимитеров: `RateLimiter`, `OperatingLimiter`, `AdaptiveDelayer`, `ParamsFactory`. Для фрейма и стандартного OAuth endpoint SDK вызывает `/rest/<method>` в v2 и `/rest/api/<method>` в v3. При авторизации вебхуком перед именем метода стоят ID пользователя и ключ. `Result` и `AjaxResult` — единые возвращаемые типы: постраничная выборка в v2 использует `isMore()` + `getNext(b24.getHttpClient(ApiVersion.v2))`; в v3 `getNext` нет, вместо него `actions.v3.callList.make` / `fetchList.make`. Поля `b24.http` нет — всегда обращайтесь через `b24.getHttpClient(version)`. Учётные данные в теле запросов скрываются до попадания в логгер через [packages/jssdk/src/core/http/redact.ts](packages/jssdk/src/core/http/redact.ts).
 - [packages/jssdk/src/helper](packages/jssdk/src/helper) — `B24HelperManager` объединяет вложенные менеджеры `profile`, `app`, `payment`, `license`, `currency` и `options` (каждый наследует [packages/jssdk/src/helper/abstract-helper.ts](packages/jssdk/src/helper/abstract-helper.ts)). `useB24Helper()` — композабл на замыканиях, связывающий жизненный цикл (init/destroy) и подписку клиента Pull. `LicenseManager` автоматически подставляет параметры ограничений для enterprise.
 - [packages/jssdk/src/pullClient](packages/jssdk/src/pullClient) — клиент Pull (push) с коннекторами WebSocket и long-polling, менеджером каналов, JSON-RPC и декодерами protobuf (JS-файлы protobuf исключены из eslint — см. [eslint.config.mjs](eslint.config.mjs)).
 - [packages/jssdk/src/types](packages/jssdk/src/types) — публичные типы и перечисления (CRM, catalog, bizproc, event, placement, pull, payloads и т. д.). Перечисления вроде `EnumCrmEntityTypeId` предпочтительно импортировать из корня пакета.
@@ -96,7 +96,7 @@ scripts/
 | `b24jssdk-filtering` | фильтр v2 с префиксами в ключах (`'>=createdTime'`) и фильтр v3 в виде массива троек (`[['fld','>=',v]]`); операторы; даты через `Text.toB24Format`; правило удаления `order` в `callList` |
 | `b24jssdk-frame-ui` | менеджеры только для iframe: slider / dialog (`selectUser/Users/CRM/Access`) / parent / placement (с `setValue`) / options / auth |
 | `b24jssdk-helpers` | `useB24Helper`, `B24HelperManager`, клиент Pull, форматирование валют, опции приложения и пользователя |
-| `b24jssdk-recipes` | 12 сквозных мини-приложений на TypeScript; типы проверяются в CI через `pnpm run skills:typecheck`, модульные тесты — через `pnpm run skills:test`. Обе команды сначала устанавливают собственные зависимости этого каталога — он намеренно не входит в рабочее пространство, поэтому корневой `pnpm install` их не ставит (см. [README-DEPS.md](skills/b24jssdk-recipes/README-DEPS.md)) |
+| `b24jssdk-recipes` | 13 сквозных мини-приложений на TypeScript; типы проверяются в CI через `pnpm run skills:typecheck`, модульные тесты — через `pnpm run skills:test`. Обе команды сначала устанавливают собственные зависимости этого каталога — он намеренно не входит в рабочее пространство, поэтому корневой `pnpm install` их не ставит (см. [README-DEPS.md](skills/b24jssdk-recipes/README-DEPS.md)) |
 | `b24jssdk-vibecode` | Когда сочетать SDK с HTTP API VibeCode (редко — по умолчанию их держат раздельно) |
 
 Документы по сопровождению и аудиту лежат рядом: `.github/contributing/maintenance.md` (еженедельный сценарий проверки `docs/llms-full.txt`), `.github/contributing/report.md` (опорные факты со ссылками на строки `packages/jssdk/src/...`) и `.github/contributing/suggested-examples.md` (приоритизированные пробелы).
@@ -167,11 +167,11 @@ pnpm vitest run --project jsSdk:unit -t "<test name>"
 
 **CI запускает `jsSdk:unit` автоматически** (`pnpm run package-jssdk:test:run-unit`) — портал не нужен. `jsSdk:integration` и `jsSdk:underLoad` — ваша локальная ответственность: убедитесь, что нужный фильтр тестов зелёный на настоящем портале, прежде чем отправлять изменения.
 
-Ночной workflow **[`smoke-retry.yml`](.github/workflows/smoke-retry.yml)** запускает сценарии проверки политики повторов из `playgrounds/cli` на живом портале. Он переиспользует существующий **секрет репозитория** `NUXT_BITRIX24_TEST_WEBHOOK_URL` (URL вебхука), передавая его в переменную окружения `B24_HOOK`, которую читает CLI, — поэтому новый секрет не нужен; при отсутствии секрета он пропускается с предупреждением и никогда не запускается на pull request. Он завершается ошибкой (ненулевой код) при однозначной регрессии PR #45. См. [playgrounds/cli/README.md](playgrounds/cli/README.md#running-in-ci-nightly).
+Ночной workflow **[`smoke-retry.yml`](.github/workflows/smoke-retry.yml)** запускает сценарии проверки политики повторов из `playgrounds/cli` на живом портале, только в репозитории `bx-shef/b24-js-sdk` и только с ветки `main`. Адрес портала и ключ маскируются в журнале, адрес убирается из выгружаемой трассы. Адрес вебхука он берёт из **секрета репозитория** `B24_HOOK` — того же, что у `live-tests.yml`; при отсутствии секрета он пропускается с предупреждением и никогда не запускается на pull request. Он завершается ошибкой (ненулевой код) при однозначной регрессии PR #45. См. [playgrounds/cli/README.md](playgrounds/cli/README.md#running-in-ci-nightly).
 
 ### Выпуск релиза
 
-Выпуск релиза (повышение версии → журнал изменений → тег → публикация) описан в **[RELEASING.md](RELEASING.md)**. Вкратце: `pnpm run release:bump <version>` синхронно задаёт версию во всех трёх `package.json` (и обновляет lock-файл), а публикация GitHub Release на теге `v<version>` запускает два парных workflow — [`npm-publish-js-sdk.yml`](.github/workflows/npm-publish-js-sdk.yml) (`@bxshefby/b24jssdk`) and [`npm-publish-js-sdk-nuxt.yml`](.github/workflows/npm-publish-js-sdk-nuxt.yml) (`@bxshefby/b24jssdk-nuxt`) — каждый прогоняет CI и затем публикует свой пакет. Публикация использует npm OIDC trusted publishing — `NPM_TOKEN` вести не нужно. Два файла существуют потому, что запись Trusted Publisher каждого пакета в npm привязана к одному точному имени файла workflow; путь объединения см. в RELEASING.md.
+Выпуск релиза описан в **[RELEASING.md](RELEASING.md)**. Вкратце: release-please копит изменения в PR `chore(main): release X.Y.Z`; выпуск — слияние этого PR владельцем (или с его разрешения). После слияния release-please ставит тег и создаёт GitHub Release, а [`release-please.yml`](.github/workflows/release-please.yml) по цепочке запускает [`npm-publish-js-sdk.yml`](.github/workflows/npm-publish-js-sdk.yml) (`@bxshefby/b24jssdk`), затем [`npm-publish-js-sdk-nuxt.yml`](.github/workflows/npm-publish-js-sdk-nuxt.yml) (`@bxshefby/b24jssdk-nuxt`) — каждый прогоняет CI и публикует свой пакет. Публикация использует npm OIDC trusted publishing — `NPM_TOKEN` вести не нужно. Два файла существуют потому, что запись Trusted Publisher каждого пакета в npm привязана к одному точному имени файла workflow. `pnpm run release:bump <version>` — запасной ручной путь (`RELEASING.md`), в обычном выпуске не нужен.
 
 ## Основные соглашения
 
@@ -436,7 +436,7 @@ pnpm vitest run --project jsSdk:unit -t "<test name>"
 - **Читать** чужой репозиторий можно свободно, **писать** — только через issue. Свои правки в чужой код не вносим.
 - **Запрос соседу** — issue в его репозитории (или комментарий в его issue по теме). Первая строка — маркер
   `<!-- bx-shef:request from=bx-shef/b24-js-sdk#<N> -->`, где `<N>` — наш issue или пункт плана; затем чеклист и раздел
-  «Отчитаться». Пункт нашего плана ([#134](https://github.com/bx-shef/b24-js-sdk/issues/134)) получает ссылку на этот issue.
+  «Отчитаться». Наш issue получает ссылку на этот запрос.
 - **Встречный запрос** к нам с маркером `bx-shef:request from=bx-shef/<репо>#<M>` выполняем как обычную задачу. По готовности —
   комментарий в issue-источнике с маркером `<!-- bx-shef:done from=bx-shef/b24-js-sdk#<номер нашего issue> -->`, затем закрываем
   свой issue. Части можно отчитывать отдельно, если в запросе так сказано.
@@ -457,7 +457,7 @@ pnpm vitest run --project jsSdk:unit -t "<test name>"
 
 - [ ] `pnpm run lint:fix` без замечаний
 - [ ] `pnpm run typecheck` проходит
-- [ ] Нужный проект Vitest зелёный на настоящем портале (CI тесты не запускает)
+- [ ] Unit-тесты зелёные (их гоняет CI); если правка касается вызовов портала — нужный проект Vitest зелёный на настоящем портале (живые тесты CI сам не запускает: `live-tests.yml`, ручной запуск из `main`)
 - [ ] Документация обновлена в том же PR, если изменилась публичная поверхность
 - [ ] Если изменился паттерн, описанный в `.github/contributing/*.md`, соответствующее руководство обновлено в том же PR
 - [ ] Если вы трогали `AGENTS.md` или любое руководство в `.github/contributing/`, обновите отметку «Последняя сверка» (`Last reviewed`) вверху до сегодняшней даты

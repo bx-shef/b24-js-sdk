@@ -59,9 +59,12 @@ jobs:
       - name: Check the API Reference index covers every public export
         run: node scripts/check-api-reference-index.mjs
 
-      # По одному файлу: jsdoc-typecheck-blocks и contributing-typecheck-blocks на время проверки
-      # портят настоящие файлы (tools/index.ts, руководство), а docs-lint --strict в соседнем процессе
-      # считает их изменёнными «сейчас» и краснеет. Параллельно гонка — 8 с, по одному — ~18 с.
+      - name: Check npm package references in docs and skills
+        run: node scripts/check-npm-refs.mjs
+
+      # По одному файлу: несколько тестов запускают настоящие ворота проверки блоков, а те делят
+      # каталоги .docs-typecheck/tmp и подобные — параллельно один стирает каталог другого. В рабочее
+      # дерево тесты не пишут: ошибку ворота проверяют на копии (JSDOC_TYPECHECK_SRC, CONTRIBUTING_TYPECHECK_SRC).
       - name: Test docs-lint scripts
         run: node --test --test-concurrency=1 "scripts/__tests__/**/*.test.mjs"
 
@@ -404,6 +407,11 @@ jobs:
         # failure, and the one an upstream sync or a head-ordering change would
         # otherwise ship silently. See .github/contributing/docs-csp.md.
         run: node scripts/check-docs-csp-present.mjs
+
+      - name: Check the Markdown versions of the pages
+        # /raw/…md and llms-full.txt are what agents read: no render attributes,
+        # no unexpanded page lists, no code fence glued to a list item (#238).
+        run: node scripts/check-docs-raw-md.mjs
 
       - name: Create Pages artifact
         if: github.repository == 'bitrix24/b24jssdk' && github.workflow == 'ci' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')

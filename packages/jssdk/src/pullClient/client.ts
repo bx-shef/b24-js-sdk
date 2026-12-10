@@ -80,7 +80,7 @@ export class PullClient implements ConnectorParent {
     mid: null,
     tag: null,
     time: null,
-    history: {},
+    history: Object.create(null),
     lastMessageIds: [],
     messageCount: 0
   }
@@ -727,7 +727,8 @@ export class PullClient implements ConnectorParent {
           } else {
             this._connectionType = this.isWebSocketAllowed() ? ConnectionType.WebSocket : ConnectionType.LongPolling
           }
-          this.updateWatch(true)
+          // As the core: the first extend goes on the regular interval, not in 5 s (#61)
+          this.updateWatch()
           this.startCheckConfig()
 
           this.connect().then(
@@ -826,6 +827,14 @@ export class PullClient implements ConnectorParent {
         if (denied) {
           this.stopCheckConfig()
           this.onCustomEvent('onPullError', ['AUTHORIZE_ERROR'])
+          // The core fires the BX event onPullError, which nobody listens to in the SDK: emit an Error
+          // event, otherwise a subscriber only sees `offline`, the same as a network drop (#61)
+          this.getLogger().error('Pull: the portal refused the push-server config (AUTHORIZE_ERROR); the client stays offline', { code: error?.code, status: error?.status }).catch(() => {})
+          try {
+            this.emit({ type: SubscriptionType.Error, data: { error: 'AUTHORIZE_ERROR' } })
+          } catch (callbackError) {
+            this.getLogger().error('Pull: an Error subscriber threw', { message: (callbackError as Error)?.message }).catch(() => {})
+          }
         }
       }
     )
@@ -923,7 +932,7 @@ export class PullClient implements ConnectorParent {
    * application REST surface, and an application's Pull client is documented
    * as receive-only, with its back end publishing through
    * `pull.application.event.add`. See
-   * {@link https://apidocs.bitrix24.ru/api-reference/interactivity/push-and-pull-in-browser.html}.
+   * {@link https://apidocs.bitrix24.ru/settings/interactivity/push-and-pull-in-browser.html}.
    *
    * Rejects with `JSSDK_PULL_PUBLIC_IDS_UNAVAILABLE` when that lookup fails.
    * Until 3.0.0 it resolved instead, and the message was dropped by the push
@@ -960,8 +969,16 @@ export class PullClient implements ConnectorParent {
     params: any,
     expiry?: number
   ): Promise<any> {
+    if (!Array.isArray(users)) {
+      throw new TypeError(`${getDateForLog()}: Pull.sendMessage: users must be an array`)
+    }
+    const recipients = users.map(Number)
+    if (recipients.some(id => !Number.isSafeInteger(id) || id <= 0)) {
+      throw new TypeError(`${getDateForLog()}: Pull.sendMessage: every user id must be a positive integer`)
+    }
     const message = {
-      userList: users,
+      // As the core does (`users.map(Number)`): the push server matches recipients by numeric id (#61)
+      userList: recipients,
       body: {
         module_id: moduleId,
         command: command,
@@ -1148,7 +1165,8 @@ export class PullClient implements ConnectorParent {
    * @returns {Promise}
    */
   public async ping(timeout: number = 5): Promise<void> {
-    return this._jsonRpcAdapter?.executeOutgoingRpcCommand(
+    // Before start(): reject instead of a "successful" ping with no connection (#61)
+    return this.requireJsonRpcAdapter().executeOutgoingRpcCommand(
       RpcMethod.Ping,
       {},
       timeout
@@ -1165,8 +1183,9 @@ export class PullClient implements ConnectorParent {
     callback: UserStatusCallback
   ): Promise<void> {
     return new Promise((resolve, reject) => {
-      this._jsonRpcAdapter
-        ?.executeOutgoingRpcCommand(RpcMethod.SubscribeStatusChange, {
+      // Before start(): reject; with `?.` the promise never settled (#61)
+      this.requireJsonRpcAdapter()
+        .executeOutgoingRpcCommand(RpcMethod.SubscribeStatusChange, {
           userId
         })
         .then(() => {
@@ -1198,8 +1217,10 @@ export class PullClient implements ConnectorParent {
         userId
       ].filter(cb => cb !== callback)
 
-      if (this._userStatusCallbacks[userId].length === 0) {
-        return this._jsonRpcAdapter?.executeOutgoingRpcCommand(
+      // Without the adapter the client never connected, so the server holds no subscription to drop:
+      // removing the callback locally is the whole job (#61)
+      if (this._userStatusCallbacks[userId].length === 0 && this._jsonRpcAdapter) {
+        return this._jsonRpcAdapter.executeOutgoingRpcCommand(
           RpcMethod.UnsubscribeStatusChange,
           {
             userId
@@ -1447,7 +1468,8 @@ export class PullClient implements ConnectorParent {
       return false
     }
 
-    return this._config.server.websocket_enabled
+    // The config may omit the flag: as the core (`=== true`), anything but true means no WebSocket (#61)
+    return this._config.server.websocket_enabled === true
   }
 
   public isPublishingSupported(): boolean {
@@ -1619,7 +1641,9 @@ export class PullClient implements ConnectorParent {
       } else if (moduleId === 'pull') {
         this.handleInternalPullEvent(command, message)
       } else if (moduleId == 'online') {
-        if ((message?.extra?.server_time_ago || 0) < 240) {
+        // As the core (`server_time_ago < 240`): an event without the server time is dropped, not delivered as fresh (#61)
+        const serverTimeAgo = message?.extra?.server_time_ago
+        if (serverTimeAgo !== undefined && serverTimeAgo < 240) {
           this.onCustomEvent(
             'onPullOnlineEvent',
             [command, message.params, message.extra],
@@ -1945,12 +1969,15 @@ export class PullClient implements ConnectorParent {
         Object.prototype.hasOwnProperty.call(this._userStatusCallbacks, userId)
         && this._userStatusCallbacks[userId]!.length > 0
       ) {
+        // Keys of the map are strings; the push server expects a number, as the core sends (#61)
         this._jsonRpcAdapter?.executeOutgoingRpcCommand(
           RpcMethod.SubscribeStatusChange,
           {
-            userId: userId
+            userId: Number(userId)
           }
-        )
+        ).catch((error) => {
+          this.getLogger().warning('Pull: could not restore a user status subscription after reconnect', { userId, code: error?.code, message: error?.message }).catch(() => {})
+        })
       }
     }
   }
@@ -3011,13 +3038,15 @@ export class PullClient implements ConnectorParent {
               params: { tags: watchTags }
             })
             .then((response: AjaxResult) => {
-              /**
-               * @memo test this
-               */
-              const updatedTags: NumberString[] = (response.getData() as SuccessPayload<NumberString[]>).result as any
-
-              for (const tagId of updatedTags) {
-                this.clearWatch(tagId)
+              // The portal answers `{ tag: true|false }` (CPullWatch::Extend): false — the tag is gone and is
+              // no longer extended. Iterating it as an array threw, so tags were never cleared (#61).
+              const result = (response.getData() as SuccessPayload<Record<string, boolean>>)?.result
+              if (result && typeof result === 'object') {
+                for (const [tagId, extended] of Object.entries(result)) {
+                  if (!extended) {
+                    this.clearWatch(tagId as NumberString)
+                  }
+                }
               }
 
               this.updateWatch()
@@ -3192,14 +3221,16 @@ export class PullClient implements ConnectorParent {
     module_id: string
     command: string
   }): void {
-    if (!this._session.history[message.module_id]) {
-      this._session.history[message.module_id] = {}
+    // Module and command names come from the push server: own-key checks and null-prototype maps keep a
+    // `__proto__` / `constructor` name from reaching Object.prototype (#61)
+    const history = this._session.history
+    const moduleId = String(message.module_id)
+    const command = String(message.command)
+    if (!Object.prototype.hasOwnProperty.call(history, moduleId)) {
+      history[moduleId] = Object.create(null)
     }
-    if (!this._session.history[message.module_id][message.command]) {
-      this.session.history[message.module_id][message.command] = 0
-    }
-
-    this._session.history[message.module_id][message.command]++
+    const commands = history[moduleId]
+    commands[command] = (Object.prototype.hasOwnProperty.call(commands, command) ? commands[command] : 0) + 1
 
     this._session.messageCount++
   }

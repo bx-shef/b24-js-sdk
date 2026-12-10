@@ -36,7 +36,7 @@ const features = [
         <p class="font-semibold text-label mb-1.5">
           {{ feature.title }}
         </p>
-        <p class="text-sm text-muted">
+        <p class="text-sm text-description">
           {{ feature.text }}
         </p>
       </B24Card>
