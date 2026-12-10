@@ -1,6 +1,6 @@
 # AGENTS.md
 
-<sub>Последняя сверка: 2026-12-09.</sub>
+<sub>Последняя сверка: 2026-12-10.</sub>
 
 Этот файл — единый источник истины для AI-агентов и людей-контрибьюторов, работающих с репозиторием `@bxshefby/b24jssdk`. Подробные руководства в `.github/contributing/` указаны в соответствующих разделах ниже — загружайте их, только когда они относятся к вашей задаче.
 
@@ -73,7 +73,7 @@ scripts/
 
 Сквозные модули:
 
-- [packages/jssdk/src/core/http](packages/jssdk/src/core/http) — транспорт `AbstractHttp` (на axios), реализующий `TypeHttp`, `AjaxResult` / `AjaxError`, и стек лимитеров: `RateLimiter`, `OperatingLimiter`, `AdaptiveDelayer`, `ParamsFactory`. Шаблоны URL: v2 → `/rest/<method>.json`, v3 → `/rest/v3/<method>`. `Result` и `AjaxResult` — единые возвращаемые типы: постраничная выборка в v2 использует `isMore()` + `getNext(b24.getHttpClient(ApiVersion.v2))`; в v3 `getNext` нет, вместо него `actions.v3.callList.make` / `fetchList.make`. Поля `b24.http` нет — всегда обращайтесь через `b24.getHttpClient(version)`. Учётные данные в теле запросов скрываются до попадания в логгер через [packages/jssdk/src/core/http/redact.ts](packages/jssdk/src/core/http/redact.ts).
+- [packages/jssdk/src/core/http](packages/jssdk/src/core/http) — транспорт `AbstractHttp` (на axios), реализующий `TypeHttp`, `AjaxResult` / `AjaxError`, и стек лимитеров: `RateLimiter`, `OperatingLimiter`, `AdaptiveDelayer`, `ParamsFactory`. Для фрейма и стандартного OAuth endpoint SDK вызывает `/rest/<method>` в v2 и `/rest/api/<method>` в v3. При авторизации вебхуком перед именем метода стоят ID пользователя и ключ. `Result` и `AjaxResult` — единые возвращаемые типы: постраничная выборка в v2 использует `isMore()` + `getNext(b24.getHttpClient(ApiVersion.v2))`; в v3 `getNext` нет, вместо него `actions.v3.callList.make` / `fetchList.make`. Поля `b24.http` нет — всегда обращайтесь через `b24.getHttpClient(version)`. Учётные данные в теле запросов скрываются до попадания в логгер через [packages/jssdk/src/core/http/redact.ts](packages/jssdk/src/core/http/redact.ts).
 - [packages/jssdk/src/helper](packages/jssdk/src/helper) — `B24HelperManager` объединяет вложенные менеджеры `profile`, `app`, `payment`, `license`, `currency` и `options` (каждый наследует [packages/jssdk/src/helper/abstract-helper.ts](packages/jssdk/src/helper/abstract-helper.ts)). `useB24Helper()` — композабл на замыканиях, связывающий жизненный цикл (init/destroy) и подписку клиента Pull. `LicenseManager` автоматически подставляет параметры ограничений для enterprise.
 - [packages/jssdk/src/pullClient](packages/jssdk/src/pullClient) — клиент Pull (push) с коннекторами WebSocket и long-polling, менеджером каналов, JSON-RPC и декодерами protobuf (JS-файлы protobuf исключены из eslint — см. [eslint.config.mjs](eslint.config.mjs)).
 - [packages/jssdk/src/types](packages/jssdk/src/types) — публичные типы и перечисления (CRM, catalog, bizproc, event, placement, pull, payloads и т. д.). Перечисления вроде `EnumCrmEntityTypeId` предпочтительно импортировать из корня пакета.

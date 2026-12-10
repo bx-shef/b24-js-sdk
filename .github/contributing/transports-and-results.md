@@ -1,6 +1,6 @@
 # Транспорты и результаты
 
-<sub>Последняя проверка: 2026-09-08.</sub>
+<sub>Последняя проверка: 2026-12-10.</sub>
 
 > **Зеркало для агентов:** та же область с точки зрения агентов, пишущих код использования, лежит в [`skills/b24jssdk-rest/SKILL.md`](../../skills/b24jssdk-rest/SKILL.md), [`skills/b24jssdk-filtering/SKILL.md`](../../skills/b24jssdk-filtering/SKILL.md) и [`skills/b24jssdk-core/SKILL.md`](../../skills/b24jssdk-core/SKILL.md). Держите это руководство и эти навыки синхронными, когда меняется базовый API.
 
@@ -135,12 +135,12 @@ if (err instanceof AjaxError) {
 
 Два транспорта, одна общая база. Оба принадлежат `AbstractB24` и доступны через `b24.getHttpClient(ApiVersion.v2)` / `b24.getHttpClient(ApiVersion.v3)`. Поля **`b24.http` нет** — всегда обращайтесь через `getHttpClient(version)`, чтобы выбирался правильный транспорт / стек лимитеров.
 
-| Транспорт | Файл | Форма конечной точки |
+| Транспорт | Файл | Путь метода для фрейма и стандартного OAuth endpoint |
 | --- | --- | --- |
-| v2 | `packages/jssdk/src/core/http/v2.ts` | `https://<portal>/rest/<method>.json` (устаревшая, устаревание идёт) |
-| v3 | `packages/jssdk/src/core/http/v3.ts` | `https://<portal>/rest/v3/<method>` (новые маршруты, внедрение идёт — см. [apidocs.bitrix24.com/api-reference/rest-v3](https://apidocs.bitrix24.com/api-reference/rest-v3.html)) |
+| v2 | `packages/jssdk/src/core/http/v2.ts` | `/rest/<method>` |
+| v3 | `packages/jssdk/src/core/http/v3.ts` | `/rest/api/<method>` (новые маршруты, внедрение идёт — см. [apidocs.bitrix24.com/api-reference/rest-v3](https://apidocs.bitrix24.com/api-reference/rest-v3.html)) |
 
-Когда метод доступен **и** в v2, и в v3, SDK пишет предупреждение, призывающее перейти на v3. Не заглушайте это предупреждение.
+Для вебхука `AuthHook` добавляет ID пользователя и ключ после `/rest` либо `/rest/api`. Версию выбирает вызывающий код через `actions.v2` или `actions.v3`; доступность метода в выбранной версии определяет портал.
 
 Выбор транспорта при добавлении действий:
 
