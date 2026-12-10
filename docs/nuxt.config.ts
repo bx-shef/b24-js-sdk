@@ -1,6 +1,7 @@
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { createResolver } from '@nuxt/kit'
+import githubLight from '@shikijs/themes/github-light-high-contrast'
 import pkg from '../package.json'
 import { withoutTrailingSlash } from 'ufo'
 import { rolldownFileUrl } from './build/rolldown-file-url'
@@ -62,6 +63,26 @@ const prodUrl = process?.env.NUXT_PUBLIC_SITE_URL ?? ''
 const baseUrl = process?.env.NUXT_PUBLIC_BASE_URL ?? ''
 const canonicalUrl = process?.env.NUXT_PUBLIC_CANONICAL_URL ?? ''
 const gitUrl = process?.env.NUXT_PUBLIC_GIT_URL ?? ''
+// Вложенные плашки B24 UI затемняют светлый фон. Используем более тёмные
+// оттенки для операторов, типов, функций и комментариев на этом фоне.
+const lightCodeTheme = {
+  ...githubLight,
+  name: 'sdk-light',
+  settings: githubLight.tokenColors ?? [],
+  colorReplacements: {
+    '#a0111f': '#700c17',
+    '#702c00': '#522000',
+    '#622cbc': '#462087',
+    '#66707b': '#343a40',
+    '#4b535d': '#343a40',
+    '#023b95': '#022d70'
+  }
+}
+const highlightTheme = {
+  default: lightCodeTheme,
+  dark: 'github-dark-high-contrast'
+}
+
 export default defineNuxtConfig({
   modules: [
     // '@bxshefby/b24jssdk-nuxt',
@@ -121,7 +142,8 @@ export default defineNuxtConfig({
     build: {
       markdown: {
         highlight: {
-          langs: ['bash', 'ts', 'typescript', 'diff', 'vue', 'tsx', 'jsx', 'json', 'yml', 'css', 'mdc', 'blade', 'edge']
+          langs: ['bash', 'ts', 'typescript', 'diff', 'vue', 'tsx', 'jsx', 'json', 'yml', 'css', 'mdc', 'blade', 'edge'],
+          theme: highlightTheme
         }
       }
     }
@@ -129,6 +151,8 @@ export default defineNuxtConfig({
 
   mdc: {
     highlight: {
+      theme: { ...highlightTheme, default: lightCodeTheme.name },
+      themes: [lightCodeTheme],
       noApiRoute: false
     }
   },
