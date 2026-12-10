@@ -395,7 +395,7 @@ pnpm --filter @bxshefby/b24jssdk-cli dev smoke-retry --scenario=all --taskId=201
 
 ### Running in CI (nightly)
 
-[`.github/workflows/smoke-retry.yml`](../../.github/workflows/smoke-retry.yml) runs these scenarios on a nightly schedule (and on manual **Run workflow** dispatch) against a real portal. It reuses the repository's existing **`NUXT_BITRIX24_TEST_WEBHOOK_URL`** secret (a webhook URL — the same value local dev puts in `B24_HOOK`), mapping it onto the `B24_HOOK` env var the CLI reads, so **no new secret is needed**. (The `NUXT_*` prefix is a misnomer — the secret is consumed SDK-wide; renaming it to `B24_HOOK` is a possible follow-up.)
+[`.github/workflows/smoke-retry.yml`](../../.github/workflows/smoke-retry.yml) runs these scenarios on a nightly schedule (and on manual **Run workflow** dispatch from `main`) against a real portal, only in the `bx-shef/b24-js-sdk` repository. The portal host and webhook key are masked in the log, and the host is replaced with `<portal>` in the uploaded trace. It passes the **`B24_HOOK`** repository secret (a webhook URL, the same one `live-tests.yml` uses) to the CLI.
 
 Without that secret the workflow logs a warning and skips (it never runs on pull requests, so forks are unaffected). The full trace is published as the `smoke-retry-log` artifact. Trigger an ad-hoc run from **Actions → smoke-retry → Run workflow** and pick a `scenario`.
 

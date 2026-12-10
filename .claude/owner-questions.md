@@ -70,6 +70,8 @@
 - 2026-11-24 — Публикация — Docker на своём сервере.
 - 2026-11-24 — Уровни ревью по `review-bootstrap.md`; автоматика bitrix24 (релизы, npm, smoke,
   Pages, PR Dependabot) в форке выключена.
+- 2026-12-09 — Ночная проверка повторов `smoke-retry.yml` в форке включена (владелец): идёт с main на
+  нашем портале, секрет `B24_HOOK`.
 - 2026-11-24 — zod 3 (GHSA-mrhx-c7xc-m3w5) в `@nuxt/content` — исключение `auditConfig.ignoreGhsas`
   в `pnpm-workspace.yaml`, убрать при переходе `@nuxt/content` на zod 4.
 - 2026-11-24 — Мерж после нужных проверок — без ожидания владельца.

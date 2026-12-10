@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Форк bx-shef/b24-js-sdk: автоматика bitrix24 (ночной smoke, GitHub Pages, PR Dependabot)
+// Форк bx-shef/b24-js-sdk: автоматика bitrix24 (GitHub Pages, PR Dependabot)
 // здесь выключена условием github.repository и нулевыми лимитами. Слияние из bitrix24 может молча снять
 // защиту при разрешении конфликта — этот тест краснеет, если условие пропало.
 //
@@ -101,7 +101,7 @@ for (const file of RELEASE.filter(f => f.includes('npm-publish'))) {
 }
 
 const EXPECTED = {
-  '.github/workflows/smoke-retry.yml': 1,
+  '.github/workflows/smoke-retry.yml': 0,
   '.github/workflows/ci.yml': 4 // Setup Pages, Create и Upload Pages artifact, deploy
 }
 
@@ -110,6 +110,17 @@ for (const [file, n] of Object.entries(EXPECTED)) {
     assert.equal(count(read(file), GUARD), n)
   })
 }
+
+// Ночная проверка повторов идёт в нашем репозитории на нашем портале — тем же секретом, что живые тесты.
+test('smoke-retry.yml: ночь идёт в форке с секретом B24_HOOK', () => {
+  const s = read('.github/workflows/smoke-retry.yml')
+  // Строка целиком: дописанное `|| true` снимет защиту, а подстрока его пропустит.
+  assert.match(job(s, 'smoke'), /^ {4}if: github\.repository == 'bx-shef\/b24-js-sdk' && github\.ref == 'refs\/heads\/main'$/m)
+  assert.equal(count(s, '${{ secrets.B24_HOOK }}'), 3) // проверка секрета, запуск, чистка трассы
+  assert.match(s, /::add-mask::\$host/)
+  assert.match(s, /persist-credentials: false/)
+  assert.doesNotMatch(s, /NUXT_BITRIX24_TEST_WEBHOOK_URL/)
+})
 
 test('dependabot.yml: свои PR Dependabot выключены', () => {
   const s = read('.github/dependabot.yml')
@@ -439,4 +450,12 @@ test('сайт: og:url рядом с canonical, og:locale ru_RU, ссылка н
   assert.match(read('docs/app/app.vue'), /ogLocale: 'ru_RU'/, 'нет og:locale ru_RU')
   const footer = read('docs/app/components/Footer.vue')
   assert.ok(footer.includes('const upstreamUrl = \'https://github.com/bitrix24/b24jssdk\'') && footer.includes(':to="upstreamUrl"'), '«Основано на» не ведёт на bitrix24/b24jssdk')
+})
+
+test('значок для экрана телефона: ссылка в <head> и сам файл 180×180 (#241)', () => {
+  const config = read('docs/nuxt.config.ts')
+  assert.match(config, /rel: 'apple-touch-icon', href: `\$\{baseUrl\}\/apple-touch-icon\.png`/)
+  const png = readFileSync(join(ROOT, 'docs/public/apple-touch-icon.png'))
+  assert.equal(png.subarray(1, 4).toString(), 'PNG')
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [180, 180])
 })
