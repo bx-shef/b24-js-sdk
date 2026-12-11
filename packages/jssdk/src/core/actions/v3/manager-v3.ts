@@ -8,6 +8,7 @@ import { FetchListV3 } from './fetch-list'
 import { CallTailV3 } from './call-tail'
 import { FetchTailV3 } from './fetch-tail'
 import { AggregateV3 } from './aggregate'
+import { ListWithCountV3 } from './list-with-count'
 import { BatchV3 } from './batch'
 import { BatchByChunkV3 } from './batch-by-chunk'
 import { DeferredBatchV3 } from './deferred-batch'
@@ -17,6 +18,7 @@ const callListName = Symbol('callList_V3')
 const fetchListName = Symbol('fetchList_V3')
 const callTailName = Symbol('callTail_V3')
 const fetchTailName = Symbol('fetchTail_V3')
+const listWithCountName = Symbol('listWithCount_V3')
 const aggregateName = Symbol('aggregate_V3')
 const batchName = Symbol('batch_V3')
 const batchByChunkName = Symbol('batchByChunk_V3')
@@ -78,6 +80,13 @@ export class ActionsManagerV3 {
       this._mapActions.set(fetchTailName, new FetchTailV3(this._b24, this._logger))
     }
     return this._mapActions.get(fetchTailName)! as FetchTailV3
+  }
+
+  get listWithCount(): ListWithCountV3 {
+    if (!this._mapActions.has(listWithCountName)) {
+      this._mapActions.set(listWithCountName, new ListWithCountV3(this._b24, this._logger))
+    }
+    return this._mapActions.get(listWithCountName)! as ListWithCountV3
   }
 
   get aggregate(): AggregateV3 {

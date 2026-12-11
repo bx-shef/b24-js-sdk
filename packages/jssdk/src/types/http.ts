@@ -252,6 +252,8 @@ export type TypeHttpOptions = Pick<
  * or in `ajaxClient.defaults`.
  */
 export type TypeCallOptions = {
+  /** Disable transport retries for this request, without changing concurrent calls. */
+  retry?: false
   /**
    * `Idempotency-Key` header for a `restApi:v3` write.
    *

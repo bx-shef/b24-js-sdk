@@ -131,6 +131,15 @@ await $b24.actions.v3.call.make({ method: 'tasks.task.list', params: { filter } 
 
 > Внутри **пакетного запроса v3 (batch)** значение фильтра может ссылаться на вывод более раннего команды через маркер `$ref`/`$refArray` — стройте их с помощью `BatchRefV3` (`import { BatchRefV3 } from '@bxshefby/b24jssdk'`), например `['id', 'in', BatchRefV3.refArray('tasks.id')]`. Подстановку выполняет сервер; см. навык `b24jssdk-rest` / документацию по пакетным запросам v3.
 
+## Перенос существующего фильтра v2
+
+В опубликованном SDK 3.4.2 этого помощника ещё нет.
+
+Вызывайте `convertFilterV2toV3` из `@bxshefby/b24jssdk` после выбора метода v3 и
+проверки имён полей. При коде `JSSDK_FILTER_V2_TO_V3_UNSUPPORTED` исходный фильтр
+остаётся пригоден для v2. Это относится и к поиску по подстроке `%`, и к
+неоднозначному условию внутри группы. [Поддерживаемые формы](https://b24-js-sdk.bx-shef.by/docs/actions/filtering/)
+
 ## Правило `order` для callList / fetchList
 
 И `actions.v{2,3}.callList.make`, и `fetchList.make` **удаляют переданный пользователем `order`** и принудительно ставят `{ [cursorIdKey]: 'ASC' }` (где `cursorIdKey` по умолчанию равен `idKey`), потому что действие использует курсорную постраничную выборку по ключу. Если вы передадите `order`, SDK запишет предупреждение (`callList.make: user-provided 'order' parameter is ignored…`) и отбросит его (см. предупреждение про `order` в `packages/jssdk/src/core/actions/v2/call-list.ts` и его аналог для v3).

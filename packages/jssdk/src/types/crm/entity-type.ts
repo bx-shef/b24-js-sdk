@@ -49,3 +49,26 @@ export function getEnumCrmEntityTypeShort(id: EnumCrmEntityTypeId): EnumCrmEntit
   const key = EnumCrmEntityTypeId[id] as keyof typeof EnumCrmEntityTypeShort
   return EnumCrmEntityTypeShort[key] || EnumCrmEntityTypeShort.undefined
 }
+
+/** Standard v3 CRM item segments used by the MCP consumer. Other types require portal discovery. */
+const standardCrmSegments = new Map<number, string>([
+  [EnumCrmEntityTypeId.lead, 'lead'],
+  [EnumCrmEntityTypeId.deal, 'deal'],
+  [EnumCrmEntityTypeId.contact, 'contact'],
+  [EnumCrmEntityTypeId.company, 'company'],
+  [EnumCrmEntityTypeId.quote, 'quote'],
+  [EnumCrmEntityTypeId.invoice, 'smartinvoice']
+])
+
+/** A known segment identifies the entity. Method availability is portal- and role-specific. */
+export function crmSegment(entityTypeId: number): string | undefined {
+  return standardCrmSegments.get(entityTypeId)
+}
+
+/** Resolve a standard segment without guessing IDs for dynamic types. */
+export function entityTypeId(segment: string): number | undefined {
+  for (const [id, name] of standardCrmSegments) {
+    if (name === segment) return id
+  }
+  return undefined
+}
