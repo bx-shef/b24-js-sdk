@@ -8,6 +8,7 @@ const exampleMap = examples as Record<string, { content: string }>
 export default defineMcpTool({
   title: 'Пример кода',
   description: 'Код готового примера JS SDK по имени. Без имени — список всех примеров. Рецепты целиком (/docs/examples/…) открывает b24-jssdk-get-documentation-page.',
+  outputSchema: knowledgeOutput,
   annotations: {
     readOnlyHint: true,
     destructiveHint: false,
