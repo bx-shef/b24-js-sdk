@@ -8,10 +8,13 @@ import { tmpdir } from 'node:os'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
+import { createRequire } from 'node:module'
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { collectBlockChildren, replaceWithPageList } from '../../docs/server/utils/markdownBlocks.ts'
 
 const SCRIPT = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'check-docs-raw-md.mjs')
+const requireFromDocs = createRequire(new URL('../../docs/package.json', import.meta.url))
 
 function run(pages, llmsFull) {
   const root = mkdtempSync(join(tmpdir(), 'raw-md-'))
@@ -52,8 +55,29 @@ test('className на HTML-элементе (сноски) — ошибка', () 
 })
 
 test('нераскрытый pages-list — ошибка', () => {
-  const { code } = run({ 'a.md': '<pages-list section="actions" category="actions"></pages-list>\n' })
+  const { code, out } = run({ 'a.md': '<pages-list section="actions" category="missing"></pages-list>\n' })
   assert.equal(code, 1)
+  assert.match(out, /raw\/docs\/a\.md:1: an empty or unexpanded documentation list/)
+})
+
+test('после преобразования пустые вложенные списки остаются видимы проверке сборки', async () => {
+  const { stringify } = await import(requireFromDocs.resolve('minimark/stringify'))
+  const emptySection = ['pages-list', { section: 'actions', category: 'missing' }]
+  const emptyRecipes = ['recipe-catalog', {}]
+  replaceWithPageList(emptySection, [])
+  replaceWithPageList(emptyRecipes, [])
+  const value = collectBlockChildren([['div', {}, emptySection, ['p', {}, 'Рецепты'], ['steps', {}, emptyRecipes]]])
+  const doc = { type: 'minimark', value }
+  const { code, out } = run({ 'a.md': stringify(doc, { format: 'markdown/html' }) }, stringify(doc, { format: 'markdown/mdc' }))
+  assert.equal(code, 1)
+  assert.match(out, /raw\/docs\/a\.md:1: an empty or unexpanded documentation list/)
+  assert.match(out, /llms-full\.txt:1: an empty or unexpanded documentation list/)
+  assert.match(out, /4 problem\(s\) in 2 file\(s\)/)
+})
+
+test('раскрытые ссылки раздела проходят проверку', () => {
+  const { code, out } = run({ 'a.md': '## Действия\n\n- [Вызов метода](/raw/docs/actions/call.md)\n' })
+  assert.equal(code, 0, out)
 })
 
 test('ограждение кода, приклеенное к пункту списка, — ошибка', () => {

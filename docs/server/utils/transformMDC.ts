@@ -8,6 +8,9 @@ import examples from '#code-example/nitro'
 // it used to reach `prepareCode` through the `useB24` composable, which builds
 // B24Hook / B24Frame and reads useRuntimeConfig().
 import { prepareCode } from '../../app/utils/codeTransform'
+import { pageTitle, recipeTitle, selectRecipePages, selectSectionPages } from '../../shared/documentationPages'
+import { collectBlockChildren, replaceWithPageList } from './markdownBlocks'
+import { processLinks } from './markdownLinks'
 import { flattenMarkers, flattenRestApiVersionChildren } from './restApiVersionBlocks'
 import { stripRenderAttrs } from './stripRenderAttrs'
 
@@ -16,9 +19,8 @@ import { stripRenderAttrs } from './stripRenderAttrs'
  * @see docs/server/routes/raw/[...slug].md.get.ts
  *
  * Forked from upstream `nuxt/ui`, with one deliberate divergence: `processLinks`
- * and `prepareHref` below are local additions with no upstream counterpart (they
- * rewrite links for the `/raw/*.md` mirror and map cross-project links through
- * `B24_DOCS`). Upstream has neither a `/raw` route nor a sibling-project table,
+ * and `prepareHref` in markdownLinks.ts rewrite links for the `/raw/*.md`
+ * mirror and recognize sibling project links. Upstream has neither feature,
  * so a sync of this file can drop them on the floor. Recorded in
  * `.github/contributing/docs-fork.md`.
  */
@@ -26,11 +28,6 @@ import { stripRenderAttrs } from './stripRenderAttrs'
 type Document = {
   title: string
   body: any
-}
-
-const B24_DOCS = {
-  ui: 'https://b24-ui.bx-shef.by/',
-  jsSdk: 'https://b24-js-sdk.bx-shef.by/'
 }
 
 // function getComponentMeta(componentName: string) {
@@ -80,29 +77,6 @@ function visitAndReplace(doc: Document, type: string, handler: (node: any[]) => 
   }, node => node)
 }
 
-const BLOCK_ELEMENTS = new Set([
-  'pre', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-  'ul', 'ol', 'li', 'blockquote', 'table', 'hr'
-])
-
-function collectBlockChildren(nodes: any[]): any[] {
-  const result: any[] = []
-  for (const child of nodes) {
-    if (typeof child === 'string') {
-      if (child.trim()) {
-        result.push(['p', {}, child])
-      }
-    } else if (Array.isArray(child)) {
-      if (BLOCK_ELEMENTS.has(child[0])) {
-        result.push(child)
-      } else {
-        result.push(...collectBlockChildren(child.slice(2)))
-      }
-    }
-  }
-  return result
-}
-
 function replaceWithChildren(node: any[], newChildren: any[]) {
   const collected = collectBlockChildren(newChildren)
   node[0] = '__flatten'
@@ -113,87 +87,7 @@ function replaceWithChildren(node: any[], newChildren: any[]) {
   }
 }
 
-/**
- * MDC body nodes, which are tuples of `[tag, attrs, ...children]` — not DOM
- * nodes. This used to be typed as the global DOM `Node`, which type-checked
- * only because every access below is an index into an `Array.isArray` branch.
- */
-type MdcNode = unknown[]
-
-function processLinks(
-  nodes: MdcNode,
-  baseUrl: string
-) {
-  if (!Array.isArray(nodes)) return
-
-  for (const node of nodes) {
-    if (Array.isArray(node)) {
-      // Only `a` survives to here. The callout tags (`tip`, `note`, …) are
-      // rewritten to blockquotes further up `transformMDC`, before this runs,
-      // so a branch matching `tip` never fired.
-      if (node[0] === 'a' && node[1] && node[1].href) {
-        node[1].href = prepareHref(node[1].href, baseUrl)
-      }
-
-      for (let i = 1; i < node.length; i++) {
-        if (Array.isArray(node[i])) {
-          processLinks([node[i]], baseUrl)
-        }
-      }
-    }
-  }
-}
-
-function prepareHref(
-  href: string,
-  baseUrl: string
-): string {
-  if (href.includes('/raw') || href.endsWith('.md')) {
-    return href
-  }
-
-  const processUrlWithAnchor = (url: string, base: string): string => {
-    const [path, anchor] = url.split('#')
-    // An anchor-only href would otherwise produce `<base>raw/.md#anchor`. No
-    // caller currently reaches this with an empty path — every branch below
-    // requires a `/docs/` segment first — but the guard is what lets the
-    // non-null assertions go away, so the code stops claiming something the
-    // types do not know.
-    if (!path) {
-      return url
-    }
-    const processedPath = path.endsWith('/') ? path.slice(0, -1) + '.md' : path + '.md'
-    return anchor ? `${base}raw/${processedPath}#${anchor}` : `${base}raw/${processedPath}`
-  }
-
-  if (href.startsWith(B24_DOCS.ui) && href.includes('/docs/')) {
-    const path = href.replace(B24_DOCS.ui, '')
-    return processUrlWithAnchor(path, B24_DOCS.ui)
-  }
-
-  if (href.startsWith(B24_DOCS.jsSdk) && href.includes('/docs/')) {
-    const path = href.replace(B24_DOCS.jsSdk, '')
-    return processUrlWithAnchor(path, B24_DOCS.jsSdk)
-  }
-
-  if (href.startsWith('/docs/') && !href.startsWith('http')) {
-    const [path, anchor] = href.split('#')
-    // `path` is non-empty here: the branch is guarded on the `/docs/` prefix.
-    let newHref = path!.startsWith('/') ? path!.slice(1) : path!
-
-    if (newHref.endsWith('/')) {
-      newHref = newHref.slice(0, -1) + '.md'
-    } else if (!newHref.endsWith('.md')) {
-      newHref = newHref + '.md'
-    }
-
-    return anchor ? `${baseUrl}/${newHref}#${anchor}` : `${baseUrl}/${newHref}`
-  }
-
-  return href
-}
-
-export async function transformMDC(event: H3Event, doc: Document): Promise<Document> {
+export async function transformMDC(event: H3Event, doc: Document, { escapeLinkDestinations = false } = {}): Promise<Document> {
   // const componentName = camelCase(doc.title)
 
   const config = useRuntimeConfig()
@@ -398,77 +292,41 @@ export async function transformMDC(event: H3Event, doc: Document): Promise<Docum
   }
 
   // Форк: (#238) `::pages-list` и `::recipe-catalog` на сайте рисуют карточки страниц раздела; в Markdown они
-  // уходили пустыми тегами, и агент не видел, какие страницы в разделе есть. Здесь — те же выборки, что у
-  // `PagesList.vue` и `RecipeCatalog.vue`, списком ссылок «название — описание». Служебный `.navigation`
-  // (настройки раздела) — не страница, в список не попадает (#235).
-  const rawLink = (path: string) => `${config.public.canonicalUrl}${config.public.baseUrl}/raw${path}.md`
-  const stemOrder = (stem?: string) => {
-    const name = (stem ?? '').split('/').pop() ?? ''
-    const num = /^(\d+)\./.exec(name)
-    return [num ? Number(num[1]) : Number.MAX_SAFE_INTEGER, name] as const
-  }
-  const byStem = (a: { stem?: string }, b: { stem?: string }) => {
-    const [na, sa] = stemOrder(a.stem)
-    const [nb, sb] = stemOrder(b.stem)
-    return na - nb || sa.localeCompare(sb)
-  }
-  const byNumber = (a: { stem?: string }, b: { stem?: string }) => stemOrder(a.stem)[0] - stemOrder(b.stem)[0]
+  // уходили пустыми тегами. Общий отбор с `PagesList.vue` и `RecipeCatalog.vue` даёт список ссылок (#258).
+  const rawLink = (path: string) => `${baseUrl}${path}.md`
   // Текст из frontmatter: `[` и `]` сломали бы ссылку «[название](адрес)».
   const escapeLinkText = (text: string) => text.replace(/[\\[\]]/g, '\\$&')
-  // Как `cardTitle` в RecipeCatalog.vue: без «Рецепт:», с заглавной буквы.
-  const recipeTitle = (title?: string) => {
-    const text = (title ?? '').replace(/^(Recipe|Рецепт):\s*/, '')
-    return text.charAt(0).toUpperCase() + text.slice(1)
-  }
-  const isPage = (path?: string) => typeof path === 'string' && !path.split('/').pop()!.startsWith('.')
   const pageItem = (page: { path: string, title?: string, description?: string, navigation?: unknown, restApiVersion?: unknown }) => {
-    const nav = page.navigation as { title?: string } | boolean | undefined
-    const title = (typeof nav === 'object' && nav?.title) ? nav.title : (page.title ?? page.path)
+    const title = pageTitle(page)
     const version = page.restApiVersion === 'rest-api-ver2' ? ' (REST API v2)' : page.restApiVersion === 'rest-api-ver3' ? ' (REST API v3)' : ''
     const item: any[] = ['li', {}, ['a', { href: rawLink(page.path) }, escapeLinkText(title + version)]]
     if (page.description) item.push(` — ${page.description}`)
     return item
   }
-  const toList = (node: any[], items: any[]) => {
-    node[0] = 'ul'
-    node[1] = {}
-    node.length = 2
-    for (const item of items) node.push(item)
-  }
-
   const pagesListNodes: any[] = []
-  visit(doc.body, (node) => {
-    if (Array.isArray(node) && node[0] === 'pages-list') pagesListNodes.push(node)
-    return true
-  }, node => node)
-  for (const node of pagesListNodes) {
-    const section = node[1]?.section
-    const category = node[1]?.category
-    if (!section || !category) continue
-    const pages = await queryCollection(event, 'docs')
-      .where('path', 'LIKE', `/docs/${section}/%`)
-      .where('extension', '=', 'md')
-      .where('category', '=', category)
-      .select('path', 'stem', 'title', 'description', 'navigation', 'restApiVersion')
-      .all()
-    toList(node, (pages as any[]).filter(page => isPage(page.path)).sort(byStem).map(pageItem))
-  }
-
   const recipeNodes: any[] = []
   visit(doc.body, (node) => {
+    if (Array.isArray(node) && node[0] === 'pages-list') pagesListNodes.push(node)
     if (Array.isArray(node) && node[0] === 'recipe-catalog') recipeNodes.push(node)
     return true
   }, node => node)
-  if (recipeNodes.length > 0) {
-    const recipes = await queryCollection(event, 'docs')
-      .where('path', 'LIKE', '/docs/examples/%')
-      .select('path', 'stem', 'title', 'description', 'featured')
+
+  if (pagesListNodes.length || recipeNodes.length) {
+    const pages = await queryCollection(event, 'docs')
+      .select('path', 'stem', 'extension', 'category', 'title', 'description', 'navigation', 'restApiVersion', 'featured')
       .all()
-    const items = (recipes as any[])
-      .filter(recipe => !recipe.featured && recipe.path !== '/docs/examples' && isPage(recipe.path))
-      .sort(byNumber)
-      .map(recipe => pageItem({ ...recipe, title: recipeTitle(recipe.title) }))
-    for (const node of recipeNodes) toList(node, items)
+
+    for (const node of pagesListNodes) {
+      const { section, category } = node[1] ?? {}
+      if (typeof section !== 'string' || typeof category !== 'string') continue
+      replaceWithPageList(node, selectSectionPages(pages, section, category).map(pageItem))
+    }
+    if (recipeNodes.length) {
+      const items = selectRecipePages(pages).map(recipe =>
+        pageItem({ path: recipe.path, title: recipeTitle(recipe.title), description: recipe.description })
+      )
+      for (const node of recipeNodes) replaceWithPageList(node, items)
+    }
   }
 
   // Remove wrapper elements by extracting children content
@@ -606,13 +464,13 @@ export async function transformMDC(event: H3Event, doc: Document): Promise<Docum
   })
 
   for (const child of (Array.isArray(doc.body) ? doc.body : doc.body?.value ?? [])) stripRenderAttrs(child)
-  processLinks(doc.body.value, baseUrl)
-
   // Flatten __flatten markers by splicing their children into parents
   if (Array.isArray(doc.body)) {
     flattenMarkers(doc.body)
+    doc.body = processLinks(doc.body, baseUrl, escapeLinkDestinations)
   } else if (doc.body?.value && Array.isArray(doc.body.value)) {
     flattenMarkers(doc.body.value, 0)
+    doc.body.value = processLinks(doc.body.value, baseUrl, escapeLinkDestinations)
   }
 
   return doc

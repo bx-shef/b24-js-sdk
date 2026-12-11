@@ -1,35 +1,17 @@
 <script setup lang="ts">
+import { recipeTitle, selectRecipePages } from '~~/shared/documentationPages'
+
 // Каталог рецептов с фильтром по области (#134, A4): на главной — только избранные рецепты, полный каталог — здесь,
-// на странице «Примеры». Берутся все страницы /docs/examples/*, кроме введения и избранных (они выше в «Кулинарной книге»).
-// В /raw, llms-full.txt и MCP компонентов нет: там тот же список строит transformMDC.ts (#238) — тот же отбор,
-// порядок по номеру и заголовок без «Рецепт:». Меняете отбор здесь — поменяйте и там.
-
-// Номер в имени файла задаёт порядок: «…/10.error-handling» должен идти после «…/2.…», а не перед ним
-const stemOrder = (stem?: string) => {
-  const seg = (stem ?? '').split('/').pop() ?? ''
-  const n = Number.parseInt(seg, 10)
-  return Number.isNaN(n) ? Number.MAX_SAFE_INTEGER : n
-}
-
-// Без приставки «Рецепт:», с заглавной буквы
-const cardTitle = (title?: string) => {
-  const text = (title ?? '').replace(/^(Recipe|Рецепт):\s*/, '')
-  return text.charAt(0).toUpperCase() + text.slice(1)
-}
+// на странице «Примеры». Отбор и порядок общие с Markdown-версией (#258).
 
 const { data } = await useAsyncData('recipe-catalog', () =>
   queryCollection('docs')
     .where('path', 'LIKE', '/docs/examples/%')
-    .select('title', 'description', 'path', 'stem', 'stack', 'scopes', 'featured')
+    .select('title', 'description', 'path', 'stem', 'extension', 'stack', 'scopes', 'featured')
     .all()
 )
 
-const recipes = computed(() =>
-  [...(data.value ?? [])]
-    // `.navigation.yml` раздела — настройки меню, не рецепт (#235)
-    .filter(recipe => !recipe.featured && recipe.path !== '/docs/examples' && !(recipe.path.split('/').pop() ?? '').startsWith('.'))
-    .sort((a, b) => stemOrder(a.stem) - stemOrder(b.stem))
-)
+const recipes = computed(() => selectRecipePages(data.value ?? []))
 
 const filters = [
   { label: 'Все', value: '' },
@@ -78,7 +60,7 @@ const filtered = computed(() => {
           }"
         >
           <p class="font-semibold text-label">
-            {{ cardTitle(recipe.title) }}
+            {{ recipeTitle(recipe.title) }}
           </p>
           <p class="text-sm text-muted grow">
             {{ recipe.description }}
