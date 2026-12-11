@@ -206,7 +206,7 @@ function closeChat() {
     title="Спросить AI"
     rail
     :style="{ '--sidebar-width': '26rem' }"
-    :b24ui="{ root: 'docs-chat base-mode bg-(--ui-color-gray-02) dark:bg-(--ui-color-base-black-fixed)', header: '', body: 'scrollbar-thin scrollbar-transparent custom-scrollbar-transparent', actions: 'gap-0.5' }"
+    :b24ui="{ root: 'base-mode bg-(--ui-color-gray-02) dark:bg-(--ui-color-base-black-fixed)', header: '', body: 'docs-chat scrollbar-thin scrollbar-transparent custom-scrollbar-transparent', actions: 'gap-0.5' }"
   >
     <template #actions>
       <B24Tooltip v-if="canClear" text="Очистить переписку">
