@@ -29,7 +29,7 @@ const RULES = [
   { re: /\{[^}\n]*className=/, what: 'render attributes `{className=…}` left in the text' },
   { re: /\{rel=/, what: 'link attributes `{rel=…}` left in the text' },
   { re: /<[a-z][\w-]*\s[^>]*\b(?:className|dataFootnotes)=/i, what: 'render attributes on an HTML element (`<section className=…>`)' },
-  { re: /<(?:pages-list|recipe-catalog)\b/, what: 'an unexpanded `<pages-list>` / `<recipe-catalog>` tag' },
+  { re: /<(?:pages-list|recipe-catalog)\b|^\s*(?:>\s*)?:{1,2}(?:pages-list|recipe-catalog)(?=\s|\{|$)/, what: 'an empty or unexpanded documentation list (`pages-list` / `recipe-catalog`)' },
   { test: line => gluedFence(line) !== null, what: 'a code fence glued to the text before it' }
 ]
 

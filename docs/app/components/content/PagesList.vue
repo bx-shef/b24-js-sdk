@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { withoutTrailingSlash } from 'ufo'
+import { pageTitle, selectSectionPages } from '~~/shared/documentationPages'
 
 /**
  * Карточки страниц раздела документации для его обзорной страницы (`0.index.md`).
@@ -14,32 +15,13 @@ const props = defineProps<{
   category: string
 }>()
 
-const { data: pages } = await useAsyncData(`pages-list-${props.section}-${props.category}`, async () => {
-  const rows = await queryCollection('docs')
+const { data } = await useAsyncData(() => `section-pages-${props.section}`, () =>
+  queryCollection('docs')
     .where('path', 'LIKE', `/docs/${props.section}/%`)
-    .where('extension', '=', 'md')
-    .where('category', '=', props.category)
-    .select('path', 'stem', 'title', 'description', 'navigation', 'restApiVersion')
+    .select('path', 'stem', 'extension', 'category', 'title', 'description', 'navigation', 'restApiVersion')
     .all()
-
-  // Порядок как в навигации: по числовому префиксу имени файла, затем по имени.
-  const order = (stem: string) => {
-    const name = stem.split('/').pop() ?? ''
-    const num = /^(\d+)\./.exec(name)
-    return [num ? Number(num[1]) : Number.MAX_SAFE_INTEGER, name] as const
-  }
-
-  return rows.sort((a, b) => {
-    const [na, sa] = order(a.stem)
-    const [nb, sb] = order(b.stem)
-    return na - nb || sa.localeCompare(sb)
-  })
-})
-
-const cardTitle = (page: { title: string, navigation?: unknown }) => {
-  const nav = page.navigation as { title?: string } | boolean | undefined
-  return (typeof nav === 'object' && nav?.title) ? nav.title : page.title
-}
+)
+const pages = computed(() => selectSectionPages(data.value ?? [], props.section, props.category))
 </script>
 
 <template>
@@ -47,7 +29,7 @@ const cardTitle = (page: { title: string, navigation?: unknown }) => {
     <B24PageCard
       v-for="page in pages"
       :key="page.path"
-      :title="cardTitle(page)"
+      :title="pageTitle(page)"
       :description="page.description"
       :to="withoutTrailingSlash(page.path)"
       :class="page.restApiVersion ? `${page.restApiVersion}-only` : undefined"

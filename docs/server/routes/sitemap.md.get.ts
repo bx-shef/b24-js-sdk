@@ -1,16 +1,15 @@
 import { queryCollection } from '@nuxt/content/server'
+import { isDocPage } from '../../shared/documentationPages'
 
 export default defineEventHandler(async (event) => {
   const pages = await queryCollection(event, 'docs')
-    .select('path', 'title')
-    .where('extension', '=', 'md')
-    .where('path', 'NOT LIKE', '%/.navigation')
+    .select('path', 'extension', 'title')
     .order('path', 'ASC')
     .all()
 
   const sections: Record<string, { title: string, path: string }[]> = {}
 
-  for (const page of pages) {
+  for (const page of pages.filter(isDocPage)) {
     const parts = page.path.replace(/^\/docs\//, '').split('/')
     const sectionKey = parts[0] || 'docs'
     if (!sections[sectionKey]) {

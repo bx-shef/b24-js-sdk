@@ -75,6 +75,16 @@ for (const [suffix, args] of Object.entries(cases)) {
 const search = await call('b24-jssdk-search-documentation', { query: 'fetchList' })
 check('структура поиска совпадает с JSON в тексте', JSON.stringify(search.structuredContent) === JSON.stringify(JSON.parse(textOf(search))))
 const resources = (await rpc('resources/list')).result.resources
+const prefix = new URL(base).pathname.replace(/\/$/, '')
+const pageCatalog = JSON.parse(textOf(await call('b24-jssdk-list-documentation-pages')) || '[]')
+const pagePaths = pageCatalog.map(page => page.path.startsWith(`${prefix}/`) ? page.path.slice(prefix.length) : page.path).sort()
+const resourcePaths = resources.filter(resource => resource.uri.startsWith('b24jssdk://pages/')).map(resource => new URL(resource.uri).pathname).sort()
+check('каталоги ресурсов и страниц совпадают', pagePaths.length > 0 && JSON.stringify(resourcePaths) === JSON.stringify(pagePaths), `${resourcePaths.length} ресурсов, ${pagePaths.length} страниц`)
+const servicePath = '/docs/actions/.navigation'
+check('служебный файл исключён из каталогов', !pagePaths.includes(servicePath) && !resourcePaths.includes(servicePath))
+const serviceResource = await rpc('resources/read', { uri: `b24jssdk://pages${servicePath}` })
+check('служебный URI не читается', !!serviceResource.error && !serviceResource.result)
+
 for (const [uri, path] of [['b24jssdk://docs/llms.txt', '/llms.txt'], ['b24jssdk://pages/docs/actions/call', '/raw/docs/actions/call.md']]) {
   if (path === '/llms.txt' && (await fetch(base + path)).status === 404) {
     check('отсутствующий llms.txt исключён из каталога', !resources.some(resource => resource.uri === uri))
