@@ -37,7 +37,8 @@ const props = withDefaults(defineProps<LogoWithVersionProps>(), {
       <B24Badge
         :label="`v${config.version}`"
         color="air-primary-copilot"
-        size="xs"
+        size="sm"
+        :b24ui="{ label: 'text-xs text-label' }"
         class="mb-4"
         :class="props.noPadding && 'max-[389px]:hidden'"
       />
