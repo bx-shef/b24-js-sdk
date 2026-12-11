@@ -2,6 +2,7 @@ import type { TypeB24 } from '../../types/b24'
 import type { LoggerInterface } from '../../types/logger'
 import { LoggerFactory } from '../../logger'
 import { ApiVersion } from '../../types/b24'
+import { AutoCall } from './auto'
 import { ActionsManagerV2 } from './v2/manager-v2'
 import { ActionsManagerV3 } from './v3/manager-v3'
 
@@ -16,7 +17,10 @@ export class ActionsManager {
 
   protected _mapActions: Map<symbol, any>
 
+  readonly auto: { readonly call: AutoCall }
+
   constructor(b24: TypeB24) {
+    this.auto = { call: new AutoCall(b24) }
     this._b24 = b24
     this._logger = LoggerFactory.createNullLogger()
 

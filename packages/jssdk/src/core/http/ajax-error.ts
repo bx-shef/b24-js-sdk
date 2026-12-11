@@ -18,6 +18,7 @@ export type AjaxErrorParams = {
 type AjaxErrorDetails = SdkErrorDetails & {
   requestInfo?: Partial<AjaxQuery>
   validation?: readonly ValidationDetail[]
+  hasConflictingResult?: boolean
   isV3Envelope?: boolean
 }
 
@@ -100,6 +101,8 @@ export class AjaxError extends SdkError {
    * a transport failure, a timeout, an SDK-side error.
    */
   public readonly isV3Envelope?: boolean
+  /** An error accompanied by a result cannot establish that a write was refused. */
+  declare public readonly hasConflictingResult?: boolean
 
   constructor(params: AjaxErrorDetails) {
     // @todo test this
@@ -113,6 +116,7 @@ export class AjaxError extends SdkError {
 
     this.name = 'AjaxError' as const
     this.isV3Envelope = params.isV3Envelope
+    if (params.hasConflictingResult) this.hasConflictingResult = true
     // Redacted on the same terms as `requestInfo.params` below: the portal's
     // shape permits keys the SDK has not seen, and this field is serialized.
     // An empty array is treated as no validation at all, so a caller
