@@ -206,7 +206,7 @@ function closeChat() {
     title="Спросить AI"
     rail
     :style="{ '--sidebar-width': '26rem' }"
-    :b24ui="{ root: 'base-mode bg-(--ui-color-gray-02) dark:bg-(--ui-color-base-black-fixed)', header: '', body: 'scrollbar-thin scrollbar-transparent custom-scrollbar-transparent', actions: 'gap-0.5' }"
+    :b24ui="{ root: 'base-mode bg-(--ui-color-gray-02) dark:bg-(--ui-color-base-black-fixed)', header: '', body: 'docs-chat scrollbar-thin scrollbar-transparent custom-scrollbar-transparent', actions: 'gap-0.5' }"
   >
     <template #actions>
       <B24Tooltip v-if="canClear" text="Очистить переписку">
@@ -246,7 +246,7 @@ function closeChat() {
           h3: { base: 'text-base mt-4 mb-2' },
           h4: { base: 'text-sm mt-3 mb-1.5' },
           code: { base: 'text-xs' },
-          pre: { root: 'my-2', base: 'text-xs/5' },
+          pre: { root: 'dark my-2', base: 'text-xs/5' },
           table: { root: 'my-2' },
           hr: { base: 'my-4' }
         }

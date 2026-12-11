@@ -25,6 +25,7 @@ const slots = defineSlots<PageHeaderSlots>()
   <div class="w-full flex flex-col gap-5">
     <B24Card
       variant="outline-alt"
+      data-docs-page-header
       class="backdrop-blur-md rounded-none lg:rounded-(--ui-border-radius-md) border-0 lg:border-1"
       :b24ui="{ body: 'p-3' }"
     >

@@ -34,7 +34,7 @@ const pages = computed(() => selectSectionPages(data.value ?? [], props.section,
       :to="withoutTrailingSlash(page.path)"
       :class="page.restApiVersion ? `${page.restApiVersion}-only` : undefined"
       :b24ui="{
-        root: 'overflow-hidden group ring-muted',
+        root: 'docs-card overflow-hidden group ring-muted',
         header: 'mb-0',
         container: 'p-0 lg:p-0',
         body: 'p-4',

@@ -55,17 +55,17 @@ const filtered = computed(() => {
       >
         <B24Card
           :b24ui="{
-            root: 'h-full transition-[transform,box-shadow] duration-200 hover:shadow-xl hover:-translate-y-0.5 cursor-pointer',
+            root: 'docs-card h-full transition-[transform,box-shadow] duration-200 hover:shadow-xl hover:-translate-y-0.5 cursor-pointer',
             body: 'p-4 flex flex-col gap-2 h-full'
           }"
         >
           <p class="font-semibold text-label">
             {{ recipeTitle(recipe.title) }}
           </p>
-          <p class="text-sm text-muted grow">
+          <p class="text-sm text-description grow">
             {{ recipe.description }}
           </p>
-          <p v-if="recipe.stack || recipe.scopes" class="text-xs text-legend">
+          <p v-if="recipe.stack || recipe.scopes" class="text-xs text-description">
             {{ recipe.stack }}<template v-if="recipe.scopes">
               · права: <code>{{ recipe.scopes }}</code>
             </template>
