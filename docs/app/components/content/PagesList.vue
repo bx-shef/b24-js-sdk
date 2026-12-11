@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { withoutTrailingSlash } from 'ufo'
-import { pageTitle, selectSectionPages } from '../../../shared/documentationPages'
+import { pageTitle, selectSectionPages } from '~~/shared/documentationPages'
 
 /**
  * Карточки страниц раздела документации для его обзорной страницы (`0.index.md`).

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { recipeTitle, selectRecipePages } from '../../../shared/documentationPages'
+import { recipeTitle, selectRecipePages } from '~~/shared/documentationPages'
 
 // Каталог рецептов с фильтром по области (#134, A4): на главной — только избранные рецепты, полный каталог — здесь,
 // на странице «Примеры». Отбор и порядок общие с Markdown-версией (#258).
