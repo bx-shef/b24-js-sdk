@@ -4,6 +4,7 @@ import { withoutTrailingSlash } from 'ufo'
 export default defineMcpTool({
   title: 'Список страниц документации',
   description: 'Все страницы документации JS SDK: путь, заголовок и описание',
+  outputSchema: knowledgeOutput,
   annotations: {
     readOnlyHint: true,
     destructiveHint: false,

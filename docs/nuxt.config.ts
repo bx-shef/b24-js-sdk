@@ -166,6 +166,7 @@ export default defineNuxtConfig({
    * @see https://nuxt.com/docs/guide/going-further/runtime-config#example
    */
   runtimeConfig: {
+    hasLlmsResource: Boolean(prodUrl + baseUrl),
     public: {
       // @deprecated
       // useAI: false,
