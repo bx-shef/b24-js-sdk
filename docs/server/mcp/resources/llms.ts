@@ -1,4 +1,5 @@
 export default defineMcpResource({
+  enabled: () => useRuntimeConfig().hasLlmsResource,
   name: 'llms',
   uri: 'b24jssdk://docs/llms.txt',
   metadata: { mimeType: 'text/plain' },
