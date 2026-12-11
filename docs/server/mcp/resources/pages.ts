@@ -17,7 +17,7 @@ export default defineMcpResource({
   }),
   async handler(uri: URL) {
     const path = docPagePath(uri.pathname, '')
-    if (!path || uri.search || uri.hash) throw new Error('Некорректный путь документации')
+    if (!path || uri.href.length > 'b24jssdk://pages'.length + 300 || uri.search || uri.hash) throw new Error('Некорректный путь документации')
     const text = await $fetch<string>(`/raw${path}.md`)
     return { contents: [{ uri: uri.href, mimeType: 'text/markdown', text }] }
   }
