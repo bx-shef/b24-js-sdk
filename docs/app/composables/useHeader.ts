@@ -93,30 +93,7 @@ const _useHeader = () => {
       icon: 'i-bx24-outline-play-l',
       active: route.path.startsWith('/docs/getting-started')
     },
-    {
-      label: 'Действия',
-      to: '/docs/actions',
-      icon: 'i-bx24-file-type-terminal',
-      active: route.path.startsWith('/docs/actions')
-    },
-    {
-      label: 'Точки входа',
-      to: '/docs/entry-points',
-      icon: 'i-bx24-file-type-terminal',
-      active: route.path.startsWith('/docs/entry-points')
-    },
-    {
-      label: 'Инструменты',
-      to: '/docs/tools',
-      icon: 'i-bx24-file-type-terminal',
-      active: route.path.startsWith('/docs/tools')
-    },
-    {
-      label: 'Справочник API',
-      to: '/docs/api-reference',
-      icon: 'i-bx24-file-type-terminal',
-      active: route.path.startsWith('/docs/api-reference')
-    },
+    ...sectionLinks.value.slice(1),
     {
       label: 'Примеры',
       to: '/docs/examples',

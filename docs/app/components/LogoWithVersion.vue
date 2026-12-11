@@ -34,13 +34,10 @@ const props = withDefaults(defineProps<LogoWithVersionProps>(), {
         <Logo v-if="props.noPadding" collapsed class="hidden max-[389px]:block w-auto h-[24px] shrink-0 text-label" />
       </NuxtLink>
 
-      <B24Badge
-        :label="`v${config.version}`"
-        color="air-primary-copilot"
-        size="xs"
-        class="mb-4"
+      <span
+        class="mb-4 text-xs text-description"
         :class="props.noPadding && 'max-[389px]:hidden'"
-      />
+      >v{{ config.version }}</span>
     </div>
   </div>
 </template>

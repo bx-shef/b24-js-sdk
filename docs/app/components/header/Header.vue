@@ -58,7 +58,7 @@ defineShortcuts({
 <template>
   <B24Header
     v-model:open="menuOpen"
-    mode="modal"
+    mode="drawer"
     class="bg-(--ui-color-accent-soft-element-violet)/40 dark:bg-(--ui-color-copilot-bg-content-3)/40 backdrop-blur-md"
     :b24ui="{ container: 'lg:ps-10.5 h-auto', center: open ? 'hidden lg:hidden 2xl:flex' : 'hidden lg:hidden xl:flex', right: 'shrink-0 gap-1 sm:gap-3', toggle: open ? 'lg:inline-flex 2xl:hidden' : 'lg:inline-flex xl:hidden', content: open ? 'lg:flex 2xl:hidden' : 'lg:flex xl:hidden', overlay: open ? 'lg:block 2xl:hidden' : 'lg:block xl:hidden' }"
   >
@@ -102,7 +102,7 @@ defineShortcuts({
 
       <B24Button
         color="air-tertiary-no-accent"
-        :icon="isDarkMode ? 'i-bx24-outline-sun' : 'i-bx24-outline-moon'"
+        :icon="isDarkMode ? 'i-bx24-outline-moon' : 'i-bx24-outline-sun'"
         :aria-label="!mounted ? 'Переключить тему' : isDarkMode ? 'Переключить на светлую тему' : 'Переключить на тёмную тему'"
         @click="toggleMode"
       />
@@ -119,6 +119,13 @@ defineShortcuts({
       </div>
     </template>
     <template #body>
+      <div class="mb-2 flex justify-end">
+        <B24Button
+          icon="i-bx24-outline-cross-l"
+          aria-label="Закрыть меню"
+          @click="menuOpen = false"
+        />
+      </div>
       <HeaderBody />
     </template>
 
