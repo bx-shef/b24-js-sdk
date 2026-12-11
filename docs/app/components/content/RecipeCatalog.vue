@@ -62,10 +62,10 @@ const filtered = computed(() => {
           <p class="font-semibold text-label">
             {{ recipeTitle(recipe.title) }}
           </p>
-          <p class="text-sm text-muted grow">
+          <p class="text-sm text-description grow">
             {{ recipe.description }}
           </p>
-          <p v-if="recipe.stack || recipe.scopes" class="text-xs text-legend">
+          <p v-if="recipe.stack || recipe.scopes" class="text-xs text-description">
             {{ recipe.stack }}<template v-if="recipe.scopes">
               · права: <code>{{ recipe.scopes }}</code>
             </template>

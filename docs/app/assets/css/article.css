@@ -2,6 +2,7 @@ html:is(.light, .edge-light) {
   --docs-surface: #fff;
   --docs-surface-border: #cbd7eb;
   --docs-card-surface: #f5f8ff;
+  --docs-card-hover: #e9effc;
   --docs-code-surface: #f2f6ff;
   --docs-code-toolbar: #e9effc;
   --docs-text: #202b41;
@@ -13,6 +14,10 @@ html:is(.light, .edge-light) {
 
 html:is(.dark, .edge-dark) {
   --docs-surface: #171b26;
+  --docs-surface-border: #545f78;
+  --docs-card-surface: #232838;
+  --docs-card-hover: #2b3348;
+  --docs-code-toolbar: #2e354a;
   --docs-text: #f1f4fc;
   --docs-callout-info: #9ec3ff;
   --docs-callout-tip: #8cd8a5;
@@ -34,22 +39,42 @@ html:is(.light, .edge-light) [data-docs-article] :is(
   a:is(:hover, :focus-visible) > .docs-card,
   .docs-card:has(> a:is(:hover, :focus-visible))
 ) {
-  background-color: var(--docs-code-toolbar);
+  background-color: var(--docs-card-hover);
+}
+
+[data-docs-article] .docs-card[data-slot="base"] {
+  --b24ui-color: var(--docs-text);
+  --b24ui-border-color: var(--docs-text);
+  --b24ui-icon: var(--docs-callout-info);
+  --b24ui-split-divider-color: var(--docs-callout-info);
+  background-color: var(--docs-card-surface);
+  border-color: var(--docs-surface-border);
+}
+
+[data-docs-article] .docs-card[data-slot="base"]:has(> a:is(:hover, :focus-visible)) {
+  background-color: var(--docs-card-hover);
+  border-color: var(--docs-callout-info);
 }
 
 /* Shiki selects the palette from the page theme. Match the code and its toolbar to it. */
-html:is(.light, .edge-light) .docs-code > pre {
+html:is(.light, .edge-light) .docs-code:not(.docs-chat *) > pre {
   background-color: var(--docs-code-surface);
   border-color: var(--docs-surface-border);
   color: var(--docs-text);
 }
 
-html:is(.light, .edge-light) :is(.docs-code > [data-slot="header"], .docs-code-tabs) {
+html:is(.light, .edge-light) :is(.docs-code > [data-slot="header"], .docs-code-tabs):not(.docs-chat *) {
   background-color: var(--docs-code-toolbar);
   border-color: var(--docs-surface-border);
 }
 
-html:is(.light, .edge-light) :is([data-docs-page-header], [data-docs-article]) .docs-inline-code.style-tinted-no-accent-1 {
+.docs-chat .docs-code > pre {
+  background-color: #363636;
+  color: #f0f3f6;
+}
+
+html:is(.light, .edge-light) :is([data-docs-page-header], [data-docs-article]) .docs-inline-code.style-tinted-no-accent-1,
+[data-docs-article] .docs-card .docs-inline-code.style-tinted-no-accent-1 {
   --b24ui-background: var(--docs-code-toolbar);
   --b24ui-border-color: var(--docs-surface-border);
   --b24ui-color: var(--docs-text);
@@ -57,6 +82,7 @@ html:is(.light, .edge-light) :is([data-docs-page-header], [data-docs-article]) .
 
 html:is(.light, .edge-light) [data-docs-article] .docs-table {
   --ui-color-bg-content-secondary: var(--docs-card-surface);
+  --ui-color-design-tinted-na-bg: var(--docs-code-toolbar);
 }
 
 /* The B24 UI variants supply the icons. Give each type a matching surface and accent. */
