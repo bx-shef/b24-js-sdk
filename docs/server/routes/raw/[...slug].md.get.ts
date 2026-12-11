@@ -42,7 +42,7 @@ export default defineEventHandler(async (event) => {
     return notFound('Такой страницы нет.')
   }
 
-  await transformMDC(event, page as any)
+  await transformMDC(event, page as any, { escapeLinkDestinations: true })
 
   if (page.body.value[0]?.[0] !== 'h1') {
     page.body.value.unshift(['blockquote', {}, page.description])
