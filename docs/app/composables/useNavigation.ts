@@ -169,6 +169,7 @@ export const contentNavigationB24ui = {
     'text-(--menu-item-color) hover:text-(--menu-item-color) bg-(--menu-item-background)',
     'hover:bg-(--menu-item-background-hover) dark:hover:bg-(--ui-color-design-plain-na-focused-bg)',
     'aria-[current=page]:[--menu-item-color:var(--menu-item-color-active)]',
+    'dark:aria-[current=page]:[--menu-item-color:var(--ui-color-accent-main-link)]',
     'aria-[current=page]:[--menu-item-background:var(--menu-item-background-active)]',
     'aria-[current=page]:leading-9 dark:aria-[current=page]:hover:bg-(--menu-item-background-active)',
     'before:hidden after:hidden',
