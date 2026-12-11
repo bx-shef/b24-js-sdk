@@ -1,0 +1,88 @@
+html:is(.light, .edge-light) {
+  --docs-surface: #fff;
+  --docs-surface-border: #cbd7eb;
+  --docs-card-surface: #f5f8ff;
+  --docs-code-surface: #f2f6ff;
+  --docs-code-toolbar: #e9effc;
+  --docs-text: #202b41;
+  --docs-callout-info: #275da8;
+  --docs-callout-tip: #24693c;
+  --docs-callout-warning: #8a500d;
+  --docs-callout-caution: #9b324b;
+}
+
+html:is(.dark, .edge-dark) {
+  --docs-surface: #171b26;
+  --docs-text: #f1f4fc;
+  --docs-callout-info: #9ec3ff;
+  --docs-callout-tip: #8cd8a5;
+  --docs-callout-warning: #ffd089;
+  --docs-callout-caution: #ffa1b3;
+}
+
+html:is(.light, .edge-light) :is([data-docs-page-header], [data-docs-article]) {
+  background-color: var(--docs-surface);
+  border-color: var(--docs-surface-border);
+}
+
+html:is(.light, .edge-light) [data-docs-article] .docs-card {
+  background-color: var(--docs-card-surface);
+  border-color: var(--docs-surface-border);
+}
+
+html:is(.light, .edge-light) [data-docs-article] :is(
+  a:is(:hover, :focus-visible) > .docs-card,
+  .docs-card:has(> a:is(:hover, :focus-visible))
+) {
+  background-color: var(--docs-code-toolbar);
+}
+
+/* Shiki selects the palette from the page theme. Match the code and its toolbar to it. */
+html:is(.light, .edge-light) .docs-code > pre {
+  background-color: var(--docs-code-surface);
+  border-color: var(--docs-surface-border);
+  color: var(--docs-text);
+}
+
+html:is(.light, .edge-light) :is(.docs-code > [data-slot="header"], .docs-code-tabs) {
+  background-color: var(--docs-code-toolbar);
+  border-color: var(--docs-surface-border);
+}
+
+html:is(.light, .edge-light) :is([data-docs-page-header], [data-docs-article]) .docs-inline-code.style-tinted-no-accent-1 {
+  --b24ui-background: var(--docs-code-toolbar);
+  --b24ui-border-color: var(--docs-surface-border);
+  --b24ui-color: var(--docs-text);
+}
+
+html:is(.light, .edge-light) [data-docs-article] .docs-table {
+  --ui-color-bg-content-secondary: var(--docs-card-surface);
+}
+
+/* The B24 UI variants supply the icons. Give each type a matching surface and accent. */
+[data-docs-article] .docs-callout {
+  --docs-callout-accent: var(--docs-callout-info);
+  --b24ui-color: var(--docs-text);
+  --b24ui-icon: var(--docs-callout-accent);
+  background-color: color-mix(in srgb, var(--docs-callout-accent) 12%, var(--docs-surface));
+  border-color: color-mix(in srgb, var(--docs-callout-accent) 40%, var(--docs-surface));
+  border-inline-start-color: var(--docs-callout-accent);
+  border-inline-start-width: 3px;
+}
+
+[data-docs-article] .docs-callout.style-filled-success {
+  --docs-callout-accent: var(--docs-callout-tip);
+}
+
+[data-docs-article] .docs-callout.style-filled-warning {
+  --docs-callout-accent: var(--docs-callout-warning);
+}
+
+[data-docs-article] .docs-callout:is(.style-filled-alert, .style-tinted-alert) {
+  --docs-callout-accent: var(--docs-callout-caution);
+}
+
+/* Restore the standard code block margins when a REST version groups it with other prose. */
+[data-docs-prose] > :is(.rest-api-ver2-only, .rest-api-ver3-only):has(pre) {
+  margin-block: 1.25rem;
+}

@@ -1,5 +1,6 @@
 @import "tailwindcss" theme(static) source("../../../..");
 @import "@bxshefby/b24ui-nuxt";
+@import "./article.css";
 
 @source "../../../content/**/*";
 

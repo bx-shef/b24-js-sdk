@@ -55,7 +55,7 @@ const filtered = computed(() => {
       >
         <B24Card
           :b24ui="{
-            root: 'h-full transition-[transform,box-shadow] duration-200 hover:shadow-xl hover:-translate-y-0.5 cursor-pointer',
+            root: 'docs-card h-full transition-[transform,box-shadow] duration-200 hover:shadow-xl hover:-translate-y-0.5 cursor-pointer',
             body: 'p-4 flex flex-col gap-2 h-full'
           }"
         >
