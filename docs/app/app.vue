@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ToasterProps } from '@bxshefby/b24ui-nuxt'
+import { useMounted } from '@vueuse/core'
 
 const route = useRoute()
 const appConfig = useAppConfig()
