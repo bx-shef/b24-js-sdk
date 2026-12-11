@@ -3,6 +3,7 @@ import { z } from 'zod'
 export default defineMcpTool({
   title: 'Страница документации',
   description: 'Текст страницы документации по пути (Markdown; блоки REST API v2 и v3 помечены). Путь можно взять прямо из результата b24-jssdk-search-documentation — якорь «#…» отбрасывается.',
+  outputSchema: knowledgeOutput,
   annotations: {
     readOnlyHint: true,
     destructiveHint: false,

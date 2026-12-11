@@ -4,6 +4,7 @@ import { withoutTrailingSlash } from 'ufo'
 export default defineMcpTool({
   title: 'Список руководств «Быстрый старт»',
   description: 'Все руководства раздела «Быстрый старт»: установка, миграция, AI-инструменты',
+  outputSchema: knowledgeOutput,
   annotations: {
     readOnlyHint: true,
     destructiveHint: false,

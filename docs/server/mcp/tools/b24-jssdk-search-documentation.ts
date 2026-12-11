@@ -5,6 +5,15 @@ import { rankSections } from '../../utils/searchDocs'
 export default defineMcpTool({
   title: 'Поиск по документации',
   description: 'Ранжированный поиск по разделам документации, рецептам и справочнику API: русская задача («загрузить файл на Диск») или точное имя (callList, crm.item.list, B24Hook). Возвращает лучшие разделы с коротким фрагментом, адресом и версией SDK; полный текст — b24-jssdk-get-documentation-page.',
+  outputSchema: {
+    ...knowledgeOutput,
+    results: z.array(z.object({
+      title: z.string(), path: z.string(), snippet: z.string(), score: z.number(),
+      url: z.string(), sourceUrl: z.string(), restApiVersion: z.string().optional(),
+      restVersion: z.enum(['v2', 'v3']).optional()
+    })),
+    total: z.number().int()
+  },
   annotations: {
     readOnlyHint: true,
     destructiveHint: false,
@@ -23,7 +32,7 @@ export default defineMcpTool({
     const sections = await queryCollectionSearchSections(event, 'docs', { extraFields: ['restApiVersion'] })
     const hits = rankSections(sections as any, query, limit ?? 8)
 
-    return jsonResult({
+    const result = {
       ...knowledgeMeta(config.public.version),
       results: hits.map((hit) => {
         const url = `${config.public.canonicalUrl}${config.public.baseUrl}${hit.path}`
@@ -37,6 +46,7 @@ export default defineMcpTool({
         }
       }),
       total: hits.length
-    })
+    }
+    return { ...jsonResult(result), structuredContent: result }
   }
 })

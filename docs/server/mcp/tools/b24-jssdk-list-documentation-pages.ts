@@ -5,6 +5,7 @@ import { isDocPage } from '../../../shared/documentationPages'
 export default defineMcpTool({
   title: 'Список страниц документации',
   description: 'Все страницы документации JS SDK: путь, заголовок и описание',
+  outputSchema: knowledgeOutput,
   annotations: {
     readOnlyHint: true,
     destructiveHint: false,

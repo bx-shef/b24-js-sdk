@@ -54,7 +54,10 @@ function mcpToolsToAiTools() {
       inputSchema: jsonSchema(schema),
       execute: async (args: any) => {
         try {
-          return await def.handler(args, {})
+          const result = await def.handler(args, {})
+          // Поиск дублирует JSON для клиентов MCP. Чату достаточно прежнего текстового результата.
+          if (name === 'b24-jssdk-search-documentation' && result.structuredContent) return { content: result.content }
+          return result
         } catch (error: any) {
           return { error: error.statusCode ? `[${error.statusCode}] ${error.message}` : error.message || String(error) }
         }

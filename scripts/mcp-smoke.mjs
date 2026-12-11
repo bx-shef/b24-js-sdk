@@ -57,6 +57,35 @@ if (names.length) {
 const proto = await rpc('tools/call', { name: 'b24-jssdk-get-example', arguments: { exampleName: 'constructor' } })
 check('имя constructor — понятный отказ, без сбоя', proto.result?.isError === true && /нет|не найден/i.test(textOf(proto.result)), JSON.stringify(proto).slice(0, 200))
 
+const tools = (await rpc('tools/list')).result.tools
+const cases = {
+  'list-documentation-pages': {},
+  'list-getting-started-guides': {},
+  'get-documentation-page': { path: '/docs/actions/call' },
+  'get-example': {},
+  'search-documentation': { query: 'fetchList' }
+}
+for (const [suffix, args] of Object.entries(cases)) {
+  const name = 'b24-jssdk-' + suffix
+  const tool = tools.find(item => item.name === name)
+  const result = await call(name, args)
+  check(name + ' публикует схему метаданных', tool?.outputSchema?.required?.includes('product') && tool.outputSchema.required.includes('version'))
+  check(name + ' возвращает метаданные SDK', !result?.isError && result?.structuredContent?.version === version && result.structuredContent.product === '@bxshefby/b24jssdk')
+}
+const search = await call('b24-jssdk-search-documentation', { query: 'fetchList' })
+check('структура поиска совпадает с JSON в тексте', JSON.stringify(search.structuredContent) === JSON.stringify(JSON.parse(textOf(search))))
+const resources = (await rpc('resources/list')).result.resources
+for (const [uri, path] of [['b24jssdk://docs/llms.txt', '/llms.txt'], ['b24jssdk://pages/docs/actions/call', '/raw/docs/actions/call.md']]) {
+  if (path === '/llms.txt' && (await fetch(base + path)).status === 404) {
+    check('отсутствующий llms.txt исключён из каталога', !resources.some(resource => resource.uri === uri))
+    continue
+  }
+  check(uri + ' в каталоге', resources.some(resource => resource.uri === uri))
+  const read = await rpc('resources/read', { uri })
+  const response = await fetch(base + path)
+  check(uri + ' совпадает с HTTP', response.ok && read.result?.contents[0].text === await response.text())
+}
+
 if (failed) {
   console.error(`MCP: провалов — ${failed}`)
   process.exit(1)
