@@ -119,6 +119,13 @@ defineShortcuts({
       </div>
     </template>
     <template #body>
+      <div class="mb-2 flex justify-end">
+        <B24Button
+          icon="i-bx24-outline-cross-l"
+          aria-label="Закрыть меню"
+          @click="menuOpen = false"
+        />
+      </div>
       <HeaderBody />
     </template>
 
