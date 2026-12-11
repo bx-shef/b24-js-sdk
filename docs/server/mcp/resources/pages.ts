@@ -10,14 +10,14 @@ export default defineMcpResource({
         .where('extension', '=', 'md').order('path', 'ASC').select('path', 'title').all()
       return {
         resources: pages.map(page => ({
-          uri: `b24jssdk://pages${page.path}`, name: page.title, mimeType: 'text/markdown'
+          uri: `b24jssdk://pages${page.path}`, name: page.path, title: page.title, mimeType: 'text/markdown'
         }))
       }
     }
   }),
   async handler(uri: URL) {
     const path = docPagePath(uri.pathname, '')
-    if (!path || uri.href.length > 'b24jssdk://pages'.length + 300 || uri.search || uri.hash) throw new Error('Некорректный путь документации')
+    if (!path || uri.pathname.length > 300 || uri.search || uri.hash) throw new Error('Некорректный путь документации')
     const text = await $fetch<string>(`/raw${path}.md`)
     return { contents: [{ uri: uri.href, mimeType: 'text/markdown', text }] }
   }
