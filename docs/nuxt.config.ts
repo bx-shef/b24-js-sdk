@@ -111,10 +111,6 @@ export default defineNuxtConfig({
     baseURL: `${baseUrl}/`,
     buildAssetsDir: '/_nuxt/',
     head: {
-      meta: [
-        { name: 'theme-color', media: '(prefers-color-scheme: light)', content: '#F7F8FC' },
-        { name: 'theme-color', media: '(prefers-color-scheme: dark)', content: '#121118' }
-      ],
       link: [
         { rel: 'icon', type: 'image/x-icon', href: `${baseUrl}/favicon.ico?v=2` },
         // Значок для экрана «Домой» на телефоне (#241); файл 180×180 уже лежал в public, но страница на него не ссылалась.
