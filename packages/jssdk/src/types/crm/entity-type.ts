@@ -61,14 +61,47 @@ const standardCrmSegments = new Map<number, string>([
 ])
 
 /** A known segment identifies the entity. Method availability is portal- and role-specific. */
-export function crmSegment(entityTypeId: number): string | undefined {
-  return standardCrmSegments.get(entityTypeId)
+export function crmSegment(entityTypeId: number, smartProcessIds?: ReadonlySet<number>): string | undefined {
+  const standard = standardCrmSegments.get(entityTypeId)
+  if (standard) return standard
+  if (Number.isSafeInteger(entityTypeId) && entityTypeId > 0 && smartProcessIds?.has(entityTypeId)) {
+    return `smartprocess${entityTypeId}`
+  }
+  return undefined
 }
 
 /** Resolve a standard segment without guessing IDs for dynamic types. */
-export function entityTypeId(segment: string): number | undefined {
+export function entityTypeId(segment: string, smartProcessIds?: ReadonlySet<number>): number | undefined {
   for (const [id, name] of standardCrmSegments) {
     if (name === segment) return id
   }
+  if (smartProcessIds && /^smartprocess[1-9]\d*$/.test(segment)) {
+    const id = Number(segment.slice('smartprocess'.length))
+    if (crmSegment(id, smartProcessIds) === segment) return id
+  }
   return undefined
+}
+
+/**
+ * Plan a read against the current user's OpenAPI paths. A published method
+ * is not a permission check. Never use this as a retry policy after an error.
+ * Unknown types and missing aggregates have no implicit v2 equivalent.
+ */
+export function crmReadVersion(
+  entity: number | 'activity' | 'address' | 'requisite',
+  operation: 'list' | 'get' | 'aggregate',
+  paths: Readonly<Record<string, unknown>>,
+  smartProcessIds?: ReadonlySet<number>
+): 'v2' | 'v3' | undefined {
+  if (operation !== 'list' && operation !== 'get' && operation !== 'aggregate') return undefined
+  if (typeof entity !== 'number' && entity !== 'activity' && entity !== 'address' && entity !== 'requisite') return undefined
+  const segment = typeof entity === 'number' ? crmSegment(entity, smartProcessIds) : entity
+  if (!segment || (typeof entity === 'string' && operation !== 'list')) return undefined
+  const path = `/crm.${segment}.${operation}`
+  const entry = Object.hasOwn(paths, path) ? paths[path] : undefined
+  if (entry && typeof entry === 'object' && Object.hasOwn(entry, 'post')) {
+    const post = (entry as Record<string, unknown>)['post']
+    if (post && typeof post === 'object' && !Array.isArray(post)) return 'v3'
+  }
+  return operation === 'aggregate' ? undefined : 'v2'
 }

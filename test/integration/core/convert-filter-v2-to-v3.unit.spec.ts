@@ -93,6 +93,18 @@ describe('convertFilterV2toV3', () => {
     expect(() => convertFilterV2toV3(filter)).toThrow(expect.objectContaining(unsupported))
   })
 
+  it.each(['%', '=%', '%=', '!%', '!=%', '!%='])('rejects nested %s without weakening OR', (prefix) => {
+    const filter = { LOGIC: 'OR', 0: { id: 1 }, 1: { [prefix + 'title']: 'A%' } }
+    expect(() => convertFilterV2toV3(filter)).toThrow(expect.objectContaining(unsupported))
+  })
+
+  it('rejects excessive depth with a typed error but permits reused sibling groups', () => {
+    let filter: TypeFilterV2 = { id: 1 }
+    expect(convertFilterV2toV3({ 0: filter, 1: filter })).toHaveLength(2)
+    for (let i = 0; i < 64; i++) filter = { 0: filter }
+    expect(() => convertFilterV2toV3(filter)).toThrow(expect.objectContaining(unsupported))
+  })
+
   it('rejects an unsupported nested condition instead of returning a partial filter', () => {
     const filter = { 0: { logic: 'OR', 0: { id: 1 }, 1: { '%title': 'fixture private operand' } }, status: 2 }
     expect(() => convertFilterV2toV3(filter)).toThrow(SdkError)

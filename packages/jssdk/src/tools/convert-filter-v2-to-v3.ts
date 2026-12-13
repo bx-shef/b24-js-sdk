@@ -57,9 +57,11 @@ function convertCondition(key: string, value: unknown): FilterV3Node {
   return [field, operator, value]
 }
 
-function convertGroup(filter: unknown, ancestors: WeakSet<object>): FilterV3Group {
+function convertGroup(filter: unknown, ancestors: Set<object>): FilterV3Group {
   if (!Type.isPlainObject(filter)) unsupported('Expected a filter object.')
   if (ancestors.has(filter)) unsupported('Circular filter group.')
+  // Keep excessively nested input on the same typed failure path as cycles.
+  if (ancestors.size >= 64) unsupported('Filter exceeds 64 group levels.')
   ancestors.add(filter)
 
   let logic: 'and' | 'or' | undefined
@@ -97,6 +99,6 @@ function convertGroup(filter: unknown, ancestors: WeakSet<object>): FilterV3Grou
  * operand or group shapes. No partial filter is returned.
  */
 export function convertFilterV2toV3(filter: TypeFilterV2): FilterV3Node[] {
-  const group = convertGroup(filter, new WeakSet())
+  const group = convertGroup(filter, new Set())
   return group.logic === 'or' ? [group] : group.conditions
 }

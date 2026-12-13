@@ -3,13 +3,16 @@ import { Result } from '../../result'
 import { SdkError } from '../../sdk-error'
 import { AbstractAction } from '../abstract-action'
 
+// Only the item methods documented in crm-entity-aggregate-rest-v3 have this constraint.
+const CRM_ITEM_LIST = /^crm\.(?:deal|lead|contact|company|contractorcontact|documentcontact|contractorcompany|quote|smartinvoice|mycompany|smartprocess[1-9]\d*)\.list$/
+
 type ListWithCountOptions = {
   method: string
   filter?: TypeFilterV3
   select?: string[]
   limit?: number
   offset?: number
-  customKeyForResult: string
+  customKeyForResult?: string
   countField?: string
   requestId?: string
 }
@@ -17,7 +20,10 @@ type ListWithCountOptions = {
 /** Read one page and the matching aggregate count in one named v3 batch. */
 export class ListWithCountV3 extends AbstractAction {
   async make<T = unknown>(options: ListWithCountOptions): Promise<Result<{ items: T[], count: string }>> {
-    const { method, filter, select, limit, offset, countField = 'id', customKeyForResult, requestId } = options
+    const { method, filter, select, limit, offset, countField = 'id', customKeyForResult = 'items', requestId } = options
+    if (CRM_ITEM_LIST.test(method) && countField !== 'id') {
+      throw new SdkError({ code: 'JSSDK_LIST_WITH_COUNT_OPTIONS', description: 'CRM aggregate supports only count(id).', status: 400 })
+    }
     if (!method.endsWith('.list') || !countField || !customKeyForResult) {
       throw new SdkError({ code: 'JSSDK_LIST_WITH_COUNT_OPTIONS', description: 'Specify a list method, a rows key and a count field.', status: 400 })
     }

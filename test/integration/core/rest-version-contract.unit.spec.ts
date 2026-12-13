@@ -1,6 +1,6 @@
 import { AxiosError } from 'axios'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiVersion, B24Hook, crmSegment, entityTypeId, FilterV3 } from '../../../packages/jssdk/src'
+import { ApiVersion, B24Hook, crmReadVersion, crmSegment, entityTypeId, FilterV3 } from '../../../packages/jssdk/src'
 
 const missing = 'BITRIX_REST_V3_EXCEPTION_METHODNOTFOUNDEXCEPTION'
 
@@ -90,6 +90,54 @@ describe('opt-in REST v3/v2 contracts', () => {
       expect.objectContaining({ method: 'demo.row.list', query: { filter: listOptions.filter, select: ['id'], pagination: { limit: 3, offset: 6 } } }),
       expect.objectContaining({ method: 'demo.row.aggregate', query: { filter: listOptions.filter, select: { count: ['id'] } } })
     ])
+  })
+  it('uses CRM items and count(id) by default and rejects other fields before sending', async () => {
+    const { v3 } = setup()
+    const method = 'crm.deal.list'
+    await expect(b24.actions.v3.listWithCount.make({ method, countField: 'title' }))
+      .rejects.toMatchObject({ code: 'JSSDK_LIST_WITH_COUNT_OPTIONS' })
+    expect(v3).not.toHaveBeenCalled()
+    v3.mockResolvedValue(response({ result: [{ items: [{ id: 7 }] }, { result: { count: { id: '2' } } }] }))
+    expect((await b24.actions.v3.listWithCount.make({ method, limit: 1 })).getData())
+      .toEqual({ items: [{ id: 7 }], count: '2' })
+  })
+  it('preserves custom count fields for portal extensions', async () => {
+    const { v3 } = setup()
+    v3.mockResolvedValue(response({ result: [{ items: [] }, { result: { count: { code: '0' } } }] }))
+    const result = await b24.actions.v3.listWithCount.make({ method: 'crm.extension.list', countField: 'code' })
+    expect(result.getData()).toEqual({ items: [], count: '0' })
+  })
+  it.each([-1, 1.5, Number.MAX_SAFE_INTEGER + 1, '1e3', ''])('rejects malformed count %s', async (id) => {
+    const { v3 } = setup()
+    v3.mockResolvedValue(response({ result: [{ items: [] }, { result: { count: { id } } }] }))
+    expect((await b24.actions.v3.listWithCount.make(listOptions)).isSuccess).toBe(false)
+  })
+  it('selects CRM reads by exact POST path and confirmed smart process ID', () => {
+    const ids = new Set([1038])
+    const paths = {
+      '/crm.smartprocess1038.list': { post: {} },
+      '/crm.deal.list': { get: {} },
+      '/crm.deal.get': { post: {} },
+      '/crm.deal.aggregate': { post: {} },
+      '/crm.activity.list': { post: {} }
+    }
+    expect(crmSegment(1038, ids)).toBe('smartprocess1038')
+    expect(entityTypeId('smartprocess1038', ids)).toBe(1038)
+    expect(entityTypeId('smartprocess01038', ids)).toBeUndefined()
+    expect(entityTypeId('smartprocess1038')).toBeUndefined()
+    expect(crmReadVersion(1038, 'list', paths)).toBeUndefined()
+    expect(crmReadVersion(1038, 'list', paths, ids)).toBe('v3')
+    // @ts-expect-error Exercise untyped JavaScript callers.
+    expect(crmReadVersion(2, 'delete', paths)).toBeUndefined()
+    // @ts-expect-error Exercise untyped JavaScript callers.
+    expect(crmReadVersion('other', 'list', paths)).toBeUndefined()
+    expect(crmReadVersion(2, 'list', paths)).toBe('v2')
+    expect(crmReadVersion(2, 'get', paths)).toBe('v3')
+    expect(crmReadVersion(2, 'aggregate', paths)).toBe('v3')
+    expect(crmReadVersion(1, 'aggregate', paths)).toBeUndefined()
+    expect(crmReadVersion('activity', 'list', paths)).toBe('v3')
+    expect(crmReadVersion('address', 'list', paths)).toBe('v2')
+    expect(crmReadVersion('requisite', 'get', paths)).toBeUndefined()
   })
   it('fails the combined result when count is missing', async () => {
     const { v3 } = setup()
