@@ -284,6 +284,10 @@ export type TypeCallOptions = {
    *   «Повторный вызов без дублей»
    */
   idempotencyKey?: string
+  /** Total deadline including limiter waits and retries, in milliseconds. */
+  timeout?: number
+  /** Cancel only this call. The reason is never included in SDK errors. */
+  signal?: AbortSignal
 }
 
 /**
