@@ -25,7 +25,7 @@ description: Готовые мини-приложения на канониче�
 | 12 | `examples/12-oauth-install.ts` | Node, `express` | OAuth-приложение | Рукопожатие установки по OAuth: обработка событий `ONAPPINSTALL` / `ONAPPUPDATE` / `ONAPPUNINSTALL`, сохранение токенов по порталам, создание `B24OAuth` по требованию, колбэк обновления записывает новые токены обратно в хранилище |
 | 13 | `examples/13-deferred-batch-export.ts` | Node | `task` | Массовый экспорт тысяч задач (страницы списка, поскольку одна упавшая команда проваливает задание) как ОДНО фоновое задание через `actions.v3.deferredBatch` — `make()` с колбэком прогресса `onStatus` или шаги `add` → `waitFor` → `download` → `delete` за два запуска; пишет JSON Lines |
 
-В ветке разработки для `DOWNLOAD_URL` из `disk.file.get` есть `$b24.tools.download(url, { maxBytes, timeout })`. В SDK 3.4.2 его ещё нет. Используйте ссылку от того же портала, не выводите её в лог и не переходите по редиректам. [Пример скачивания](https://b24-js-sdk.bx-shef.by/docs/examples/disk-files/).
+Начиная с SDK 3.5.0 для `DOWNLOAD_URL` из `disk.file.get` используйте `$b24.tools.download(url, { maxBytes, timeout })`. Используйте ссылку от того же портала, не выводите её в лог и не переходите по редиректам. [Пример скачивания](https://b24-js-sdk.bx-shef.by/docs/examples/disk-files/).
 
 ## Общая библиотека (`lib/`)
 
