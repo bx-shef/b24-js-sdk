@@ -191,3 +191,33 @@ export interface AuthActions {
    */
   getTargetOriginWithPath(): Map<ApiVersion, string>
 }
+
+/** A token response from the trusted OAuth server. Treat the entire object as secret. */
+export type OAuthTokenPair = {
+  access_token: string
+  refresh_token: string
+  expires_in: number
+  [field: string]: unknown
+}
+
+export type OAuthTokenRecord
+  = | { state: 'pending' }
+    | { state: 'ready', tokens: OAuthTokenPair, previousDigest?: string }
+
+/** The lock must span all workers sharing the store and cover the entire callback. */
+export type OAuthTokenCoordinator = {
+  /** Stable, unique key per application, portal and user. Never derive from a token. */
+  key: string
+  lock: (key: string, run: () => Promise<OAuthTokenPair>) => Promise<OAuthTokenPair>
+  store: {
+    load: (key: string) => Promise<OAuthTokenRecord | null>
+    save: (key: string, record: OAuthTokenRecord) => Promise<void>
+  }
+}
+
+export type OAuthTokenOptions = B24OAuthSecret & {
+  /** Trusted HTTPS origin from application configuration, never from a callback. */
+  server: string
+  timeout?: number
+  coordinator?: OAuthTokenCoordinator
+}
