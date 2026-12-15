@@ -1,5 +1,34 @@
 # Changelog
 
+## [3.5.0](https://github.com/bx-shef/b24-js-sdk/compare/v3.4.2...v3.5.0) (2026-12-15)
+
+
+### Новое
+
+* **actions:** справочник переименований REST и черновик параметров отдела ([#292](https://github.com/bx-shef/b24-js-sdk/issues/292)) ([433558c](https://github.com/bx-shef/b24-js-sdk/commit/433558cb29b88abc74067ba75e08826a13668531))
+* **mcp:** схемы ответов и ресурсы документации ([#280](https://github.com/bx-shef/b24-js-sdk/issues/280)) ([18179e4](https://github.com/bx-shef/b24-js-sdk/commit/18179e42f45b79da96b9a423831fde21303b0dc0))
+* **oauth:** обмен кода и обновление токенов с внешней блокировкой ([#288](https://github.com/bx-shef/b24-js-sdk/issues/288)) ([fbf22a9](https://github.com/bx-shef/b24-js-sdk/commit/fbf22a9e92da44f61097cb133f706721ab1f62c6))
+* **oauth:** подключение по access-токену с внешним обновлением ([#291](https://github.com/bx-shef/b24-js-sdk/issues/291)) ([065858a](https://github.com/bx-shef/b24-js-sdk/commit/065858a17c861e6096deb9229a3a9998a1470fa6))
+* **sdk:** таймаут, отмена вызова и общий лимитер ([#290](https://github.com/bx-shef/b24-js-sdk/issues/290)) ([9bc12a4](https://github.com/bx-shef/b24-js-sdk/commit/9bc12a4cf111c8e8b724df63baf3605780e2924e))
+* **tools:** безопасное скачивание файлов портала ([#289](https://github.com/bx-shef/b24-js-sdk/issues/289)) ([0114172](https://github.com/bx-shef/b24-js-sdk/commit/0114172b42a87abdca5a940dea1f240f6285efdf))
+
+
+### Исправления
+
+* **deps:** обновить css-what для сборки до 8.1.0 ([#277](https://github.com/bx-shef/b24-js-sdk/issues/277)) ([f8ead39](https://github.com/bx-shef/b24-js-sdk/commit/f8ead394f20c024edefb45e80749cf322195a194))
+
+
+### Зависимости
+
+* **docs:** @bxshefby/b24ui-nuxt 2.22.0 ([#272](https://github.com/bx-shef/b24-js-sdk/issues/272)) ([fe5f755](https://github.com/bx-shef/b24-js-sdk/commit/fe5f755814d52dac98132aa29c6f1c27b18be709)), closes [#271](https://github.com/bx-shef/b24-js-sdk/issues/271)
+
+
+### Документация
+
+* **skills:** справочники core и rest и проверка SDK 3.4.2 ([#275](https://github.com/bx-shef/b24-js-sdk/issues/275)) ([4232b46](https://github.com/bx-shef/b24-js-sdk/commit/4232b462303be2d99d42f427a0f98943aadcec78))
+* унифицировать паспорт публичного репозитория ([#200](https://github.com/bx-shef/b24-js-sdk/issues/200)) ([33463e8](https://github.com/bx-shef/b24-js-sdk/commit/33463e82de3e0bf3968b57074f1e71b3e6ae33f0))
+* уточнить порядок независимого ревью ([#284](https://github.com/bx-shef/b24-js-sdk/issues/284)) ([73a33dd](https://github.com/bx-shef/b24-js-sdk/commit/73a33ddd09289bb213a59ea3e7a66a2bb61fc34c))
+
 ## [3.4.2](https://github.com/bx-shef/b24-js-sdk/compare/v3.4.1...v3.4.2) (2026-12-09)
 
 
