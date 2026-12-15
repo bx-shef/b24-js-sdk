@@ -56,7 +56,7 @@
 
 | Что | Состояние на 2026-12-10 |
 | --- | --- |
-| Пакеты npm | `@bxshefby/b24jssdk` и `@bxshefby/b24jssdk-nuxt` **3.4.2**, с provenance; в `.release-please-manifest.json` та же версия. Номер в этой строке поднимает PR выпуска release-please <!-- x-release-please-version --> |
+| Пакеты npm | `@bxshefby/b24jssdk` и `@bxshefby/b24jssdk-nuxt` **3.5.0**, с provenance; в `.release-please-manifest.json` та же версия. Номер в этой строке поднимает PR выпуска release-please <!-- x-release-please-version --> |
 | Сайт | <https://b24-js-sdk.bx-shef.by>, `@bxshefby/b24ui-nuxt` 2.22.0 (окна на телефоне — нижняя шторка), русский поиск из нескольких слов (#231, #242, #245) |
 | Для AI | MCP `/mcp` — 5 инструментов, 2 промпта; навыки `skills/` и `/.well-known/skills/`; `llms.txt`, `llms-full.txt`; чат DeepSeek на сайте |
 | Живые тесты | Последний прогон из `main` 09.12 зелёный на новом вебхуке: SDK 67 из 68 (пропущен `parentMessage / FirstTest`: в Node нет родительского iframe, `getB24Frame()` — заглушка) — [48351354966](https://github.com/bx-shef/b24-js-sdk/actions/runs/48351354966). Прежний портал с 09.12 отвечал на любой вызов REST `FEATURE_NOT_AVAILABLE_ON_CURRENT_PLAN` (тариф), секрет `B24_HOOK` заменён владельцем. `deferredBatch` с повтором скачивания (#230, #234). [Навыки 10.12](https://github.com/bx-shef/b24-js-sdk/actions/runs/48478229770) — 23/23 на тестовом портале |
@@ -64,7 +64,7 @@
 | Синхронизация с родителем | Каждый понедельник, правила — `.sync/PORTING.md` |
 | Соседи | UI — [bx-shef/b24-ui](https://github.com/bx-shef/b24-ui), иконки — [bx-shef/b24-icons](https://github.com/bx-shef/b24-icons); их правки делают их сессии |
 
-В ветке разработки для #260 добавлен `actions.planFromV2` с проверкой путей OpenAPI и подготовкой параметров создания отдела. Автоматическая запись и повтор не предусмотрены. Проверка — `test/integration/core/plan-from-v2.unit.spec.ts`.
+В SDK 3.5.0 для #260 добавлен `actions.planFromV2` с проверкой путей OpenAPI и подготовкой параметров создания отдела. Автоматическая запись и повтор не предусмотрены. Проверка — `test/integration/core/plan-from-v2.unit.spec.ts`.
 
 ## Что дальше
 
@@ -83,7 +83,7 @@
 
 Tools AI MCP на `93dca138` с SDK 3.4.2 прошёл 14/14 тестов транспорта на синтетическом HTTP-сервере. [Результат передан сессии потребителя](https://github.com/bx-shef/toolsai-mcp/issues/314#issuecomment-7575989555). #249 вошёл в 3.4.2.
 
-Запросы к API SDK от Tools AI MCP: автовыбор REST v3 (#246), [OAuth по access-токену](content/docs/3.entry-points/40.oauth.md) через `B24OAuth.fromAccessToken` (#247), [обмен кода и refresh с внешней блокировкой](content/docs/3.entry-points/40.oauth.md) через `B24OAuthTokens` в ветке разработки (#248), [таймаут и отмена](content/docs/2.actions/1.call.md) на вызов и общий `RestrictionManager` в ветке разработки (#250), [скачивание файла](content/docs/99.examples/5.disk-files.md) через `tools.download` в ветке разработки (#251).
+Запросы к API SDK от Tools AI MCP: автовыбор REST v3 (#246), [OAuth по access-токену](content/docs/3.entry-points/40.oauth.md) через `B24OAuth.fromAccessToken` (#247), [обмен кода и refresh с внешней блокировкой](content/docs/3.entry-points/40.oauth.md) через `B24OAuthTokens` (#248), [таймаут и отмена](content/docs/2.actions/1.call.md) на вызов и общий `RestrictionManager` (#250), [скачивание файла](content/docs/99.examples/5.disk-files.md) через `tools.download` (#251).
 
 Фильтр v2 можно явно преобразовать в условия v3 через `convertFilterV2toV3`. При неподдерживаемом условии исходный фильтр остаётся доступен для вызова v2 (#262).
 
