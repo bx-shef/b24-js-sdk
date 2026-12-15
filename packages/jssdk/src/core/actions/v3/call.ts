@@ -7,6 +7,8 @@ export type ActionCallV3 = {
   method: string
   params?: TypeCallParamsV3
   requestId?: string
+  timeout?: number
+  signal?: AbortSignal
   /**
    * `Idempotency-Key` for this call — an arbitrary string naming one business
    * operation, so that a repeat of it does not create a second entity.
@@ -81,7 +83,9 @@ export class CallV3 extends AbstractAction {
       options.method,
       params,
       options.requestId,
-      undefined === options.idempotencyKey ? undefined : { idempotencyKey: options.idempotencyKey }
+      options.idempotencyKey === undefined && options.signal === undefined && options.timeout === undefined
+        ? undefined
+        : { idempotencyKey: options.idempotencyKey, signal: options.signal, timeout: options.timeout }
     )
   }
 }

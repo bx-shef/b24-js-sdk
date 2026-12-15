@@ -1,3 +1,4 @@
+import type { RestrictionManager } from '../core/http/limiters/manager'
 import type { TypeHttpOptions } from '../types/http'
 import type { B24AccessTokenParams, AuthActions, B24OAuthParams, B24OAuthSecret, CallbackRefreshAuth, CustomRefreshAuth } from '../types/auth'
 import type { RestrictionParams } from '../types/limiters'
@@ -11,6 +12,8 @@ import { AuthOAuthManager } from './auth'
 import { versionManager } from '../core/version-manager'
 
 export type B24OAuthOptions = {
+  /** Shared across v2 and v3. Takes precedence over restrictionParams. */
+  restrictionManager?: RestrictionManager
   restrictionParams?: Partial<RestrictionParams>
   httpOptions?: TypeHttpOptions
 }
@@ -62,9 +65,9 @@ export class B24OAuth extends AbstractB24 implements TypeB24 {
       ? { ...options?.httpOptions, maxRedirects: 0, proxy: false }
       : options?.httpOptions ?? null
 
-    this._httpV2 = new HttpV2(this.#authOAuthManager, this._getHttpOptions(), options?.restrictionParams)
+    this._httpV2 = new HttpV2(this.#authOAuthManager, this._getHttpOptions(), options?.restrictionManager ?? options?.restrictionParams)
     this._httpV2.setClientSideWarning(true, warningText)
-    this._httpV3 = new HttpV3(this.#authOAuthManager, this._getHttpOptions(), options?.restrictionParams)
+    this._httpV3 = new HttpV3(this.#authOAuthManager, this._getHttpOptions(), options?.restrictionManager ?? options?.restrictionParams)
     this._httpV3.setClientSideWarning(true, warningText)
 
     this._isInit = true

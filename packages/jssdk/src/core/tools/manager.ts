@@ -2,6 +2,7 @@ import type { TypeB24 } from '../../types/b24'
 import type { LoggerInterface } from '../../types/logger'
 import type { AbstractTool } from './abstract-tool'
 import { LoggerFactory } from '../../logger'
+import { downloadPortalFile, type DownloadOptions } from './download'
 import { Ping } from './ping'
 import { HealthCheck } from './healthcheck'
 
@@ -31,6 +32,11 @@ export class ToolsManager {
 
   public getLogger(): LoggerInterface {
     return this._logger
+  }
+
+  /** Fetch a signed HTTPS file URL from this portal, without redirects or REST headers. */
+  download(url: string, options: DownloadOptions): Promise<Uint8Array> {
+    return downloadPortalFile(this._b24.getTargetOrigin(), url, options)
   }
 
   get ping(): Ping {
