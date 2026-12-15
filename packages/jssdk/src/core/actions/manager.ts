@@ -2,6 +2,7 @@ import type { TypeB24 } from '../../types/b24'
 import type { LoggerInterface } from '../../types/logger'
 import { LoggerFactory } from '../../logger'
 import { ApiVersion } from '../../types/b24'
+import { planFromV2 } from './plan-from-v2'
 import { ActionsManagerV2 } from './v2/manager-v2'
 import { ActionsManagerV3 } from './v3/manager-v3'
 
@@ -11,6 +12,8 @@ const apiV3Name = Symbol(ApiVersion.v3)
  * Some actions for TypeB24
  */
 export class ActionsManager {
+  readonly planFromV2 = planFromV2
+
   protected _b24: TypeB24
   protected _logger: LoggerInterface
 
