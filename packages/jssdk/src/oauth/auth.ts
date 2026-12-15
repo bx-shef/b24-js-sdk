@@ -1,7 +1,7 @@
 import { SdkError } from '../core/sdk-error'
 import type { AxiosInstance } from 'axios'
 import type { AuthActions, AuthData, B24OAuthParams, B24OAuthSecret, CallbackRefreshAuth, CustomRefreshAuth, HandlerRefreshAuth, TypeDescriptionError, TypeDescriptionErrorV3 } from '../types/auth'
-import type { TypeHttp } from '../types/http'
+import { OAuthProfile } from './profile'
 import axios, { AxiosError } from 'axios'
 import { RefreshTokenError } from './refresh-token-error'
 import { Type } from '../tools/type'
@@ -24,7 +24,7 @@ function trimTrailingSlashes(value: string): string {
  * @link https://apidocs.bitrix24.com/settings/oauth/index.html
  * @link https://b24-js-sdk.bx-shef.by/docs/entry-points/oauth/
  */
-export class AuthOAuthManager implements AuthActions {
+export class AuthOAuthManager extends OAuthProfile implements AuthActions {
   #clientAxios: AxiosInstance
   #callbackRefreshAuth: null | CallbackRefreshAuth = null
   #customRefreshAuth: null | CustomRefreshAuth = null
@@ -38,12 +38,11 @@ export class AuthOAuthManager implements AuthActions {
   readonly #b24TargetRestWithPath: Map<ApiVersion, string>
   readonly #oAuthTarget: string // from serverEndpoint, e.g. 'https://oauth.bitrix24.tech'
 
-  #isAdmin: null | boolean = null
-
   constructor(
     b24OAuthParams: B24OAuthParams,
     oAuthSecret: B24OAuthSecret
   ) {
+    super()
     this.#authOptions = Object.assign({}, b24OAuthParams) as B24OAuthParams
     this.#oAuthSecret = Object.freeze(Object.assign({}, oAuthSecret)) as B24OAuthSecret
 
@@ -270,50 +269,4 @@ export class AuthOAuthManager implements AuthActions {
   /**
    * Determines whether the current user has administrator rights
    */
-  get isAdmin(): boolean {
-    if (null === this.#isAdmin) {
-      throw new SdkError({ code: 'JSSDK_OAUTH_IS_ADMIN_NOT_INIT', description: 'isAdmin not init. You need call B24OAuth::initIsAdmin().', status: 0 })
-    }
-
-    return this.#isAdmin
-  }
-
-  public async initIsAdmin(http: TypeHttp, requestId?: string): Promise<void> {
-    // set def value
-    this.#isAdmin = false
-
-    // region ver3 ////
-    /**
-     * This is just a template. When API.v3 arrives, we'll replace it.
-     * @todo fix then the new API will be available
-     */
-    if (http.apiVersion === ApiVersion.v3) {
-      const response = await http.call('profile', {}, requestId)
-      if (!response.isSuccess) {
-        throw new SdkError({ code: 'JSSDK_OAUTH_PROFILE_FAILED', description: response.getErrorMessages().join(';'), status: 0 })
-      }
-
-      const data: { profile: { id: number, admin: boolean } } = response.getData()!.result as any
-
-      if (data.profile?.admin) {
-        this.#isAdmin = true
-      }
-
-      return
-    }
-    // endregion ////
-
-    // region ver2 ////
-    const response = await http.call('profile', {}, requestId)
-    if (!response.isSuccess) {
-      throw new SdkError({ code: 'JSSDK_OAUTH_PROFILE_FAILED', description: response.getErrorMessages().join(';'), status: 0 })
-    }
-
-    const data: { ID: number, ADMIN: boolean } = response.getData()!.result as any
-
-    if (data?.ADMIN) {
-      this.#isAdmin = true
-    }
-    // endregion ////
-  }
 }

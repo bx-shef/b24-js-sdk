@@ -1,14 +1,22 @@
 import type { RestrictionManager } from '../core/http/limiters/manager'
 import type { TypeHttpOptions } from '../types/http'
-import type { AuthActions, B24OAuthParams, B24OAuthSecret, CallbackRefreshAuth, CustomRefreshAuth } from '../types/auth'
+import type { B24AccessTokenParams, AuthActions, B24OAuthParams, B24OAuthSecret, CallbackRefreshAuth, CustomRefreshAuth } from '../types/auth'
 import type { RestrictionParams } from '../types/limiters'
 import type { TypeB24, ApiVersion } from '../types/b24'
 import { AbstractB24 } from '../core/abstract-b24'
 import { SdkError } from '../core/sdk-error'
 import { HttpV2 } from '../core/http/v2'
 import { HttpV3 } from '../core/http/v3'
+import { AccessTokenAuth } from './access-token'
 import { AuthOAuthManager } from './auth'
 import { versionManager } from '../core/version-manager'
+
+export type B24OAuthOptions = {
+  /** Shared across v2 and v3. Takes precedence over restrictionParams. */
+  restrictionManager?: RestrictionManager
+  restrictionParams?: Partial<RestrictionParams>
+  httpOptions?: TypeHttpOptions
+}
 
 /**
  * Server-side Bitrix24 client for OAuth 2.0 applications (local and distributed).
@@ -32,34 +40,30 @@ import { versionManager } from '../core/version-manager'
  * @link https://b24-js-sdk.bx-shef.by/docs/entry-points/oauth/
  */
 export class B24OAuth extends AbstractB24 implements TypeB24 {
-  readonly #authOAuthManager: AuthOAuthManager
+  readonly #authOAuthManager: AuthOAuthManager | AccessTokenAuth
+
+  /** Server-only client for applications managing their own token lifecycle. */
+  static fromAccessToken(params: B24AccessTokenParams, options?: B24OAuthOptions): B24OAuth {
+    return new B24OAuth(params, undefined, options)
+  }
 
   // region Init ////
-  constructor(
-    authOptions: B24OAuthParams,
-    oAuthSecret: B24OAuthSecret,
-    options?: {
-      /** Shared across v2 and v3. Takes precedence over restrictionParams, including retry policy. */
-      restrictionManager?: RestrictionManager
-      restrictionParams?: Partial<RestrictionParams>
-      /**
-       * Axios settings for both transports, merged over the SDK's own defaults.
-       * See {@link TypeHttpOptions} — the key it exists for is `adapter`, and a
-       * key outside that type is dropped at construction with its name logged.
-       */
-      httpOptions?: TypeHttpOptions
-    }
-  ) {
+  constructor(authOptions: B24AccessTokenParams, oAuthSecret: undefined, options?: B24OAuthOptions)
+  constructor(authOptions: B24OAuthParams, oAuthSecret: B24OAuthSecret, options?: B24OAuthOptions)
+  constructor(...[authOptions, oAuthSecret, options]:
+    | [B24AccessTokenParams, undefined, B24OAuthOptions?]
+    | [B24OAuthParams, B24OAuthSecret, B24OAuthOptions?]) {
     super()
 
-    this.#authOAuthManager = new AuthOAuthManager(
-      authOptions,
-      oAuthSecret
-    )
+    this.#authOAuthManager = oAuthSecret === undefined
+      ? new AccessTokenAuth(authOptions)
+      : new AuthOAuthManager(authOptions, oAuthSecret)
 
     const warningText = 'The B24OAuth object is intended exclusively for use on the server.\nA webhook contains a secret access key, which MUST NOT be used in client-side code (browser, worker, mobile app).'
 
-    this._httpOptions = options?.httpOptions ?? null
+    this._httpOptions = this.#authOAuthManager instanceof AccessTokenAuth
+      ? { ...options?.httpOptions, maxRedirects: 0, proxy: false }
+      : options?.httpOptions ?? null
 
     this._httpV2 = new HttpV2(this.#authOAuthManager, this._getHttpOptions(), options?.restrictionManager ?? options?.restrictionParams)
     this._httpV2.setClientSideWarning(true, warningText)
@@ -99,13 +103,20 @@ export class B24OAuth extends AbstractB24 implements TypeB24 {
     }
   }
 
+  #managedAuth(): AuthOAuthManager {
+    if (this.#authOAuthManager instanceof AccessTokenAuth) {
+      throw new SdkError({ code: 'JSSDK_OAUTH_EXTERNAL_REFRESH', description: 'Use the refresh function passed to fromAccessToken.', status: 400 })
+    }
+    return this.#authOAuthManager
+  }
+
   /**
    * Sets an asynchronous Callback to receive updated authorization data
    * @param cb
    */
   public setCallbackRefreshAuth(cb: CallbackRefreshAuth): void {
     this._ensureInitialized()
-    this.#authOAuthManager.setCallbackRefreshAuth(cb)
+    this.#managedAuth().setCallbackRefreshAuth(cb)
   }
 
   /**
@@ -113,7 +124,7 @@ export class B24OAuth extends AbstractB24 implements TypeB24 {
    */
   public removeCallbackRefreshAuth(): void {
     this._ensureInitialized()
-    this.#authOAuthManager.removeCallbackRefreshAuth()
+    this.#managedAuth().removeCallbackRefreshAuth()
   }
 
   /**
@@ -122,7 +133,7 @@ export class B24OAuth extends AbstractB24 implements TypeB24 {
    */
   public setCustomRefreshAuth(cb: CustomRefreshAuth): void {
     this._ensureInitialized()
-    this.#authOAuthManager.setCustomRefreshAuth(cb)
+    this.#managedAuth().setCustomRefreshAuth(cb)
   }
 
   /**
@@ -130,7 +141,7 @@ export class B24OAuth extends AbstractB24 implements TypeB24 {
    */
   public removeCustomRefreshAuth(): void {
     this._ensureInitialized()
-    this.#authOAuthManager.removeCustomRefreshAuth()
+    this.#managedAuth().removeCustomRefreshAuth()
   }
   // endregion ////
 
