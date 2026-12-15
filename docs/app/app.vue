@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ToasterProps } from '@bxshefby/b24ui-nuxt'
+import { useMounted } from '@vueuse/core'
 
 const route = useRoute()
 const appConfig = useAppConfig()
@@ -10,10 +11,17 @@ const { isEnabled: isAssistantEnabled } = useAssistant()
 
 const { data: navigation } = await useAsyncData('navigation', () => queryCollectionNavigation('docs', ['restApiVersion', 'category', 'description', 'badge']))
 useCanonical()
+const colorMode = useColorMode()
+const mounted = useMounted()
+const lightPanel = '#F7F8FC'
+const darkPanel = '#121118'
+const panelColor = computed(() => colorMode.value === 'dark' || colorMode.value === 'edge-dark' ? darkPanel : lightPanel)
 
 useHead({
   meta: [
-    { name: 'viewport', content: 'width=device-width, initial-scale=1' }
+    { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+    { name: 'theme-color', media: '(prefers-color-scheme: light)', content: () => mounted.value ? panelColor.value : lightPanel },
+    { name: 'theme-color', media: '(prefers-color-scheme: dark)', content: () => mounted.value ? panelColor.value : darkPanel }
   ],
   link: computed(() => [
     ...link.value

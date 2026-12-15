@@ -1,5 +1,6 @@
 import { queryCollection } from '@nuxt/content/server'
 import { withoutTrailingSlash } from 'ufo'
+import { isDocPage } from '../../../shared/documentationPages'
 
 export default defineMcpTool({
   title: 'Список страниц документации',
@@ -15,13 +16,11 @@ export default defineMcpTool({
   async handler() {
     const event = useEvent()
 
-    // Форк: (#235) `.navigation.yml` раздела — настройки меню, не страница; в списке он был «страницей» без текста.
-    const pages = (await queryCollection(event, 'docs').all())
-      .filter(page => !(page.path.split('/').pop() ?? '').startsWith('.'))
+    const pages = await queryCollection(event, 'docs').select('path', 'extension', 'title', 'description').all()
 
     const config = useRuntimeConfig()
 
-    return withMeta(config.public.version, pages.map(page => ({
+    return withMeta(config.public.version, pages.filter(isDocPage).map(page => ({
       title: page.title,
       description: page.description,
       path: `${config.public.baseUrl}${withoutTrailingSlash(page.path)}`,

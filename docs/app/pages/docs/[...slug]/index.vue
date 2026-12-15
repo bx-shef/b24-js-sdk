@@ -240,12 +240,13 @@ function makeExplain() {
       <B24Card
         v-if="page"
         as="main"
+        data-docs-article
         :b24ui="{
           root: 'rounded-none lg:rounded-(--ui-border-radius-md)',
           body: 'p-3'
         }"
       >
-        <ContentRenderer v-if="page.body" :value="page" />
+        <ContentRenderer v-if="page.body" :value="page" data-docs-prose />
 
         <B24Separator v-if="surround?.filter(Boolean).length" class="my-4" />
 

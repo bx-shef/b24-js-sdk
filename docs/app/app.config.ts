@@ -6,8 +6,14 @@ export default defineAppConfig({
     expand: true
   },
   b24ui: {
-    // Блоки кода B24 UI имеют тёмный фон в обеих темах страницы.
-    prose: { pre: { slots: { root: 'dark' } } }
+    prose: {
+      pre: { slots: { root: 'docs-code' } },
+      codeGroup: { slots: { list: 'docs-code-tabs' } },
+      code: { slots: { base: 'docs-inline-code' } },
+      table: { slots: { root: 'docs-table' } },
+      card: { slots: { base: 'docs-card' } },
+      callout: { slots: { base: 'docs-callout' } }
+    }
   },
   colorMode: true,
   // Тёмная тема сайта — штатная `dark` с фоном «Василька» (main.css). У `edge-dark` в b24ui тёмный только фон,

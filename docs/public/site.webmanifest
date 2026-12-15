@@ -1,0 +1,13 @@
+{
+  "name": "JS SDK для Битрикс24",
+  "short_name": "B24 JS SDK",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#F7F8FC",
+  "theme_color": "#F7F8FC",
+  "icons": [
+    { "src": "./apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

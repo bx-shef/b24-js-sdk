@@ -114,8 +114,8 @@ export default defineNuxtConfig({
       link: [
         { rel: 'icon', type: 'image/x-icon', href: `${baseUrl}/favicon.ico?v=2` },
         // Значок для экрана «Домой» на телефоне (#241); файл 180×180 уже лежал в public, но страница на него не ссылалась.
-        // Как на сайте Bitrix24 UI. `theme-color` не задаём: общий набор для продуктов решается в bx-shef/b24-ui#323.
-        { rel: 'apple-touch-icon', href: `${baseUrl}/apple-touch-icon.png` }
+        { rel: 'apple-touch-icon', href: `${baseUrl}/apple-touch-icon.png` },
+        { rel: 'manifest', href: `${baseUrl}/site.webmanifest` }
       ],
       // Тема без мигания (#70). Класс темы на <html> ставит только этот скрипт, до отрисовки: выбор посетителя
       // (`vueuse-color-scheme`, useColorMode b24ui), иначе тема системы (prefers-color-scheme, #204). Сохранённый прежний `edge-dark` переводится
