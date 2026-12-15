@@ -7,6 +7,8 @@ export type ActionCallV2 = {
   method: string
   params?: TypeCallParamsV2
   requestId?: string
+  timeout?: number
+  signal?: AbortSignal
 }
 
 /**
@@ -48,6 +50,10 @@ export class CallV2 extends AbstractAction {
    */
   public override async make<T = unknown>(options: ActionCallV2): Promise<AjaxResult<T>> {
     const params = options.params || {}
-    return this._b24.getHttpClient(ApiVersion.v2).call<T>(options.method, params, options.requestId)
+    const client = this._b24.getHttpClient(ApiVersion.v2)
+    if (options.signal === undefined && options.timeout === undefined) {
+      return client.call<T>(options.method, params, options.requestId)
+    }
+    return client.call<T>(options.method, params, options.requestId, { signal: options.signal, timeout: options.timeout })
   }
 }

@@ -1,3 +1,4 @@
+import type { RestrictionManager } from '../core/http/limiters/manager'
 import type { TypeHttpOptions } from '../types/http'
 import { SdkError } from '../core/sdk-error'
 import type { AuthActions, B24HookParams } from '../types/auth'
@@ -36,6 +37,8 @@ export class B24Hook extends AbstractB24 implements TypeB24 {
   constructor(
     b24HookParams: B24HookParams,
     options?: {
+      /** Shared across v2 and v3. Takes precedence over restrictionParams, including retry policy. */
+      restrictionManager?: RestrictionManager
       restrictionParams?: Partial<RestrictionParams>
       /**
        * Axios settings for both transports, merged over the SDK's own defaults.
@@ -55,9 +58,9 @@ export class B24Hook extends AbstractB24 implements TypeB24 {
 
     this._httpOptions = options?.httpOptions ?? null
 
-    this._httpV2 = new HttpV2(this.#authHookManager, this._getHttpOptions(), options?.restrictionParams)
+    this._httpV2 = new HttpV2(this.#authHookManager, this._getHttpOptions(), options?.restrictionManager ?? options?.restrictionParams)
     this._httpV2.setClientSideWarning(true, warningText)
-    this._httpV3 = new HttpV3(this.#authHookManager, this._getHttpOptions(), options?.restrictionParams)
+    this._httpV3 = new HttpV3(this.#authHookManager, this._getHttpOptions(), options?.restrictionManager ?? options?.restrictionParams)
     this._httpV3.setClientSideWarning(true, warningText)
 
     this._isInit = true
@@ -125,6 +128,8 @@ export class B24Hook extends AbstractB24 implements TypeB24 {
   public static fromWebhookUrl(
     url: string,
     options?: {
+      /** Shared across v2 and v3. Takes precedence over restrictionParams, including retry policy. */
+      restrictionManager?: RestrictionManager
       restrictionParams?: Partial<RestrictionParams>
       httpOptions?: TypeHttpOptions
     }

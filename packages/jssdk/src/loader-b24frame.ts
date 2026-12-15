@@ -1,3 +1,4 @@
+import type { RestrictionManager } from './core/http/limiters/manager'
 import type { TypeHttpOptions } from './types/http'
 import type { B24FrameQueryParams } from './types/auth'
 import type { RestrictionParams } from './types/limiters'
@@ -36,6 +37,8 @@ function parseFrameQueryParams(): B24FrameQueryParams {
 async function makeFrame(
   options?: {
     version?: ApiVersion
+    /** Shared across v2 and v3. Takes precedence over restrictionParams, including retry policy. */
+    restrictionManager?: RestrictionManager
     restrictionParams?: Partial<RestrictionParams>
     httpOptions?: TypeHttpOptions
     keepAuthFresh?: boolean | KeepAuthFreshParams
@@ -77,6 +80,8 @@ async function makeFrame(
 export async function initializeB24Frame(
   options?: {
     version?: ApiVersion
+    /** Shared across v2 and v3. Takes precedence over restrictionParams, including retry policy. */
+    restrictionManager?: RestrictionManager
     restrictionParams?: Partial<RestrictionParams>
     /**
      * Axios settings for both transports, merged over the SDK's own defaults —
