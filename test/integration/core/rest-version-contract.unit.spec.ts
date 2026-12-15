@@ -26,6 +26,81 @@ describe('opt-in REST v3/v2 contracts', () => {
     method: 'example.node.get', params: { id: 17 },
     v2Fallback: { method: 'example.previous.get', params: { ID: 17 } }
   }
+  it('forwards the timeout to each request and allows an explicit v2 override', async () => {
+    const { v2, v3 } = setup()
+    v3.mockResolvedValue(response({ error: { code: missing, message: 'unknown method' } }))
+    await b24.actions.auto.call.make({ ...call, timeout: 7000 })
+    await b24.actions.auto.call.make({ ...call, timeout: 7000, v2Fallback: { ...call.v2Fallback, timeout: 2400 } })
+    expect(v3.mock.calls[0]?.[2]?.timeout).toBe(7000)
+    expect(v2.mock.calls[0]?.[2]).toMatchObject({ timeout: 7000, maxRedirects: 0 })
+    expect(v2.mock.calls[1]?.[2]?.timeout).toBe(2400)
+  })
+
+  it('never sends v2 when cancelled after the v3 response', async () => {
+    const { v2, v3 } = setup()
+    const controller = new AbortController()
+    v3.mockResolvedValue(response({ error: { code: missing, message: 'unknown method' } }))
+    const http = b24.getHttpClient(ApiVersion.v3)
+    const original = http.call.bind(http)
+    vi.spyOn(http, 'call').mockImplementation(async (...args) => {
+      const result = await original(...args)
+      controller.abort()
+      return result
+    })
+    await expect(b24.actions.auto.call.make({ ...call, signal: controller.signal }))
+      .rejects.toMatchObject({ code: 'JSSDK_CALL_ABORTED' })
+    expect(v3).toHaveBeenCalledOnce()
+    expect(v2).not.toHaveBeenCalled()
+  })
+
+  it.each(['shared', 'fallback'])('cancels a pending v2 request via the %s signal', async (source) => {
+    const { v2, v3 } = setup()
+    const shared = new AbortController()
+    const fallback = new AbortController()
+    v3.mockResolvedValue(response({ error: { code: missing, message: 'unknown method' } }))
+    v2.mockImplementationOnce(async () => {
+      const controller = source === 'shared' ? shared : fallback
+      controller.abort()
+      return response({ result: 'late' })
+    })
+    await expect(b24.actions.auto.call.make({
+      ...call, signal: shared.signal, v2Fallback: { ...call.v2Fallback, signal: fallback.signal }
+    })).rejects.toMatchObject({ code: 'JSSDK_CALL_ABORTED' })
+    expect(v2).toHaveBeenCalledOnce()
+    expect(v2.mock.calls[0]?.[2]?.signal?.aborted).toBe(true)
+  })
+
+  it('does not dispatch an already cancelled v3 call', async () => {
+    const { v2, v3 } = setup()
+    const controller = new AbortController()
+    controller.abort()
+    await expect(b24.actions.auto.call.make({ ...call, signal: controller.signal }))
+      .rejects.toMatchObject({ code: 'JSSDK_CALL_ABORTED' })
+    expect(v3).not.toHaveBeenCalled()
+    expect(v2).not.toHaveBeenCalled()
+  })
+
+  it('refuses two signals without AbortSignal.any but supports a shared signal', async () => {
+    const { v2, v3 } = setup()
+    const shared = new AbortController()
+    const fallback = new AbortController()
+    fallback.signal.addEventListener('abort', event => event.stopImmediatePropagation())
+    v3.mockResolvedValue(response({ error: { code: missing, message: 'unknown method' } }))
+    const descriptor = Object.getOwnPropertyDescriptor(AbortSignal, 'any')
+    try {
+      Object.defineProperty(AbortSignal, 'any', { configurable: true, value: undefined })
+      await expect(b24.actions.auto.call.make({
+        ...call, signal: shared.signal, v2Fallback: { ...call.v2Fallback, signal: fallback.signal }
+      })).rejects.toMatchObject({ code: 'JSSDK_CALL_SIGNAL_COMPOSITION_UNSUPPORTED' })
+      expect(v2).not.toHaveBeenCalled()
+      await b24.actions.auto.call.make({ ...call, signal: shared.signal })
+      expect(v2).toHaveBeenCalledOnce()
+    } finally {
+      if (descriptor) Object.defineProperty(AbortSignal, 'any', descriptor)
+      else Reflect.deleteProperty(AbortSignal, 'any')
+    }
+  })
+
   it('uses the explicit v2 call only after a structured missing-method error', async () => {
     const { v2, v3 } = setup()
     v3.mockResolvedValue(response({ error: { code: missing, message: 'unknown method' } }))
