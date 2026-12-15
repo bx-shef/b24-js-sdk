@@ -704,9 +704,10 @@ export abstract class AbstractHttp implements TypeHttp {
       // If this is an authorization error (401), then we try to update the token and repeat
       if (this._isAuthError(ajaxError)) {
         this._logAuthErrorDetected(requestId)
-        this._logRefreshingAuthToken(requestId)
-
-        const refreshedAuthData = await this._refreshAuth()
+        // A delayed 401 can arrive after a concurrent request finished rotating the token.
+        const updated = this._authActions.getUpdatedAuth?.(authData)
+        if (!updated) this._logRefreshingAuthToken(requestId)
+        const refreshedAuthData = updated ?? await this._refreshAuth()
 
         // 4. Apply the rate limit through the manager
         await this._restrictionManager.checkRateLimit(requestId, method)

@@ -51,6 +51,13 @@ export type B24FrameQueryParams = {
 /**
  * Parameters for application for OAuth
  */
+export type B24AccessTokenParams = {
+  /** Trusted portal REST URL, e.g. https://example.bitrix24.com/rest/ */
+  clientEndpoint: string
+  accessToken: string
+  refresh: () => Promise<string>
+}
+
 export type B24OAuthSecret = {
   clientId: string
   clientSecret: string
@@ -176,6 +183,8 @@ export type AuthData = {
 export interface AuthActions {
   getAuthData: () => false | AuthData
   refreshAuth: () => Promise<AuthData>
+  /** Credentials already rotated since the failed request, if available. */
+  getUpdatedAuth?: (rejected: AuthData) => AuthData | undefined
   getUniq: (prefix: string) => string
   isAdmin: boolean
 

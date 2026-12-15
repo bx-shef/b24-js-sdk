@@ -97,6 +97,10 @@ if ($b24.isInstallMode) {
 
 ## B24OAuth (серверная часть OAuth-приложения)
 
+Если сервер приложения сам хранит и обновляет токены, в ветке разработки используйте `B24OAuth.fromAccessToken({ clientEndpoint, accessToken, refresh }, options)`. Передавайте доверенный HTTPS-адрес REST и функцию, возвращающую новый токен для того же пользователя и портала. В этом режиме не вызывайте `setCallbackRefreshAuth` и `setCustomRefreshAuth`. Фабрики нет в 3.4.2.
+
+Для обычного OAuth с секретом и refresh-токеном действуют следующие правила.
+
 ```ts
 import { B24OAuth } from '@bxshefby/b24jssdk'
 
