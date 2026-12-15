@@ -56,7 +56,7 @@
 
 | Что | Состояние на 2026-12-10 |
 | --- | --- |
-| Пакеты npm | `@bxshefby/b24jssdk` и `@bxshefby/b24jssdk-nuxt` **3.4.2**, с provenance; в `.release-please-manifest.json` та же версия. Номер в этой строке поднимает PR выпуска release-please <!-- x-release-please-version --> |
+| Пакеты npm | `@bxshefby/b24jssdk` и `@bxshefby/b24jssdk-nuxt` **3.5.0**, с provenance; в `.release-please-manifest.json` та же версия. Номер в этой строке поднимает PR выпуска release-please <!-- x-release-please-version --> |
 | Сайт | <https://b24-js-sdk.bx-shef.by>, `@bxshefby/b24ui-nuxt` 2.22.0 (окна на телефоне — нижняя шторка), русский поиск из нескольких слов (#231, #242, #245) |
 | Для AI | MCP `/mcp` — 5 инструментов, 2 промпта; навыки `skills/` и `/.well-known/skills/`; `llms.txt`, `llms-full.txt`; чат DeepSeek на сайте |
 | Живые тесты | Последний прогон из `main` 09.12 зелёный на новом вебхуке: SDK 67 из 68 (пропущен `parentMessage / FirstTest`: в Node нет родительского iframe, `getB24Frame()` — заглушка) — [48351354966](https://github.com/bx-shef/b24-js-sdk/actions/runs/48351354966). Прежний портал с 09.12 отвечал на любой вызов REST `FEATURE_NOT_AVAILABLE_ON_CURRENT_PLAN` (тариф), секрет `B24_HOOK` заменён владельцем. `deferredBatch` с повтором скачивания (#230, #234). [Навыки 10.12](https://github.com/bx-shef/b24-js-sdk/actions/runs/48478229770) — 23/23 на тестовом портале |
