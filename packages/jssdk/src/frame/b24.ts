@@ -1,3 +1,4 @@
+import type { RestrictionManager } from '../core/http/limiters/manager'
 import type { TypeHttpOptions } from '../types/http'
 import { SdkError } from '../core/sdk-error'
 import type { LoggerInterface } from '../logger'
@@ -49,7 +50,7 @@ export class B24Frame extends AbstractB24 implements TypeB24 {
   readonly #sliderManager: SliderManager
   readonly #placementManager: PlacementManager
 
-  readonly #restrictionParams: undefined | Partial<RestrictionParams>
+  readonly #restrictionParams: RestrictionManager | undefined | Partial<RestrictionParams>
 
   readonly #keepAuthFresh: undefined | boolean | KeepAuthFreshParams
   #authKeepAlive: null | AuthKeepAlive = null
@@ -58,6 +59,8 @@ export class B24Frame extends AbstractB24 implements TypeB24 {
   constructor(
     queryParams: B24FrameQueryParams,
     options?: {
+      /** Shared across v2 and v3. Takes precedence over restrictionParams, including retry policy. */
+      restrictionManager?: RestrictionManager
       restrictionParams?: Partial<RestrictionParams>
       /**
        * Axios settings for both transports, merged over the SDK's own defaults.
@@ -89,7 +92,7 @@ export class B24Frame extends AbstractB24 implements TypeB24 {
   ) {
     super()
 
-    this.#restrictionParams = options?.restrictionParams
+    this.#restrictionParams = options?.restrictionManager ?? options?.restrictionParams
     this.#keepAuthFresh = options?.keepAuthFresh
     this._httpOptions = options?.httpOptions ?? null
 

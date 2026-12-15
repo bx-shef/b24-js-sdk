@@ -81,7 +81,7 @@
 
 Tools AI MCP на `93dca138` с SDK 3.4.2 прошёл 14/14 тестов транспорта на синтетическом HTTP-сервере. [Результат передан сессии потребителя](https://github.com/bx-shef/toolsai-mcp/issues/314#issuecomment-7575989555). #249 вошёл в 3.4.2.
 
-Запросы к API SDK от Tools AI MCP: автовыбор REST v3 (#246), OAuth только по access (#247), [обмен кода и refresh с внешней блокировкой](content/docs/3.entry-points/40.oauth.md) через `B24OAuthTokens` в ветке разработки (#248), таймаут и `AbortSignal` на вызов (#250), [скачивание файла](content/docs/99.examples/5.disk-files.md) через `tools.download` в ветке разработки (#251).
+Запросы к API SDK от Tools AI MCP: автовыбор REST v3 (#246), OAuth только по access (#247), [обмен кода и refresh с внешней блокировкой](content/docs/3.entry-points/40.oauth.md) через `B24OAuthTokens` в ветке разработки (#248), [таймаут и отмена](content/docs/2.actions/1.call.md) на вызов и общий `RestrictionManager` в ветке разработки (#250), [скачивание файла](content/docs/99.examples/5.disk-files.md) через `tools.download` в ветке разработки (#251).
 
 Долгие: размер пакета (#198), Pull — удалить вшитый protobuf (#186, не раньше конца января 2027), переделка Pull-клиента (#61).
 

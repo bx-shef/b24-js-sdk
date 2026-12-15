@@ -1,3 +1,4 @@
+import { checkCancelled } from '../call-control'
 import type {
   AdaptiveConfig,
   OperatingLimitConfig,
@@ -169,20 +170,20 @@ export class RestrictionManager {
   }
   // endregion ////
 
-  async applyOperatingLimits(requestId: string, method: string, params?: any): Promise<void> {
+  async applyOperatingLimits(requestId: string, method: string, params?: any, signal?: AbortSignal): Promise<void> {
     // 1. Check operating limit
     const operatingWait = await this.#operatingLimiter.waitIfNeeded(requestId, method, params)
     if (operatingWait > 0) {
       this.incrementStats('limitHits')
       this.#logMethodBlocked(this.#operatingLimiter.getTitle(), requestId, method, operatingWait)
-      await this.#delay(operatingWait)
+      await this.#delay(operatingWait, signal)
     } else {
       // 2. Apply adaptive delay
       const adaptiveDelay = await this.#adaptiveDelayer.waitIfNeeded(requestId, method, params)
       if (adaptiveDelay > 0) {
         this.incrementStats('limitHits')
         this.#logMethodBlocked(this.#adaptiveDelayer.getTitle(), requestId, method, adaptiveDelay)
-        await this.#delay(adaptiveDelay)
+        await this.#delay(adaptiveDelay, signal)
       }
     }
   }
@@ -191,16 +192,17 @@ export class RestrictionManager {
    * Checks and waits for the rate limit
    * The loop is needed for parallel requests (Promise.all())
    */
-  async checkRateLimit(requestId: string, method: string): Promise<void> {
+  async checkRateLimit(requestId: string, method: string, signal?: AbortSignal): Promise<void> {
     // 3. Apply rate limit
     let waitTime
     let times = 1
     do {
+      checkCancelled(signal)
       waitTime = await this.#rateLimiter.waitIfNeeded(requestId, method)
       if (waitTime > 0) {
         this.incrementStats('limitHits')
         this.#logMethodBlockedWithTimes(this.#rateLimiter.getTitle(), requestId, method, waitTime, times)
-        await this.#delay(waitTime)
+        await this.#delay(waitTime, signal)
         times++
       }
     } while (waitTime > 0)
@@ -637,15 +639,25 @@ export class RestrictionManager {
   /**
    * Delay function
    */
-  async #delay(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms))
+  async #delay(ms: number, signal?: AbortSignal): Promise<void> {
+    checkCancelled(signal)
+    await new Promise<void>((resolve) => {
+      const finish = () => {
+        clearTimeout(timer)
+        signal?.removeEventListener('abort', finish)
+        resolve()
+      }
+      const timer = setTimeout(finish, ms)
+      signal?.addEventListener('abort', finish, { once: true })
+    })
+    checkCancelled(signal)
   }
 
   /**
    * Public access to the delay function
    */
-  async waiteDelay(ms: number): Promise<void> {
-    return this.#delay(ms)
+  async waiteDelay(ms: number, signal?: AbortSignal): Promise<void> {
+    return this.#delay(ms, signal)
   }
 
   // region Log ////
