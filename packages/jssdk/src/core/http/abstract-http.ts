@@ -1,3 +1,4 @@
+import { checkCancelled, controlledCall } from './call-control'
 import type { LoggerInterface } from '../../logger'
 import type {
   AjaxIdempotency,
@@ -243,7 +244,7 @@ export abstract class AbstractHttp implements TypeHttp {
   constructor(
     authActions: AuthActions,
     options?: null | object,
-    restrictionParams?: Partial<RestrictionParams>
+    restrictionParams?: Partial<RestrictionParams> | RestrictionManager
   ) {
     this._version = ApiVersion.v2
 
@@ -311,12 +312,9 @@ export abstract class AbstractHttp implements TypeHttp {
     /**
      * Basic parameters of restrictions
      */
-    const params: RestrictionParams = {
-      ...ParamsFactory.getDefault(),
-      ...restrictionParams
-    }
-
-    this._restrictionManager = new RestrictionManager(params)
+    this._restrictionManager = restrictionParams instanceof RestrictionManager
+      ? restrictionParams
+      : new RestrictionManager({ ...ParamsFactory.getDefault(), ...restrictionParams })
   }
 
   get apiVersion(): ApiVersion {
@@ -468,6 +466,14 @@ export abstract class AbstractHttp implements TypeHttp {
    * @returns Promise with AjaxResult
    */
   public async call<T = unknown>(method: string, params: TypeCallParams, requestId?: string, options?: TypeCallOptions): Promise<AjaxResult<T>> {
+    if (options?.timeout !== undefined || options?.signal !== undefined) {
+      return controlledCall(options.timeout, options.signal, signal =>
+        this.#call<T>(method, params, requestId, { ...options, signal }))
+    }
+    return this.#call<T>(method, params, requestId, options)
+  }
+
+  async #call<T = unknown>(method: string, params: TypeCallParams, requestId?: string, options?: TypeCallOptions): Promise<AjaxResult<T>> {
     requestId = requestId ?? this._requestIdGenerator.getRequestId()
     const maxRetries = this._restrictionManager.getParams().maxRetries!
 
@@ -492,7 +498,8 @@ export abstract class AbstractHttp implements TypeHttp {
         this._logAttempt(requestId, method, attempt + 1, maxRetries)
 
         // Apply operating limits via the manager
-        await this._restrictionManager.applyOperatingLimits(requestId, method, params)
+        await this._restrictionManager.applyOperatingLimits(requestId, method, params, options?.signal)
+        checkCancelled(options?.signal)
 
         // 3. We execute the request taking into account authorization, rate limit, and update operating statistics.
         const result = await this._executeSingleCall<T>(requestId, method, params, requestConfig)
@@ -506,6 +513,7 @@ export abstract class AbstractHttp implements TypeHttp {
         this._logSuccessfulRequest(requestId, method, duration)
         return result
       } catch (error: unknown) {
+        checkCancelled(options?.signal)
         lastError = this._convertToAjaxError(requestId, error, method, params)
 
         const duration = Date.now() - startTime
@@ -523,7 +531,7 @@ export abstract class AbstractHttp implements TypeHttp {
             this._restrictionManager.incrementStats('limitHits')
 
             this._logAttemptRetryWaiteDelay(requestId, method, waitTime, attempt + 1, maxRetries)
-            await this._restrictionManager.waiteDelay(waitTime)
+            await this._restrictionManager.waiteDelay(waitTime, options?.signal)
 
             this._restrictionManager.incrementStats('retries')
 
@@ -677,10 +685,11 @@ export abstract class AbstractHttp implements TypeHttp {
   protected async _makeRequestWithAuthRetry<T>(requestId: string, method: string, params: TypeCallParams, authData: AuthData, requestConfig?: AxiosRequestConfig): Promise<AjaxResponse<T>> {
     try {
       // 4. Apply the rate limit through the manager
-      await this._restrictionManager.checkRateLimit(requestId, method)
+      await this._restrictionManager.checkRateLimit(requestId, method, requestConfig?.signal as AbortSignal | undefined)
 
       return await this._makeAxiosRequest<T>(requestId, method, params, authData, requestConfig)
     } catch (error) {
+      checkCancelled(requestConfig?.signal)
       if (error instanceof AxiosError) {
         this.getLogger().info(
           `post/catchError`, {
@@ -704,12 +713,14 @@ export abstract class AbstractHttp implements TypeHttp {
       // If this is an authorization error (401), then we try to update the token and repeat
       if (this._isAuthError(ajaxError)) {
         this._logAuthErrorDetected(requestId)
-        this._logRefreshingAuthToken(requestId)
-
-        const refreshedAuthData = await this._refreshAuth()
+        // A delayed 401 can arrive after a concurrent request finished rotating the token.
+        const updated = this._authActions.getUpdatedAuth?.(authData)
+        if (!updated) this._logRefreshingAuthToken(requestId)
+        const refreshedAuthData = updated ?? await this._refreshAuth()
+        checkCancelled(requestConfig?.signal)
 
         // 4. Apply the rate limit through the manager
-        await this._restrictionManager.checkRateLimit(requestId, method)
+        await this._restrictionManager.checkRateLimit(requestId, method, requestConfig?.signal as AbortSignal | undefined)
 
         return await this._makeAxiosRequest<T>(requestId, method, params, refreshedAuthData, requestConfig)
       }
@@ -947,6 +958,7 @@ export abstract class AbstractHttp implements TypeHttp {
       methodFormatted += `${separator}auth=${encodeURIComponent(authData.access_token)}`
     }
 
+    checkCancelled(requestConfig?.signal)
     const response = await this._clientAxios.post<SuccessPayload<T>>(methodFormatted, paramsFormatted, effectiveConfig)
 
     // A blocked redirect is not an error on every adapter, so say so here.
@@ -1036,10 +1048,11 @@ export abstract class AbstractHttp implements TypeHttp {
    *   key runs where CORS applies (#573).
    */
   protected _prepareRequestConfig(_requestId: string, _method: string, options?: TypeCallOptions): AxiosRequestConfig | undefined {
+    const controls = options?.signal ? { signal: options.signal, ...(options.timeout === undefined ? {} : { timeout: options.timeout }) } : undefined
     const idempotencyKey = options?.idempotencyKey
 
     if (undefined === idempotencyKey) {
-      return undefined
+      return controls
     }
 
     if (!IDEMPOTENCY_KEY_RE.test(idempotencyKey)) {
@@ -1067,7 +1080,7 @@ export abstract class AbstractHttp implements TypeHttp {
       })
     }
 
-    return { headers: { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey } }
+    return { ...controls, headers: { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey } }
   }
 
   protected _isAuthError(error: unknown): boolean {

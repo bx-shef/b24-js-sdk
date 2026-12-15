@@ -51,6 +51,13 @@ export type B24FrameQueryParams = {
 /**
  * Parameters for application for OAuth
  */
+export type B24AccessTokenParams = {
+  /** Trusted portal REST URL, e.g. https://example.bitrix24.com/rest/ */
+  clientEndpoint: string
+  accessToken: string
+  refresh: () => Promise<string>
+}
+
 export type B24OAuthSecret = {
   clientId: string
   clientSecret: string
@@ -176,6 +183,8 @@ export type AuthData = {
 export interface AuthActions {
   getAuthData: () => false | AuthData
   refreshAuth: () => Promise<AuthData>
+  /** Credentials already rotated since the failed request, if available. */
+  getUpdatedAuth?: (rejected: AuthData) => AuthData | undefined
   getUniq: (prefix: string) => string
   isAdmin: boolean
 
@@ -190,4 +199,34 @@ export interface AuthActions {
    *   - ver3` https://your_domain.bitrix24.com/rest/api/`
    */
   getTargetOriginWithPath(): Map<ApiVersion, string>
+}
+
+/** A token response from the trusted OAuth server. Treat the entire object as secret. */
+export type OAuthTokenPair = {
+  access_token: string
+  refresh_token: string
+  expires_in: number
+  [field: string]: unknown
+}
+
+export type OAuthTokenRecord
+  = | { state: 'pending' }
+    | { state: 'ready', tokens: OAuthTokenPair, previousDigest?: string }
+
+/** The lock must span all workers sharing the store and cover the entire callback. */
+export type OAuthTokenCoordinator = {
+  /** Stable, unique key per application, portal and user. Never derive from a token. */
+  key: string
+  lock: (key: string, run: () => Promise<OAuthTokenPair>) => Promise<OAuthTokenPair>
+  store: {
+    load: (key: string) => Promise<OAuthTokenRecord | null>
+    save: (key: string, record: OAuthTokenRecord) => Promise<void>
+  }
+}
+
+export type OAuthTokenOptions = B24OAuthSecret & {
+  /** Trusted HTTPS origin from application configuration, never from a callback. */
+  server: string
+  timeout?: number
+  coordinator?: OAuthTokenCoordinator
 }

@@ -1,3 +1,4 @@
+import type { RestrictionManager } from './limiters/manager'
 import type {
   BatchCommandsArrayUniversal, BatchCommandsObjectUniversal,
   BatchNamedCommandsUniversal,
@@ -32,7 +33,7 @@ export class HttpV3 extends AbstractHttp implements TypeHttp {
   constructor(
     authActions: AuthActions,
     options?: null | object,
-    restrictionParams?: Partial<RestrictionParams>
+    restrictionParams?: Partial<RestrictionParams> | RestrictionManager
   ) {
     super(authActions, options, restrictionParams)
     this._version = ApiVersion.v3
