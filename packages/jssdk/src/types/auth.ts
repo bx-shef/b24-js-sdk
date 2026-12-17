@@ -1,3 +1,4 @@
+import type { OAuthInstallation } from '../oauth/installation'
 import type { NumberString } from './common'
 import type { HandlerAuthParams } from './handler'
 import type { EnumAppStatus } from './b24-helper'
@@ -229,4 +230,6 @@ export type OAuthTokenOptions = B24OAuthSecret & {
   server: string
   timeout?: number
   coordinator?: OAuthTokenCoordinator
+  /** Validate the installation identity before returning or saving token pairs. */
+  installation?: OAuthInstallation
 }

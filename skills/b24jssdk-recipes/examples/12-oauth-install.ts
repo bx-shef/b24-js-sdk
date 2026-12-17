@@ -8,18 +8,23 @@
  *   3. Registers a refresh callback so the database always sees the latest pair
  *   4. Demonstrates a per-portal API call via the resulting B24OAuth instance
  *
- * Install: pnpm add express
+ * Install: pnpm add express express-rate-limit
  * Env:
  *   PORT=3001 (default)
  *   B24_CLIENT_ID=local.abc123        # from your Bitrix24 dev console
  *   B24_CLIENT_SECRET=...
+ *   B24_INSTALLATION_MEMBER_ID=...    # independently confirmed portal identity
+ *   B24_INSTALLATION_CLIENT_ENDPOINT=https://portal.example.com/rest/
+ *   B24_INSTALLATION_SERVER_ENDPOINT=https://oauth.bitrix24.tech/rest/
+ *   B24_INSTALLATION_APP_CODE=...    # app.info CODE; defaults to B24_CLIENT_ID
+ *   B24_INSTALLATION_EVENT_SECRET=... # random URL-safe secret, for /install/:installSecret
  *   B24_OAUTH_STORE=/var/lib/myapp/tokens.json   # optional; default is
  *                                                # .oauth-store.json in cwd
  * Run:
  *   npx tsx 12-oauth-install.ts
  *
  * In the Bitrix24 dev console set:
- *   Install handler URL = https://your-server.example.com/install
+ *   Install handler URL = https://your-server.example.com/install/<install-secret>
  *   Uninstall handler URL = https://your-server.example.com/uninstall
  *   DEMO_API_SECRET=<random-secret>   (required to call /portal/:memberId/profile)
  *
@@ -29,14 +34,17 @@
 import {
   AjaxError,
   B24OAuth,
+  verifyInstallEvent,
   EnumAppStatus,
   ConsoleV2Handler,
   LogLevel,
   Logger,
   type B24OAuthParams,
-  type B24OAuthSecret
+  type B24OAuthSecret,
+  type OAuthInstallation
 } from '@bxshefby/b24jssdk'
-import express, { type Request, type Response } from 'express'
+import express, { type Express, type Request, type Response } from 'express'
+import { rateLimit } from 'express-rate-limit'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -236,27 +244,23 @@ export function toOAuthParams(auth: InstallEventPayload['auth']): B24OAuthParams
   }
 }
 
-/**
- * Handle `ONAPPINSTALL`.
- *
- * **This endpoint cannot authenticate its caller, and that is a platform
- * constraint rather than an omission here:** `application_token` is *issued* by
- * this very event, so a first-time handler has nothing to compare against. Any
- * POST that reaches `/install` is therefore accepted, and someone who knows or
- * guesses a `member_id` can overwrite that portal's record (#389).
- *
- * What that is *worth* to them is the part this code controls. The stored
- * `domain` / `client_endpoint` / `server_endpoint` decide where every later call
- * for the portal goes, so without a check a forged install redirects the app's
- * own traffic — with its business data — to the forger's server, whose answers
- * the app then trusts. `checkPortalUrls` removes that: the worst a forged
- * install can do is corrupt a record so calls fail, which is noisy and
- * recoverable.
- *
- * It does **not** make the endpoint safe to expose carelessly. Put it behind
- * whatever network control your deployment allows — an allow-list of Bitrix24's
- * ranges, or a secret path segment — and read the security guide.
- */
+function expectedInstallation(): OAuthInstallation | undefined {
+  const memberId = process.env.B24_INSTALLATION_MEMBER_ID
+  const clientEndpoint = process.env.B24_INSTALLATION_CLIENT_ENDPOINT
+  const serverEndpoint = process.env.B24_INSTALLATION_SERVER_ENDPOINT
+  if (!memberId && !clientEndpoint && !serverEndpoint) return undefined
+  if (!memberId || !clientEndpoint || !serverEndpoint) {
+    throw new Error('Set the member ID and both REST endpoints for installation verification.')
+  }
+  return { memberId, clientEndpoint, serverEndpoint }
+}
+
+/** Check ONAPPINSTALL against server configuration before saving its credentials. */
+function installationFor(memberId: string): OAuthInstallation | undefined {
+  const installation = expectedInstallation()
+  return installation?.memberId === memberId ? installation : undefined
+}
+
 export async function handleInstall(req: Request, res: Response) {
   const payload = req.body as InstallEventPayload
   // Always 200 — even on bad payloads — so Bitrix24 doesn't retry for 24h.
@@ -290,7 +294,37 @@ export async function handleInstall(req: Request, res: Response) {
     return
   }
 
-  const badUrls = checkPortalUrls(payload.auth)
+  const installation = expectedInstallation()
+  if (installation) {
+    const eventSecret = process.env.B24_INSTALLATION_EVENT_SECRET
+    const suppliedSecret = req.params?.['installSecret']
+    if (!eventSecret || typeof suppliedSecret !== 'string' || !safeEqual(eventSecret, suppliedSecret)) {
+      logger.warning('install event did not arrive on the configured verification route')
+      return
+    }
+    if (payload.event !== 'ONAPPINSTALL' && payload.event !== 'ONAPPUPDATE') return
+
+    const existing = await getCredentials(payload.auth.member_id)
+    if ((payload.event === 'ONAPPUPDATE' && !existing)
+      || (existing && (typeof payload.auth.application_token !== 'string'
+        || !safeEqual(existing.applicationToken, payload.auth.application_token)))) {
+      logger.warning('install event did not match existing OAuth credentials')
+      return
+    }
+
+    try {
+      await verifyInstallEvent(payload, {
+        ...installation,
+        appCode: process.env.B24_INSTALLATION_APP_CODE ?? SECRET.clientId,
+        expectedEvent: payload.event
+      })
+    } catch {
+      logger.warning('install event did not match the configured OAuth installation')
+      return
+    }
+  }
+
+  const badUrls = installation ? null : checkPortalUrls(payload.auth)
   if (badUrls !== null) {
     // Log the reason, answer nothing: telling the caller which check it tripped
     // turns the endpoint into an oracle for finding one that passes.
@@ -299,9 +333,14 @@ export async function handleInstall(req: Request, res: Response) {
   }
 
   const params = toOAuthParams(payload.auth)
+  if (!Number.isFinite(params.expires) && Number.isSafeInteger(params.expiresIn) && params.expiresIn > 0) {
+    const issuedAt = Number(payload.ts)
+    if (Number.isSafeInteger(issuedAt) && issuedAt > 0) {
+      params.expires = issuedAt + params.expiresIn
+    }
+  }
 
-  // Not protection — observability. A legitimate reinstall lands here too, so
-  // this cannot refuse; what it can do is stop a silent takeover being silent.
+  // Record an intentional reinstall without logging its credentials.
   const existing = await getCredentials(params.memberId)
   if (existing) {
     logger.warning(`[install] overwriting existing credentials for member=${params.memberId}`)
@@ -375,7 +414,8 @@ export async function clientForMember(memberId: string): Promise<B24OAuth> {
       serverEndpoint: creds.serverEndpoint,
       status: creds.status
     },
-    SECRET
+    SECRET,
+    { installation: installationFor(memberId) }
   )
 
   // CRITICAL: persist refreshed tokens so the next cold start sees the latest pair.
@@ -415,33 +455,15 @@ async function demoCall($b24: B24OAuth) {
 //  HTTP server
 // ────────────────────────────────────────────────────────────────────────
 
-async function main() {
-  if (!SECRET.clientId || !SECRET.clientSecret) {
-    throw new Error('B24_CLIENT_ID and B24_CLIENT_SECRET env vars are required')
-  }
-
-  // Say this at startup, not only when the first install is refused. Portal-URL
-  // validation fails closed, and it fails quietly from Bitrix24's side — the
-  // endpoint still answers 200, so a self-hosted operator who has not set the
-  // allow-lists sees installs simply not arrive. One line here is the
-  // difference between "nothing works" and "I know which env var to set".
-  if (!process.env.B24_ALLOWED_PORTAL_HOSTS && !process.env.B24_ALLOWED_OAUTH_HOSTS) {
-    logger.info(
-      'portal-URL validation is using the Bitrix24 cloud defaults; a self-hosted portal '
-      + 'must set B24_ALLOWED_PORTAL_HOSTS and B24_ALLOWED_OAUTH_HOSTS or its installs will be refused'
-    )
-  }
-
-  const port = Number(process.env.PORT ?? 3001)
-  const app = express()
-  app.use(express.json())
-  app.use(express.urlencoded({ extended: true }))
-
-  // No rate limit here on purpose — it is deployment policy, not recipe logic.
-  // Every request to /install and /uninstall reads and writes the credentials
-  // store and may call the portal, so put a limiter in front in production
-  // (e.g. express-rate-limit, or `limit_req` in nginx).
-  app.post('/install', (req: Request, res: Response) => {
+function registerInstallRoute(app: Express, installation: OAuthInstallation | undefined): void {
+  const route = installation ? '/install/:installSecret' : '/install'
+  const limitInstallRequests = rateLimit({
+    windowMs: 60_000,
+    limit: 30,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false
+  })
+  app.post(route, limitInstallRequests, (req: Request, res: Response) => {
     handleInstall(req, res).catch((e: unknown) => {
       // The second argument is a CONTEXT RECORD, not a second value. Passing the
       // Error itself logs `{}` — an Error's message and stack are not own
@@ -464,6 +486,14 @@ async function main() {
       // every install POST.
     })
   })
+}
+
+export function createApp(installation = expectedInstallation()): Express {
+  const app = express()
+  app.use(express.json())
+  app.use(express.urlencoded({ extended: true }))
+
+  registerInstallRoute(app, installation)
 
   app.post('/uninstall', (req: Request, res: Response) => {
     handleUninstall(req, res).catch((e: unknown) => {
@@ -517,9 +547,39 @@ async function main() {
     res.json({ status: 'running', uptime: process.uptime() })
   })
 
+  return app
+}
+
+async function main() {
+  if (!SECRET.clientId || !SECRET.clientSecret) {
+    throw new Error('B24_CLIENT_ID and B24_CLIENT_SECRET env vars are required')
+  }
+
+  // Say this at startup, not only when the first install is refused. Portal-URL
+  // validation fails closed, and it fails quietly from Bitrix24's side — the
+  // endpoint still answers 200, so a self-hosted operator who has not set the
+  // allow-lists sees installs simply not arrive. One line here is the
+  // difference between "nothing works" and "I know which env var to set".
+  const installation = expectedInstallation()
+  if (installation && !process.env.B24_INSTALLATION_EVENT_SECRET) {
+    throw new Error('Set B24_INSTALLATION_EVENT_SECRET for the verified install route.')
+  }
+  if (!installation) {
+    logger.warning('Configure B24_INSTALLATION_MEMBER_ID and both B24_INSTALLATION_*_ENDPOINT values to enable install verification.')
+  }
+  if (!installation && !process.env.B24_ALLOWED_PORTAL_HOSTS && !process.env.B24_ALLOWED_OAUTH_HOSTS) {
+    logger.info(
+      'portal-URL validation is using the Bitrix24 cloud defaults; a self-hosted portal '
+      + 'must set B24_ALLOWED_PORTAL_HOSTS and B24_ALLOWED_OAUTH_HOSTS or its installs will be refused'
+    )
+  }
+
+  const port = Number(process.env.PORT ?? 3001)
+  const app = createApp(installation)
+
   app.listen(port, () => {
     logger.info(`OAuth install handler on :${port}`)
-    logger.info(`  POST /install     ← register in Bitrix24 dev console`)
+    logger.info(installation ? '  POST /install/<secret> ← register the configured URL' : '  POST /install ← legacy mode')
     logger.info(`  POST /uninstall   ← register in Bitrix24 dev console`)
     logger.info(`  GET  /portal/:memberId/profile`)
     logger.info(`  GET  /health`)
