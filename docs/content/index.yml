@@ -1,5 +1,5 @@
 title: 'bx-shef JS SDK'
-description: JS SDK Битрикс24 для работы с REST API Битрикс24 в локальных и промышленных приложениях или через вебхуки.
+description: Бесплатный TypeScript SDK для REST API Битрикс24. Быстрый старт с вебхуком, фреймом и OAuth. Переход с @bitrix24/b24jssdk на @bxshefby/b24jssdk.
 hero:
   title: 'REST API Битрикс24 на TypeScript'
   description: 'Один SDK для вебхука на сервере, приложения внутри Битрикс24 и OAuth-приложения Маркета: пакетные запросы, обход больших списков и события в реальном времени.'
@@ -8,10 +8,13 @@ hero:
       to: /docs/getting-started
       color: 'air-secondary-accent-2'
       iconName: 'PlayLIcon'
+    - label: Перейти с @bitrix24/b24jssdk
+      to: /docs/getting-started/migration/from-bitrix24
+      color: 'air-secondary-accent-2'
     - label: Создать приложение с AI
       to: https://b24-ui.bx-shef.by/vibecoding/
       target: _blank
-      color: 'air-primary'
+      color: 'air-tertiary'
       iconName: 'AiStarsIcon'
     - label: B24Frame
       id: entry-b24frame
