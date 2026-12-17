@@ -22,7 +22,7 @@ description: Готовые мини-приложения на канониче�
 | 9 | `examples/09-web-search-llm.ts` | Node, BYOC | `crm` | Двухшаговый RAG; SDK публикует ответ в таймлайне сделки через `actions.v2.call.make('crm.timeline.comment.add')` |
 | 10 | `examples/10-error-handling.ts` | Node | любые | Сборник по обработке ошибок: таксономия AjaxError и SdkError; параметры `hardErrorCodes` / `softErrorCodes` / `retryOnNetworkError` через `setRestrictionManagerParams`; безопасность неидемпотентных вызовов, где в v3 ответом служит `idempotencyKey` |
 | 11 | `examples/11-event-registration.ts` | Node | `crm` | CLI-утилита — список / привязка / отвязка событий исходящих вебхуков (`event.get`, `event.bind`, `event.unbind`). Работает в паре с рецептом 7. |
-| 12 | `examples/12-oauth-install.ts` | Node, `express` | OAuth-приложение | Рукопожатие установки по OAuth: обработка событий `ONAPPINSTALL` / `ONAPPUPDATE` / `ONAPPUNINSTALL`, сохранение токенов по порталам, создание `B24OAuth` по требованию, колбэк обновления записывает новые токены обратно в хранилище |
+| 12 | `examples/12-oauth-install.ts` | Node, `express`, `express-rate-limit` | OAuth-приложение | Рукопожатие установки по OAuth: обработка событий `ONAPPINSTALL` / `ONAPPUPDATE` / `ONAPPUNINSTALL`, сохранение токенов по порталам, создание `B24OAuth` по требованию, колбэк обновления записывает новые токены обратно в хранилище |
 | 13 | `examples/13-deferred-batch-export.ts` | Node | `task` | Массовый экспорт тысяч задач (страницы списка, поскольку одна упавшая команда проваливает задание) как ОДНО фоновое задание через `actions.v3.deferredBatch` — `make()` с колбэком прогресса `onStatus` или шаги `add` → `waitFor` → `download` → `delete` за два запуска; пишет JSON Lines |
 
 Начиная с SDK 3.5.0 для `DOWNLOAD_URL` из `disk.file.get` используйте `$b24.tools.download(url, { maxBytes, timeout })`. Используйте ссылку от того же портала, не выводите её в лог и не переходите по редиректам. [Пример скачивания](https://b24-js-sdk.bx-shef.by/docs/examples/disk-files/).
@@ -147,7 +147,7 @@ pnpm add @bxshefby/b24jssdk
 #   recipe 7: pnpm add express
 #   recipe 8: pnpm add openai
 #   recipe 9: pnpm add openai
-#   recipe 12: pnpm add express
+#   recipe 12: pnpm add express express-rate-limit
 # For verified OAuth installation, set B24_INSTALLATION_MEMBER_ID,
 # B24_INSTALLATION_CLIENT_ENDPOINT and B24_INSTALLATION_SERVER_ENDPOINT
 # from trusted configuration. B24_INSTALLATION_APP_CODE defaults to B24_CLIENT_ID.

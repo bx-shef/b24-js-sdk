@@ -962,6 +962,17 @@ describe('verified installation (recipe 12)', () => {
 
         expect(await post('/install/synthetic-install-route')).toBe(200)
         await vi.waitFor(() => expect(readStore()['member-abc']).toMatchObject({ accessToken: 'at-1' }))
+
+        const emptyEvent = { ...options, body: '{}' }
+        for (let delivered = 2; delivered < 30; delivered++) {
+          const response = await localFetch(base + '/install/synthetic-install-route', emptyEvent)
+          expect(response.status).toBe(200)
+          await response.text()
+        }
+        const limited = await localFetch(base + '/install/synthetic-install-route', options)
+        expect(limited.status).toBe(429)
+        await limited.text()
+        expect(fetch).toHaveBeenCalledTimes(3)
       } finally {
         await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()))
       }

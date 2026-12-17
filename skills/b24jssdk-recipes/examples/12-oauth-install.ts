@@ -8,7 +8,7 @@
  *   3. Registers a refresh callback so the database always sees the latest pair
  *   4. Demonstrates a per-portal API call via the resulting B24OAuth instance
  *
- * Install: pnpm add express
+ * Install: pnpm add express express-rate-limit
  * Env:
  *   PORT=3001 (default)
  *   B24_CLIENT_ID=local.abc123        # from your Bitrix24 dev console
@@ -44,6 +44,7 @@ import {
   type OAuthInstallation
 } from '@bxshefby/b24jssdk'
 import express, { type Express, type Request, type Response } from 'express'
+import { rateLimit } from 'express-rate-limit'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -456,7 +457,13 @@ async function demoCall($b24: B24OAuth) {
 
 function registerInstallRoute(app: Express, installation: OAuthInstallation | undefined): void {
   const route = installation ? '/install/:installSecret' : '/install'
-  app.post(route, (req: Request, res: Response) => {
+  const limitInstallRequests = rateLimit({
+    windowMs: 60_000,
+    limit: 30,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false
+  })
+  app.post(route, limitInstallRequests, (req: Request, res: Response) => {
     handleInstall(req, res).catch((e: unknown) => {
       // The second argument is a CONTEXT RECORD, not a second value. Passing the
       // Error itself logs `{}` — an Error's message and stack are not own
@@ -486,10 +493,6 @@ export function createApp(installation = expectedInstallation()): Express {
   app.use(express.json())
   app.use(express.urlencoded({ extended: true }))
 
-  // No rate limit here on purpose — it is deployment policy, not recipe logic.
-  // Every request to /install and /uninstall reads and writes the credentials
-  // store and may call the portal, so put a limiter in front in production
-  // (e.g. express-rate-limit, or `limit_req` in nginx).
   registerInstallRoute(app, installation)
 
   app.post('/uninstall', (req: Request, res: Response) => {
