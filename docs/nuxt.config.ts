@@ -412,7 +412,8 @@ export default defineNuxtConfig({
         title: 'Начало работы',
         contentCollection: 'docs',
         contentFilters: [
-          { field: 'path', operator: 'LIKE', value: '/docs/getting-started/%' }
+          { field: 'path', operator: 'LIKE', value: '/docs/getting-started/%' },
+          { field: 'path', operator: 'NOT LIKE', value: '/docs/getting-started/installation/%' }
         ]
       },
       {
