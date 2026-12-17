@@ -34,7 +34,18 @@ export function assertArrayFilter(
   filter: unknown,
   action: string
 ): asserts filter is undefined | TypeFilterV3 {
-  if (filter === undefined || Array.isArray(filter)) {
+  if (filter === undefined) {
+    return
+  }
+
+  if (Array.isArray(filter)) {
+    if (typeof filter[0] === 'string') {
+      throw new SdkError({
+        code: 'JSSDK_ACTION_V3_LIST_FILTER_NOT_ARRAY',
+        description: `${action}: wrap the filter condition in an array, e.g. [['id', '>', 100]]. A flat categoryId filter is reserved for CRM category stage lists.`,
+        status: 500
+      })
+    }
     return
   }
 

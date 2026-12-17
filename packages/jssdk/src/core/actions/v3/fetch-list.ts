@@ -3,6 +3,8 @@ import type { TypeCallParams, TypeCallParamsV3, TypeFilterV3 } from '../../../ty
 import { AbstractAction } from '../abstract-action'
 import { SdkError } from '../../sdk-error'
 import { assertArrayFilter, keysetPaginate, KeysetPaginationError } from './_keyset-paginate'
+import type { ActionStageListV3 } from './_paginate-category-stages'
+import { isCategoryStageList, paginateCategoryStages } from './_paginate-category-stages'
 import { CURSOR_STALLED_HINT_LIST } from '../_cursor-stalled'
 
 export type ActionFetchListV3 = WalkBoundsOptions & {
@@ -115,11 +117,34 @@ export class FetchListV3 extends AbstractAction {
    *   console.log(`Processing ${chunk.length} items`)
    * }
    */
-  public override async* make<T = unknown>(options: ActionFetchListV3): AsyncGenerator<T[]> {
+  public override make<T = unknown>(options: ActionStageListV3): AsyncGenerator<T[]>
+  // Keep this overload last so Parameters<...> retains the existing options type.
+  // eslint-disable-next-line @typescript-eslint/unified-signatures
+  public override make<T = unknown>(options: ActionFetchListV3): AsyncGenerator<T[]>
+  public override async* make<T = unknown>(options: ActionFetchListV3 | ActionStageListV3): AsyncGenerator<T[]> {
+    try {
+      yield* this.pages<T>(options)
+    } catch (error) {
+      if (error instanceof KeysetPaginationError) {
+        throw new SdkError({
+          code: 'JSSDK_CORE_B24_FETCH_LIST_METHOD_API_V3',
+          description: `API Error: ${error.messages.join('; ')}`,
+          status: 500
+        })
+      }
+      throw error
+    }
+  }
+
+  private pages<T>(options: ActionFetchListV3 | ActionStageListV3): AsyncGenerator<T[]> {
+    if (isCategoryStageList(options.method)) {
+      return paginateCategoryStages<T>(this._b24, options, 'fetchList.make')
+    }
+
     const batchSize = options?.limit ?? 50
 
-    const idKey = options?.idKey ?? 'id'
-    const cursorIdKey = options?.cursorIdKey ?? idKey
+    const idKey = (options as ActionFetchListV3).idKey ?? 'id'
+    const cursorIdKey = (options as ActionFetchListV3).cursorIdKey ?? idKey
     const customKeyForResult = options?.customKeyForResult ?? null
     const params = options?.params ?? {}
 
@@ -138,42 +163,31 @@ export class FetchListV3 extends AbstractAction {
       pagination: { page: 0, limit: batchSize }
     }
 
-    try {
-      yield* keysetPaginate<T>(this._b24, this._logger, {
-        method: options.method,
-        requestId: options.requestId,
-        customKeyForResult,
-        initialCursor: 0,
-        // Emulated keyset: append the `[cursorIdKey, '>', cursor]` page filter.
-        buildParams: cursor => ({ ...requestParams, filter: [...requestParams.filter, [cursorIdKey, '>', cursor]] }),
-        // Advance by the numeric id read from the last item via `idKey`. A
-        // non-numeric value (almost always an `idKey` that doesn't match the
-        // response field — e.g. sorting by `ID` while the response carries a
-        // lowercase `id`) stops the walk instead of silently truncating.
-        readNextCursor: (lastItem) => {
-          const value = Number.parseInt(lastItem[idKey], 10)
-          return Number.isFinite(value) ? value : null
-        },
-        noCursorWarning: `fetchList.make: pagination stops here — no numeric id could be read from the returned items via idKey "${idKey}". Make sure idKey matches the id field in the response; if the sortable field name differs from it, also set cursorIdKey (e.g. idKey: 'id', cursorIdKey: 'ID').`,
-        errorLabel: 'fetchList.make',
-        actionLabel: 'fetchList.make',
-        stalledCursorHint: CURSOR_STALLED_HINT_LIST,
-        // Always ascending: the page condition is `[cursorIdKey, '>', cursor]`
-        // and the request sorts by the same field, so the cursor read off each
-        // page is strictly greater than the one it was requested with.
-        cursorDirection: 'ASC',
-        maxPages: options?.maxPages,
-        signal: options?.signal
-      })
-    } catch (error) {
-      if (error instanceof KeysetPaginationError) {
-        throw new SdkError({
-          code: 'JSSDK_CORE_B24_FETCH_LIST_METHOD_API_V3',
-          description: `API Error: ${error.messages.join('; ')}`,
-          status: 500
-        })
-      }
-      throw error
-    }
+    return keysetPaginate<T>(this._b24, this._logger, {
+      method: options.method,
+      requestId: options.requestId,
+      customKeyForResult,
+      initialCursor: 0,
+      // Emulated keyset: append the `[cursorIdKey, '>', cursor]` page filter.
+      buildParams: cursor => ({ ...requestParams, filter: [...requestParams.filter, [cursorIdKey, '>', cursor]] }),
+      // Advance by the numeric id read from the last item via `idKey`. A
+      // non-numeric value (almost always an `idKey` that doesn't match the
+      // response field — e.g. sorting by `ID` while the response carries a
+      // lowercase `id`) stops the walk instead of silently truncating.
+      readNextCursor: (lastItem) => {
+        const value = Number.parseInt(lastItem[idKey], 10)
+        return Number.isFinite(value) ? value : null
+      },
+      noCursorWarning: `fetchList.make: pagination stops here — no numeric id could be read from the returned items via idKey "${idKey}". Make sure idKey matches the id field in the response; if the sortable field name differs from it, also set cursorIdKey (e.g. idKey: 'id', cursorIdKey: 'ID').`,
+      errorLabel: 'fetchList.make',
+      actionLabel: 'fetchList.make',
+      stalledCursorHint: CURSOR_STALLED_HINT_LIST,
+      // Always ascending: the page condition is `[cursorIdKey, '>', cursor]`
+      // and the request sorts by the same field, so the cursor read off each
+      // page is strictly greater than the one it was requested with.
+      cursorDirection: 'ASC',
+      maxPages: options?.maxPages,
+      signal: options?.signal
+    })
   }
 }
