@@ -1,5 +1,6 @@
 import type { OAuthTokenOptions, OAuthTokenPair } from '../types/auth'
 import { SdkError } from '../core/sdk-error'
+import { bindInstallation } from './installation'
 
 const oauthErrors = [
   'invalid_request', 'invalid_client', 'invalid_grant', 'invalid_scope',
@@ -38,6 +39,7 @@ function pair(value: unknown): OAuthTokenPair {
 export class B24OAuthTokens {
   readonly #options: OAuthTokenOptions
   readonly #url: string
+  readonly #installation?: ReturnType<typeof bindInstallation>
 
   constructor(options: OAuthTokenOptions) {
     const timeout = options.timeout ?? 30000
@@ -50,6 +52,10 @@ export class B24OAuthTokens {
       const url = new URL(options.server)
       if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash
         || !['/', '/rest', '/rest/'].includes(url.pathname)) throw new Error('Invalid OAuth origin.')
+      if (options.installation !== undefined) {
+        this.#installation = bindInstallation(options.installation)
+        if (this.#installation.server !== url.origin) throw new OAuthTokenError('configuration', 400)
+      }
       this.#url = url.origin + '/oauth/token/'
     } catch {
       throw new OAuthTokenError('configuration', 400)
@@ -79,7 +85,7 @@ export class B24OAuthTokens {
           const current = await store.load(key)
           if (!current) throw new OAuthTokenError('storage', 409)
           if (current.state !== 'ready') throw new OAuthTokenError('recovery_required', 409)
-          const saved = pair(current.tokens)
+          const saved = this.#validatedPair(current.tokens)
           const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
           previousDigest = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
           if (saved.refresh_token !== value) {
@@ -104,6 +110,16 @@ export class B24OAuthTokens {
     }
   }
 
+  #validatedPair(value: unknown): OAuthTokenPair {
+    const tokens = pair(value)
+    try {
+      this.#installation?.verify(tokens['client_endpoint'], tokens['server_endpoint'], tokens['member_id'])
+    } catch {
+      throw new OAuthTokenError('response', 502)
+    }
+    return tokens
+  }
+
   async #request(grant: 'authorization_code' | 'refresh_token', value: string): Promise<OAuthTokenPair> {
     const { clientId, clientSecret, timeout } = this.#options
     const body = new URLSearchParams({
@@ -125,7 +141,7 @@ export class B24OAuthTokens {
         throw new OAuthTokenError(code ?? 'response', response.ok ? 400 : response.status)
       }
       if (!response.ok) throw new OAuthTokenError('response', response.status)
-      return pair(data)
+      return this.#validatedPair(data)
     } catch (error) {
       if (error instanceof OAuthTokenError) throw error
       if (controller.signal.aborted) throw new OAuthTokenError('timeout', 504)

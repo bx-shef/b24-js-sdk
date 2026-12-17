@@ -148,6 +148,10 @@ pnpm add @bxshefby/b24jssdk
 #   recipe 8: pnpm add openai
 #   recipe 9: pnpm add openai
 #   recipe 12: pnpm add express
+# For verified OAuth installation, set B24_INSTALLATION_MEMBER_ID,
+# B24_INSTALLATION_CLIENT_ENDPOINT and B24_INSTALLATION_SERVER_ENDPOINT
+# from trusted configuration. B24_INSTALLATION_APP_CODE defaults to B24_CLIENT_ID.
+# Set a random B24_INSTALLATION_EVENT_SECRET and register the /install/<secret> URL.
 # Recipe 12 also honours B24_OAUTH_STORE — where to write the OAuth token
 # store. Defaults to .oauth-store.json in the working directory, which is
 # rarely where portal credentials should live on a real server.
