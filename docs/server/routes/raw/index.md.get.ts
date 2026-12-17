@@ -8,7 +8,7 @@ export default defineCachedEventHandler(async (event) => {
 
   const title = page?.title || 'bx-shef JS SDK'
   const description = page?.description
-    || 'Бесплатный TypeScript SDK для REST API Битрикс24. Быстрый старт с вебхуком, фреймом и OAuth. Переход с @bitrix24/b24jssdk на @bxshefby/b24jssdk.'
+    || 'Бесплатный TypeScript SDK для REST API Битрикс24. Быстрый старт с вебхуком, фреймом и OAuth. Миграция с официального SDK на @bxshefby/b24jssdk.'
 
   const frontmatter = [
     '---',
@@ -44,11 +44,9 @@ bx-shef JS SDK (\`@bxshefby/b24jssdk\`) — бесплатная библиот�
 - Node.js: <${DOMAIN}/raw/docs/getting-started/installation/nodejs.md>
 - UMD (браузер): <${DOMAIN}/raw/docs/getting-started/installation/umd.md>
 
-## Переход с @bitrix24/b24jssdk
+## Миграция с официального SDK
 
-Если у вас уже есть приложение на \`@bitrix24/b24jssdk\`, выберите способ перехода для npm, Nuxt или UMD. Инструкция показывает, какие зависимости и импорты обновить и как проверить результат.
-
-- Миграция: <${DOMAIN}/raw/docs/getting-started/migration/from-bitrix24.md>
+Если у вас уже есть приложение, откройте [инструкцию перехода с @bitrix24/b24jssdk](${DOMAIN}/raw/docs/getting-started/migration/from-bitrix24.md). Выберите npm, Nuxt или UMD, обновите зависимости и импорты, затем проверьте результат.
 
 ## Разделы
 
