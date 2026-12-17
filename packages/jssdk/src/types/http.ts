@@ -29,6 +29,9 @@ export type TypeFilterV2 = Record<string, unknown>
  */
 export type TypeFilterV3 = Array<[string, string, unknown] | [string, unknown] | FilterV3Group>
 
+/** Flat filter required by REST v3 CRM category stage lists. */
+export type TypeStageListFilterV3 = ['categoryId', '=', number]
+
 export type TypeCallParams = {
   order?: Record<string, 'ASC' | 'DESC' | 'asc' | 'desc' | string>
   filter?: TypeFilterV2 | TypeFilterV3

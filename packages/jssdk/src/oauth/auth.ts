@@ -7,6 +7,8 @@ import { RefreshTokenError } from './refresh-token-error'
 import { Type } from '../tools/type'
 import { EnumAppStatus } from '../types/b24-helper'
 import { ApiVersion } from '../types/b24'
+import type { OAuthInstallation } from './installation'
+import { bindInstallation } from './installation'
 
 // `/\/+$/` на длинной серии «/», за которой идёт не «/», работает квадратично (CodeQL js/polynomial-redos, #121);
 // адрес приходит от портала — цикл линеен при любом входе
@@ -29,6 +31,7 @@ export class AuthOAuthManager extends OAuthProfile implements AuthActions {
   #callbackRefreshAuth: null | CallbackRefreshAuth = null
   #customRefreshAuth: null | CustomRefreshAuth = null
   #authOptions: B24OAuthParams
+  readonly #installation?: ReturnType<typeof bindInstallation>
   readonly #oAuthSecret: B24OAuthSecret
   #authExpires: number = 0
   #authExpiresIn: number = 0
@@ -40,9 +43,14 @@ export class AuthOAuthManager extends OAuthProfile implements AuthActions {
 
   constructor(
     b24OAuthParams: B24OAuthParams,
-    oAuthSecret: B24OAuthSecret
+    oAuthSecret: B24OAuthSecret,
+    installation?: OAuthInstallation
   ) {
     super()
+    if (installation !== undefined) {
+      this.#installation = bindInstallation(installation)
+      this.#installation.verify(b24OAuthParams.clientEndpoint, b24OAuthParams.serverEndpoint, b24OAuthParams.memberId)
+    }
     this.#authOptions = Object.assign({}, b24OAuthParams) as B24OAuthParams
     this.#oAuthSecret = Object.freeze(Object.assign({}, oAuthSecret)) as B24OAuthSecret
 
@@ -61,7 +69,9 @@ export class AuthOAuthManager extends OAuthProfile implements AuthActions {
     //
     // Normalised here rather than at each use so the two derived values below,
     // and both entries of the version map, are built from one shape.
-    this.#b24TargetRest = trimTrailingSlashes(this.#authOptions.clientEndpoint)
+    this.#b24TargetRest = this.#installation
+      ? this.#installation.portal + '/rest'
+      : trimTrailingSlashes(this.#authOptions.clientEndpoint)
     // Anchored, and reading a value that no longer ends in a slash. The previous
     // `replace('/rest/', '')` matched only the trailing-slash spelling: had the
     // portal ever sent `client_endpoint` without one, `getTargetOrigin()` would
@@ -71,14 +81,16 @@ export class AuthOAuthManager extends OAuthProfile implements AuthActions {
     // Same shape, same reasoning as `clientEndpoint` above: strip any trailing
     // slash first, then take the REST root off the end with an anchored match,
     // so both spellings of the input give the same origin.
-    this.#oAuthTarget = trimTrailingSlashes(this.#authOptions.serverEndpoint).replace(/\/rest$/, '')
+    this.#oAuthTarget = this.#installation?.server
+      ?? trimTrailingSlashes(this.#authOptions.serverEndpoint).replace(/\/rest$/, '')
     this.#authExpires = this.#authOptions.expires * 1_000
     this.#authExpiresIn = this.#authOptions.expiresIn
 
     // No default Content-Type: the only request on this client (token refresh)
     // sets its own `application/x-www-form-urlencoded` header per call (#149).
     this.#clientAxios = axios.create({
-      baseURL: this.#oAuthTarget
+      baseURL: this.#oAuthTarget,
+      ...(this.#installation ? { maxRedirects: 0, proxy: false } : {})
     })
 
     this.#b24TargetRestWithPath = new Map()
@@ -154,12 +166,14 @@ export class AuthOAuthManager extends OAuthProfile implements AuthActions {
         throw new SdkError({ code: 'JSSDK_OAUTH_TOKEN_REFRESH_NO_DATA', description: 'Unable to obtain authorization update data', status: 0 })
       }
 
+      this.#installation?.verify(payload.client_endpoint, payload.server_endpoint, payload.member_id)
+
       this.#authOptions.accessToken = payload.access_token
       this.#authOptions.refreshToken = payload.refresh_token
       this.#authOptions.expires = Number.parseInt(payload.expires || '0')
       this.#authOptions.expiresIn = Number.parseInt(payload.expires_in || '3600')
-      this.#authOptions.clientEndpoint = payload.client_endpoint
-      this.#authOptions.serverEndpoint = payload.server_endpoint
+      this.#authOptions.clientEndpoint = this.#installation ? this.#installation.portal + '/rest/' : payload.client_endpoint
+      this.#authOptions.serverEndpoint = this.#installation ? this.#installation.server + '/rest/' : payload.server_endpoint
       this.#authOptions.scope = payload.scope
       this.#authOptions.status = Object.values(EnumAppStatus).find(value => value === payload.status) || EnumAppStatus.Free
 
@@ -263,7 +277,7 @@ export class AuthOAuthManager extends OAuthProfile implements AuthActions {
    * @inheritDoc
    */
   public getTargetOriginWithPath(): Map<ApiVersion, string> {
-    return this.#b24TargetRestWithPath
+    return this.#installation ? new Map(this.#b24TargetRestWithPath) : this.#b24TargetRestWithPath
   }
 
   /**

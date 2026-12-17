@@ -4,7 +4,11 @@ import type { TypeCallParams, TypeCallParamsV3, TypeFilterV3 } from '../../../ty
 import { AbstractAction } from '../abstract-action'
 import { Result } from '../../result'
 import { assertArrayFilter, keysetPaginate, KeysetPaginationError } from './_keyset-paginate'
+import type { ActionStageListV3 } from './_paginate-category-stages'
+import { isCategoryStageList, paginateCategoryStages } from './_paginate-category-stages'
 import { CURSOR_STALLED_HINT_LIST } from '../_cursor-stalled'
+
+export type ActionCallStageListV3 = ActionStageListV3 & { progress?: WalkProgress }
 
 export type ActionCallListV3 = WalkBoundsOptions & {
   /** Called after each collected page; see `WalkProgress`. */
@@ -117,59 +121,16 @@ export class CallListV3 extends AbstractAction {
    * const list = response.getData()
    * console.log(`Result: ${list?.length}`) // Number of items received
    */
-  public override async make<T = unknown>(options: ActionCallListV3): Promise<Result<T[]>> {
-    const batchSize = options?.limit ?? 50
+  public override make<T = unknown>(options: ActionCallStageListV3): Promise<Result<T[]>>
+  // Keep this overload last so Parameters<...> retains the existing options type.
+  // eslint-disable-next-line @typescript-eslint/unified-signatures
+  public override make<T = unknown>(options: ActionCallListV3): Promise<Result<T[]>>
+  public override async make<T = unknown>(options: ActionCallListV3 | ActionCallStageListV3): Promise<Result<T[]>> {
     const result: Result<T[]> = new Result()
-
-    const idKey = options?.idKey ?? 'id'
-    const cursorIdKey = options?.cursorIdKey ?? idKey
-    const customKeyForResult = options?.customKeyForResult ?? null
-    const params = options?.params ?? {}
-
-    // Warn and strip user-provided `order` — cursor pagination requires ordering by cursorIdKey only
-    if ('order' in params && params['order']) {
-      this._logger.warning('callList.make: user-provided `order` parameter is ignored because cursor-based pagination requires ordering by cursorIdKey. Use `filter` to narrow results instead.').catch(() => {})
-    }
-
-    assertArrayFilter(params['filter'], 'callList.make')
-
-    const { order: _ignoredOrder, ...restParams } = params as TypeCallParams
-    const requestParams: TypeCallParamsV3 & { filter: TypeFilterV3 } = {
-      ...restParams,
-      order: { [cursorIdKey]: 'ASC' },
-      filter: [...(params['filter'] ?? [])],
-      pagination: { page: 0, limit: batchSize }
-    }
-
     const allItems: T[] = []
     let pages = 0
     try {
-      for await (const page of keysetPaginate<T>(this._b24, this._logger, {
-        method: options.method,
-        requestId: options.requestId,
-        customKeyForResult,
-        initialCursor: 0,
-        // Emulated keyset: append the `[cursorIdKey, '>', cursor]` page filter.
-        buildParams: cursor => ({ ...requestParams, filter: [...requestParams.filter, [cursorIdKey, '>', cursor]] }),
-        // Advance by the numeric id read from the last item via `idKey`. A
-        // non-numeric value (almost always an `idKey` that doesn't match the
-        // response field — e.g. sorting by `ID` while the response carries a
-        // lowercase `id`) stops the walk instead of silently truncating.
-        readNextCursor: (lastItem) => {
-          const value = Number.parseInt(lastItem[idKey], 10)
-          return Number.isFinite(value) ? value : null
-        },
-        noCursorWarning: `callList.make: pagination stops here — no numeric id could be read from the returned items via idKey "${idKey}". Make sure idKey matches the id field in the response; if the sortable field name differs from it, also set cursorIdKey (e.g. idKey: 'id', cursorIdKey: 'ID').`,
-        errorLabel: 'callFastListMethod',
-        actionLabel: 'callList.make',
-        stalledCursorHint: CURSOR_STALLED_HINT_LIST,
-        // Always ascending: the page condition is `[cursorIdKey, '>', cursor]`
-        // and the request sorts by the same field, so the cursor read off each
-        // page is strictly greater than the one it was requested with.
-        cursorDirection: 'ASC',
-        maxPages: options?.maxPages,
-        signal: options?.signal
-      })) {
+      for await (const page of this.pages<T>(options)) {
         for (const item of page) {
           allItems.push(item)
         }
@@ -193,5 +154,60 @@ export class CallListV3 extends AbstractAction {
     }
 
     return result.setData(allItems)
+  }
+
+  private pages<T>(options: ActionCallListV3 | ActionCallStageListV3): AsyncGenerator<T[]> {
+    if (isCategoryStageList(options.method)) {
+      return paginateCategoryStages<T>(this._b24, options, 'callList.make')
+    }
+
+    const batchSize = options?.limit ?? 50
+
+    const idKey = (options as ActionCallListV3).idKey ?? 'id'
+    const cursorIdKey = (options as ActionCallListV3).cursorIdKey ?? idKey
+    const customKeyForResult = options?.customKeyForResult ?? null
+    const params = options?.params ?? {}
+
+    // Warn and strip user-provided `order` — cursor pagination requires ordering by cursorIdKey only
+    if ('order' in params && params['order']) {
+      this._logger.warning('callList.make: user-provided `order` parameter is ignored because cursor-based pagination requires ordering by cursorIdKey. Use `filter` to narrow results instead.').catch(() => {})
+    }
+
+    assertArrayFilter(params['filter'], 'callList.make')
+
+    const { order: _ignoredOrder, ...restParams } = params as TypeCallParams
+    const requestParams: TypeCallParamsV3 & { filter: TypeFilterV3 } = {
+      ...restParams,
+      order: { [cursorIdKey]: 'ASC' },
+      filter: [...(params['filter'] ?? [])],
+      pagination: { page: 0, limit: batchSize }
+    }
+
+    return keysetPaginate<T>(this._b24, this._logger, {
+      method: options.method,
+      requestId: options.requestId,
+      customKeyForResult,
+      initialCursor: 0,
+      // Emulated keyset: append the `[cursorIdKey, '>', cursor]` page filter.
+      buildParams: cursor => ({ ...requestParams, filter: [...requestParams.filter, [cursorIdKey, '>', cursor]] }),
+      // Advance by the numeric id read from the last item via `idKey`. A
+      // non-numeric value (almost always an `idKey` that doesn't match the
+      // response field — e.g. sorting by `ID` while the response carries a
+      // lowercase `id`) stops the walk instead of silently truncating.
+      readNextCursor: (lastItem) => {
+        const value = Number.parseInt(lastItem[idKey], 10)
+        return Number.isFinite(value) ? value : null
+      },
+      noCursorWarning: `callList.make: pagination stops here — no numeric id could be read from the returned items via idKey "${idKey}". Make sure idKey matches the id field in the response; if the sortable field name differs from it, also set cursorIdKey (e.g. idKey: 'id', cursorIdKey: 'ID').`,
+      errorLabel: 'callFastListMethod',
+      actionLabel: 'callList.make',
+      stalledCursorHint: CURSOR_STALLED_HINT_LIST,
+      // Always ascending: the page condition is `[cursorIdKey, '>', cursor]`
+      // and the request sorts by the same field, so the cursor read off each
+      // page is strictly greater than the one it was requested with.
+      cursorDirection: 'ASC',
+      maxPages: options?.maxPages,
+      signal: options?.signal
+    })
   }
 }

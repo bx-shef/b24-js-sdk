@@ -24,10 +24,10 @@ if (import.meta.server) {
 useCanonical(`/raw/index.md`)
 
 useSeoMeta({
-  titleTemplate: '%s - JS SDK для Битрикс24',
+  titleTemplate: '%s для REST API Битрикс24',
   title: page.value.title,
   description: page.value.description,
-  ogTitle: `${page.value.title} - JS SDK для Битрикс24`,
+  ogTitle: `${page.value.title} для REST API Битрикс24`,
   ogDescription: page.value.description
 })
 
@@ -78,8 +78,7 @@ const iconFromIconName = (iconName?: string) => {
   <main v-if="page" class="min-h-[calc(100vh-125px)]">
     <B24Container class="px-[22px] lg:px-8 py-10 sm:py-16 lg:py-20">
       <HomeHero :title="page.hero.title" :description="page.hero.description">
-        <!-- Сначала два действия, ниже — три точки входа отдельной строкой (#178): «с чего начать» и «какой
-             вариант мой» не смешиваются -->
+        <!-- Основные действия выше, точки входа в SDK отдельной строкой. -->
         <div class="flex flex-wrap items-center gap-3">
           <B24Button
             v-for="link of heroActions"

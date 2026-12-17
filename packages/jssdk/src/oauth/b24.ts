@@ -10,12 +10,15 @@ import { HttpV3 } from '../core/http/v3'
 import { AccessTokenAuth } from './access-token'
 import { AuthOAuthManager } from './auth'
 import { versionManager } from '../core/version-manager'
+import type { OAuthInstallation } from './installation'
 
 export type B24OAuthOptions = {
   /** Shared across v2 and v3. Takes precedence over restrictionParams. */
   restrictionManager?: RestrictionManager
   restrictionParams?: Partial<RestrictionParams>
   httpOptions?: TypeHttpOptions
+  /** Bind managed OAuth to a portal and issuer from trusted application configuration. */
+  installation?: OAuthInstallation
 }
 
 /**
@@ -43,25 +46,25 @@ export class B24OAuth extends AbstractB24 implements TypeB24 {
   readonly #authOAuthManager: AuthOAuthManager | AccessTokenAuth
 
   /** Server-only client for applications managing their own token lifecycle. */
-  static fromAccessToken(params: B24AccessTokenParams, options?: B24OAuthOptions): B24OAuth {
+  static fromAccessToken(params: B24AccessTokenParams, options?: Omit<B24OAuthOptions, 'installation'>): B24OAuth {
     return new B24OAuth(params, undefined, options)
   }
 
   // region Init ////
-  constructor(authOptions: B24AccessTokenParams, oAuthSecret: undefined, options?: B24OAuthOptions)
+  constructor(authOptions: B24AccessTokenParams, oAuthSecret: undefined, options?: Omit<B24OAuthOptions, 'installation'>)
   constructor(authOptions: B24OAuthParams, oAuthSecret: B24OAuthSecret, options?: B24OAuthOptions)
   constructor(...[authOptions, oAuthSecret, options]:
-    | [B24AccessTokenParams, undefined, B24OAuthOptions?]
+    | [B24AccessTokenParams, undefined, Omit<B24OAuthOptions, 'installation'>?]
     | [B24OAuthParams, B24OAuthSecret, B24OAuthOptions?]) {
     super()
 
     this.#authOAuthManager = oAuthSecret === undefined
       ? new AccessTokenAuth(authOptions)
-      : new AuthOAuthManager(authOptions, oAuthSecret)
+      : new AuthOAuthManager(authOptions, oAuthSecret, options?.installation)
 
     const warningText = 'The B24OAuth object is intended exclusively for use on the server.\nA webhook contains a secret access key, which MUST NOT be used in client-side code (browser, worker, mobile app).'
 
-    this._httpOptions = this.#authOAuthManager instanceof AccessTokenAuth
+    this._httpOptions = this.#authOAuthManager instanceof AccessTokenAuth || (oAuthSecret !== undefined && options?.installation !== undefined)
       ? { ...options?.httpOptions, maxRedirects: 0, proxy: false }
       : options?.httpOptions ?? null
 

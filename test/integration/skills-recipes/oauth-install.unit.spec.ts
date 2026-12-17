@@ -19,6 +19,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { once } from 'node:events'
 
 const authPayload = (over: Record<string, string> = {}) => ({
   access_token: 'at-1',
@@ -919,5 +920,65 @@ describe('an implausible member_id is refused at the boundary (recipe 12, #454)'
     await handleInstall(install(memberId) as never, res as never)
 
     expect(readStore()[memberId].accessToken).toBe('at-1')
+  })
+})
+
+describe('verified installation (recipe 12)', () => {
+  it('writes credentials only after the configured portal verifies the installed app and admin', async () => {
+    vi.stubEnv('B24_INSTALLATION_MEMBER_ID', 'member-abc')
+    vi.stubEnv('B24_INSTALLATION_CLIENT_ENDPOINT', 'https://acme.bitrix24.com/rest/')
+    vi.stubEnv('B24_INSTALLATION_SERVER_ENDPOINT', 'https://oauth.bitrix.info/rest/')
+    vi.stubEnv('B24_INSTALLATION_APP_CODE', 'local.fixture')
+    vi.stubEnv('B24_INSTALLATION_EVENT_SECRET', 'synthetic-install-route')
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(Response.json({ result: { CODE: 'different.app', INSTALLED: true } }))
+      .mockResolvedValueOnce(Response.json({ result: { CODE: 'local.fixture', INSTALLED: true } }))
+      .mockResolvedValueOnce(Response.json({ result: { ADMIN: true } }))
+    const localFetch = globalThis.fetch
+    vi.stubGlobal('fetch', fetch)
+    try {
+      const { createApp } = await loadRecipe()
+      const server = createApp().listen(0, '127.0.0.1')
+      try {
+        await once(server, 'listening')
+        const address = server.address()
+        if (!address || typeof address === 'string') throw new Error('Test server has no TCP address.')
+        const base = 'http://127.0.0.1:' + address.port
+        const options = {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ event: 'ONAPPINSTALL', auth: authPayload() })
+        }
+        const post = async (path: string) => {
+          const response = await localFetch(base + path, options)
+          await response.text()
+          return response.status
+        }
+
+        expect(await post('/install')).toBe(404)
+        expect(await post('/install/synthetic-install-route')).toBe(200)
+        await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
+        expect(existsSync(storeFile)).toBe(false)
+
+        expect(await post('/install/synthetic-install-route')).toBe(200)
+        await vi.waitFor(() => expect(readStore()['member-abc']).toMatchObject({ accessToken: 'at-1' }))
+
+        const emptyEvent = { ...options, body: '{}' }
+        for (let delivered = 2; delivered < 30; delivered++) {
+          const response = await localFetch(base + '/install/synthetic-install-route', emptyEvent)
+          expect(response.status).toBe(200)
+          await response.text()
+        }
+        const limited = await localFetch(base + '/install/synthetic-install-route', options)
+        expect(limited.status).toBe(429)
+        await limited.text()
+        expect(fetch).toHaveBeenCalledTimes(3)
+      } finally {
+        await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()))
+      }
+    } finally {
+      vi.unstubAllGlobals()
+      vi.unstubAllEnvs()
+    }
   })
 })
