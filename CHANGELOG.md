@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.6.0](https://github.com/bx-shef/b24-js-sdk/compare/v3.5.0...v3.6.0) (2026-12-17)
+
+
+### Новое
+
+* **oauth:** проверять установку и привязывать токены к порталу ([#300](https://github.com/bx-shef/b24-js-sdk/issues/300)) ([2e9fbf2](https://github.com/bx-shef/b24-js-sdk/commit/2e9fbf2125b3c41995da3c3db530255cd8fd1200))
+
+
+### Исправления
+
+* **rest:** сохранить порядок при пагинации стадий CRM v3 ([#299](https://github.com/bx-shef/b24-js-sdk/issues/299)) ([9700281](https://github.com/bx-shef/b24-js-sdk/commit/970028118ed19b0d9483286cc7373f89d06d2b26))
+
 ## [3.5.0](https://github.com/bx-shef/b24-js-sdk/compare/v3.4.2...v3.5.0) (2026-12-15)
 
 
