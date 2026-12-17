@@ -349,7 +349,7 @@ export default defineNuxtConfig({
     domain: `${prodUrl}${baseUrl}`,
     title: 'bx-shef JS SDK',
     // Тот же текст, что в description главной (content/index.yml): индекс для AI — по-русски, как сайт
-    description: 'JS SDK Битрикс24 для работы с REST API Битрикс24 в локальных и промышленных приложениях или через вебхуки.',
+    description: 'Бесплатный TypeScript SDK для REST API Битрикс24. Быстрый старт с вебхуком, фреймом и OAuth. Миграция с официального SDK на @bxshefby/b24jssdk.',
     // Disable content module's built-in raw markdown route - we use our own custom handler
     // in server/routes/raw/[...slug].md.get.ts that applies MDC transformations
     contentRawMarkdown: false,
