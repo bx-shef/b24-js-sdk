@@ -16,7 +16,7 @@ definePageMeta({
 })
 
 // @memo this for NUXT.UI.docs
-const { open, messages } = useChat()
+const { open, ask } = useChat()
 const isOpen = computed(() => open.value)
 // @memo this for docus
 const { isEnabled } = useAssistant()
@@ -155,15 +155,7 @@ const aiPrompt = ref('Прочитай эту страницу документ�
 
 function makeExplain() {
   // @memo this for NUXT.UI.docs
-  messages.value = [
-    ...messages.value,
-    {
-      id: String(Date.now()),
-      role: 'user',
-      parts: [{ type: 'text', text: aiPrompt.value }]
-    }
-  ]
-  open.value = true
+  ask(aiPrompt.value)
 
   // @memo this for docus
   // openAIChat(aiPrompt.value, true)
