@@ -13,7 +13,7 @@ const appConfig = useAppConfig()
 const toast = useToast()
 const { track } = useAnalytics()
 const route = useRoute()
-const { open, messages } = useChat()
+const { open, messages, queue, ask } = useChat()
 const { restApiVersion } = useRestApiVersions()
 let _skipSync = false
 
@@ -21,7 +21,7 @@ let _skipSync = false
 const restoredMessageIds = new Set(messages.value.map(message => message.id))
 
 const chat = new Chat({
-  messages: messages.value,
+  messages: [...messages.value],
   transport: new DefaultChatTransport({
     api: `${config.public.baseUrl}/api/ai`,
     // api: '/api/ai',
@@ -49,37 +49,42 @@ const chat = new Chat({
     // Показ карточки заявки считается один раз: при повторной отрисовке (панель открыли снова) — уже нет
     for (const message of chat.messages) restoredMessageIds.add(message.id)
     _skipSync = true
-    messages.value = chat.messages
+    messages.value = [...chat.messages]
     nextTick(() => {
       _skipSync = false
     })
   }
 })
 
-const canClear = computed(() => messages.value.length > 0)
+const canClear = computed(() => chat.messages.length > 0)
+const busy = computed(() => chat.status === 'submitted' || chat.status === 'streaming')
+
+function sendNext() {
+  if (busy.value) return
+
+  const next = queue.value.shift()
+  if (!next) return
+
+  // Готовые части переводят SDK в submitted без асинхронной подготовки файлов.
+  track('AI Chat Message Sent')
+  chat.sendMessage({ role: 'user', parts: [{ type: 'text', text: next.text.trim() }] })
+}
+
+watch([() => queue.value.length, () => chat.status], sendNext, { immediate: true })
 
 function onSubmit() {
-  if (!input.value.trim()) {
-    return
-  }
-
-  track('AI Chat Message Sent')
-
-  chat.sendMessage({ text: input.value })
-
+  ask(input.value)
   input.value = ''
 }
 
-// Sync external messages (e.g. from search→chat flow) into the chat instance.
-// When the last synced message is from the user, auto-regenerate the assistant response.
-// _skipSync prevents loops when onFinish writes back to the shared messages ref.
-watch(messages, (newMessages) => {
-  if (_skipSync) return
+function sendQueuedNow() {
+  if (busy.value) chat.stop()
+  else sendNext()
+}
 
-  chat.messages = newMessages
-  if (chat.lastMessage?.role === 'user') {
-    chat.regenerate()
-  }
+// Общая история обновляет отображение, пока вкладка не ждёт собственный ответ.
+watch(messages, (newMessages) => {
+  if (!_skipSync && !busy.value) chat.messages = [...newMessages]
 })
 
 type ToolPart = ToolUIPart | DynamicToolUIPart
@@ -129,8 +134,7 @@ function getToolIcon(part: ToolPart): string {
 }
 
 function askQuestion(question: string) {
-  input.value = question
-  onSubmit()
+  ask(question)
 }
 
 const suggestions = appConfig.bxAssistant?.faqQuestions as {
@@ -144,9 +148,10 @@ const CLEAR_UNDO_MS = 5000
 let clearToastId: string | undefined
 
 function clearMessages() {
-  if (chat.status === 'streaming') {
+  if (busy.value) {
     chat.stop()
   }
+  queue.value = []
   const saved = [...chat.messages]
   messages.value = []
   chat.messages = []
@@ -175,11 +180,10 @@ function undoClear(saved: typeof chat.messages) {
   if (chat.messages.length) {
     return
   }
-  chat.messages = saved
+  chat.messages = [...saved]
   for (const message of saved) restoredMessageIds.add(message.id)
-  // Без _skipSync наблюдатель за messages переотправил бы последний вопрос (очистку могли нажать посреди ответа)
   _skipSync = true
-  messages.value = saved
+  messages.value = [...saved]
   nextTick(() => {
     _skipSync = false
   })
@@ -321,7 +325,9 @@ function closeChat() {
     <template #footer>
       <B24ChatPrompt
         v-model="input"
+        v-model:queue="queue"
         :error="chat.error"
+        :status="chat.status"
         placeholder="Задайте вопрос…"
         variant="outline"
         size="sm"
@@ -333,13 +339,13 @@ function closeChat() {
           body: '*:p-0! *:rounded-none! *:text-base!'
         }"
         @submit="onSubmit"
+        @send="sendQueuedNow"
       >
         <template #footer>
           <div class="flex-1" />
           <B24ChatPromptSubmit
             size="sm"
             :status="chat.status"
-            :disabled="!input.trim()"
             @stop="chat.stop()"
             @reload="chat.regenerate()"
           />
