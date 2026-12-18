@@ -12,9 +12,7 @@ const config = useRuntimeConfig()
 const appConfig = useAppConfig()
 const toast = useToast()
 const { track } = useAnalytics()
-const route = useRoute()
-const { open, messages, queue, ask } = useChat()
-const { restApiVersion } = useRestApiVersions()
+const { open, messages, queue, getQuestionContext, ask } = useChat()
 let _skipSync = false
 
 // Заявка на разработку рисуется карточкой (#44). Беседа, восстановленная из памяти, показ не засчитывает.
@@ -26,7 +24,7 @@ const chat = new Chat({
     api: `${config.public.baseUrl}/api/ai`,
     // api: '/api/ai',
     // Версия REST — отдельным полем от фреймворка (#134); тему UI не шлём: сервер её не читает, а тело ограничено
-    body: () => ({ restVersion: restApiVersion.value === 'rest-api-ver3' ? 'v3' : 'v2', currentPage: route.path.startsWith('/docs/') ? route.path : null })
+    body: () => ({ ...getQuestionContext() })
   }),
   onError: (error) => {
     let message = error.message
@@ -60,26 +58,41 @@ const canClear = computed(() => chat.messages.length > 0)
 const busy = computed(() => chat.status === 'submitted' || chat.status === 'streaming')
 
 function sendNext() {
-  if (busy.value) return
+  if (busy.value || chat.status === 'error') return
 
   const next = queue.value.shift()
   if (!next) return
 
   // Готовые части переводят SDK в submitted без асинхронной подготовки файлов.
   track('AI Chat Message Sent')
-  chat.sendMessage({ role: 'user', parts: [{ type: 'text', text: next.text.trim() }] })
+  chat.sendMessage(
+    { role: 'user', parts: [{ type: 'text', text: next.text.trim() }] },
+    { body: { ...next.context } }
+  )
 }
+
+// ChatPrompt добавляет ручной ввод в очередь минуя ask().
+watch(() => queue.value, (items) => {
+  for (const item of items) item.context ??= getQuestionContext()
+}, { flush: 'sync' })
 
 watch([() => queue.value.length, () => chat.status], sendNext, { immediate: true })
 
 function onSubmit() {
+  if (!input.value.trim()) return
+  if (chat.status === 'error') chat.clearError()
   ask(input.value)
   input.value = ''
 }
 
 function sendQueuedNow() {
-  if (busy.value) chat.stop()
-  else sendNext()
+  if (busy.value) {
+    chat.stop()
+    return
+  }
+
+  if (chat.status === 'error') chat.clearError()
+  sendNext()
 }
 
 // Общая история обновляет отображение, пока вкладка не ждёт собственный ответ.
@@ -346,6 +359,7 @@ function closeChat() {
           <B24ChatPromptSubmit
             size="sm"
             :status="chat.status"
+            :disabled="!input.trim()"
             @stop="chat.stop()"
             @reload="chat.regenerate()"
           />
