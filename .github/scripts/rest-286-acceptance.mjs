@@ -3,6 +3,7 @@ import { B24Hook } from '../../candidate/packages/jssdk/dist/esm/index.mjs'
 const errorsToLog = new Set([
   'ECONNABORTED',
   'ETIMEDOUT',
+  'REQUEST_TIMEOUT',
   'ACCESS_DENIED',
   'insufficient_scope',
   'BITRIX_REST_V3_EXCEPTION_ACCESSDENIEDEXCEPTION',
@@ -16,7 +17,7 @@ async function check(label, run, required = true) {
       console.log(label + ': passed')
       return
     }
-    const status = result?.getStatus()
+    const status = result?.getStatus?.()
     const codes = [...(result?.getErrors() ?? [])].map(error => error.code).filter(code => errorsToLog.has(code))
     const reason = Number.isInteger(status) && status > 0 ? 'HTTP ' + status : 'no HTTP status'
     console.log(`::${required ? 'error' : 'warning'}::${label}: ${reason}${codes.length ? ', ' + codes.join(', ') : ''}`)
@@ -36,10 +37,13 @@ try {
   console.log('::add-mask::' + secret)
 
   const sdk = B24Hook.fromWebhookUrl(webhook.href, { httpOptions: { maxRedirects: 0, proxy: false, timeout: 25_000 } })
-  // CRM ids are positive. Probe only empty lists, requesting one id at most.
+  // CRM ids are positive. Probe only empty lists and select only the id field.
   const v2 = { method: 'crm.item.list', params: { entityTypeId: 4, filter: { id: 0 }, select: ['id'], start: 0 }, requestId: 'rest286-v2', timeout: 25_000 }
   const v3 = { method: 'crm.company.list', params: { filter: [['id', '=', 0]], select: ['id'], pagination: { limit: 1 } }, requestId: 'rest286-v3', timeout: 25_000 }
-  const isEmptyList = result => result.isSuccess && result.getData()?.result?.items?.length === 0
+  const isEmptyList = (result) => {
+    const items = result.getData()?.result?.items
+    return result.isSuccess && Array.isArray(items) && items.length === 0
+  }
 
   await check('REST v2 empty list', async () => {
     const result = await sdk.actions.v2.call.make(v2)
@@ -58,7 +62,8 @@ try {
 
   await check('REST v3 empty list and zero count', async () => {
     const result = await sdk.actions.v3.listWithCount.make({ method: v3.method, filter: v3.params.filter, select: v3.params.select, limit: 1 })
-    return { passed: result.isSuccess && result.getData()?.count === '0' && result.getData()?.items.length === 0 }
+    const data = result.getData()
+    return { result, passed: result.isSuccess && data?.count === '0' && Array.isArray(data.items) && data.items.length === 0 }
   })
 
   await check('REST v3 OpenAPI discovery', async () => {
