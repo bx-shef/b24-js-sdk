@@ -5,7 +5,7 @@ export function useSearch() {
   // const { restApiVersions } = useRestApiVersions()
   const { track } = useAnalytics()
   // @memo this for NUXT.UI.docs
-  const { open, messages } = useChat()
+  const { ask } = useChat()
   const { isEnabled: isAssistantEnabled } = useAssistant()
 
   // @memo this for docus
@@ -18,15 +18,7 @@ export function useSearch() {
     track('AI Chat Opened', { source: 'search', hasSearchTerm: !!searchTerm.value })
 
     // @memo this for NUXT.UI.docs
-    if (searchTerm.value) {
-      messages.value = [...messages.value, {
-        id: String(Date.now()),
-        role: 'user',
-        parts: [{ type: 'text', text: searchTerm.value }]
-      }]
-    }
-
-    open.value = true
+    ask(searchTerm.value)
 
     // @memo this for docus
     // openContentSearch.value = false
