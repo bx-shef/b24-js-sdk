@@ -35,7 +35,7 @@
 
 - TypeScript / ESM. Голые импорты из `@bxshefby/b24jssdk`.
 - Активный клиент всегда называется `$b24` и трактуется как `TypeB24` — каждый пример работает для `B24Hook`, `B24Frame` и `B24OAuth`, потому что API actions живёт в `AbstractB24`.
-- Всегда используйте **`$b24.actions.v{2,3}.*.make()`** — устаревшие `callMethod`/`callBatch`/`callListMethod`/`fetchListMethod` были **удалены в 3.0.0** и больше не существуют.
+- Для явного выбора версии используйте **`$b24.actions.v{2,3}.*.make()`**. В SDK 3.7.0 для перехода с v3 на v2 при отсутствии метода доступен `actions.auto.call.make` с явным `v2Fallback`. Устаревшие `callMethod`/`callBatch`/`callListMethod`/`fetchListMethod` были **удалены в 3.0.0** и больше не существуют.
 - Жёстко заданного списка разрешённых методов v3 в SDK больше нет — `actions.v3.*` отправляет любой метод на endpoint v3, а проверяет его сервер (неизвестный метод → `METHODNOTFOUNDEXCEPTION`). По умолчанию берите `v2`; `v3` используйте, когда нужно v3-представление метода (`tasks.task.*`, `main.eventlog.*`, `note.*`, `rest.application.*`, …).
 - Сущности v3 (`crm.item.*`) при вызове через v2 по-прежнему требуют `idKey: 'id'` (строчными) и `customKeyForResult: 'items'` для списочных помощников; классические методы (`crm.deal.*`) используют `idKey: 'ID'` по умолчанию. `tasks.task.list` зависит от endpoint: в **v2** сортирует и фильтрует по `ID`, но возвращает `id` строчными, поэтому нужны `idKey: 'id', cursorIdKey: 'ID'` (и `customKeyForResult: 'tasks'`); в **v3** всё строчными — `idKey: 'id'` (по умолчанию), без `cursorIdKey`, `customKeyForResult: 'items'`.
 - Фильтры: v2 — объект с ключами-префиксами; v3 — массив троек `[field, op, value]`. Никогда не смешивайте.
