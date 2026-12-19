@@ -1,0 +1,39 @@
+name: REST acceptance from public documentation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  acceptance:
+    if: github.repository == 'bx-shef/b24-js-sdk' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /.github/scripts/rest-public-guide-acceptance.mjs
+            /.github/scripts/rest-public-guide-package-lock.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install released SDK from public npm
+        run: |
+          workdir="${RUNNER_TEMP}/rest-public-guide"
+          mkdir -p "$workdir"
+          cp .github/scripts/rest-public-guide-acceptance.mjs "$workdir/acceptance.mjs"
+          cp .github/scripts/rest-public-guide-package-lock.json "$workdir/package-lock.json"
+          cd "$workdir"
+          printf '%s\n' '{"name":"rest-public-guide","private":true,"dependencies":{"@bxshefby/b24jssdk":"3.7.0"}}' > package.json
+          npm ci --ignore-scripts --omit=dev --no-audit --no-fund --registry=https://registry.npmjs.org
+          node -e 'require("node:assert/strict").equal(require("./package-lock.json").packages["node_modules/@bxshefby/b24jssdk"].version, "3.7.0")'
+      - name: Run read-only scenario on test portal
+        env:
+          B24_HOOK: ${{ secrets.B24_HOOK }}
+        run: node "${RUNNER_TEMP}/rest-public-guide/acceptance.mjs"
