@@ -78,6 +78,21 @@ describe('401 auth retry (issue #182)', () => {
     expect(result.getData()!.result).toEqual({ ID: 42 })
   })
 
+  it('does not replay the opt-in auto call after a 401', async () => {
+    b24 = buildHook()
+    const refresh = vi.spyOn(b24.auth, 'refreshAuth')
+    const v2 = vi.spyOn(b24.getHttpClient(ApiVersion.v2).ajaxClient, 'post')
+    const v3 = vi.spyOn(b24.getHttpClient(ApiVersion.v3).ajaxClient, 'post')
+      .mockRejectedValueOnce(axiosError(401, 'expired_token'))
+      .mockResolvedValue(SUCCESS_RESPONSE)
+    await expect(b24.actions.auto.call.make({
+      method: 'example.node.add', v2Fallback: { method: 'example.previous.add' }
+    })).rejects.toMatchObject({ status: 401 })
+    expect(refresh).not.toHaveBeenCalled()
+    expect(v3).toHaveBeenCalledTimes(1)
+    expect(v2).not.toHaveBeenCalled()
+  })
+
   it('also refreshes and retries on a 401 invalid_token', async () => {
     b24 = buildHook()
     const httpClient = b24.getHttpClient(ApiVersion.v2)

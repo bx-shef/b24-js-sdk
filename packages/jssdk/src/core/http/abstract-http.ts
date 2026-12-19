@@ -475,7 +475,8 @@ export abstract class AbstractHttp implements TypeHttp {
 
   async #call<T = unknown>(method: string, params: TypeCallParams, requestId?: string, options?: TypeCallOptions): Promise<AjaxResult<T>> {
     requestId = requestId ?? this._requestIdGenerator.getRequestId()
-    const maxRetries = this._restrictionManager.getParams().maxRetries!
+    const configuredAttempts = this._restrictionManager.getParams().maxRetries!
+    const maxRetries = options?.retry === false ? Math.min(1, configuredAttempts) : configuredAttempts
 
     this._validateParams(requestId, method, params)
     this._logRequest(requestId, method, params)
@@ -488,7 +489,10 @@ export abstract class AbstractHttp implements TypeHttp {
     // `HttpV2`'s dropped-key warning belongs to the call, not to each attempt;
     // and the same config must go out on every attempt, since a retry of one
     // operation has to carry the same key. (#462)
-    const requestConfig = this._prepareRequestConfig(requestId, method, options)
+    const baseConfig = this._prepareRequestConfig(requestId, method, options)
+    const requestConfig = options?.retry === false
+      ? { ...baseConfig, maxRedirects: 0, ...(isBrowserLikeRuntime() ? { adapter: 'fetch' } : {}) }
+      : baseConfig
 
     let lastError: AjaxError | null = null
     const startTime = Date.now()
@@ -502,7 +506,7 @@ export abstract class AbstractHttp implements TypeHttp {
         checkCancelled(options?.signal)
 
         // 3. We execute the request taking into account authorization, rate limit, and update operating statistics.
-        const result = await this._executeSingleCall<T>(requestId, method, params, requestConfig)
+        const result = await this._executeSingleCall<T>(requestId, method, params, requestConfig, options?.retry !== false)
         const duration = Date.now() - startTime
 
         // 6. Updating statistics
@@ -620,6 +624,7 @@ export abstract class AbstractHttp implements TypeHttp {
       description: parsed?.description ?? errorDescription,
       status,
       validation: parsed?.validation,
+      hasConflictingResult: !!parsed && Object.hasOwn(axiosError.response!.data as object, 'result'),
       isV3Envelope: parsed?.isV3Envelope,
       requestInfo: { method, params, requestId },
       originalError: axiosError
@@ -643,10 +648,10 @@ export abstract class AbstractHttp implements TypeHttp {
    * - rate limit check
    * - updating operating statistics
    */
-  protected async _executeSingleCall<T = unknown>(requestId: string, method: string, params: TypeCallParams, requestConfig?: AxiosRequestConfig): Promise<AjaxResult<T>> {
+  protected async _executeSingleCall<T = unknown>(requestId: string, method: string, params: TypeCallParams, requestConfig?: AxiosRequestConfig, allowAuthRetry = true): Promise<AjaxResult<T>> {
     this._checkClientSideWarning(requestId)
     const authData = await this._ensureAuth(requestId)
-    const response = await this._makeRequestWithAuthRetry<T>(requestId, method, params, authData, requestConfig)
+    const response = await this._makeRequestWithAuthRetry<T>(requestId, method, params, authData, requestConfig, allowAuthRetry)
 
     return this._createAjaxResultFromResponse<T>(response, requestId, method, params)
   }
@@ -682,7 +687,7 @@ export abstract class AbstractHttp implements TypeHttp {
   }
 
   // Execute the request with 401 error handling
-  protected async _makeRequestWithAuthRetry<T>(requestId: string, method: string, params: TypeCallParams, authData: AuthData, requestConfig?: AxiosRequestConfig): Promise<AjaxResponse<T>> {
+  protected async _makeRequestWithAuthRetry<T>(requestId: string, method: string, params: TypeCallParams, authData: AuthData, requestConfig?: AxiosRequestConfig, allowAuthRetry = true): Promise<AjaxResponse<T>> {
     try {
       // 4. Apply the rate limit through the manager
       await this._restrictionManager.checkRateLimit(requestId, method, requestConfig?.signal as AbortSignal | undefined)
@@ -711,7 +716,7 @@ export abstract class AbstractHttp implements TypeHttp {
       const ajaxError = this._convertToAjaxError(requestId, error, method, params)
 
       // If this is an authorization error (401), then we try to update the token and repeat
-      if (this._isAuthError(ajaxError)) {
+      if (allowAuthRetry && this._isAuthError(ajaxError)) {
         this._logAuthErrorDetected(requestId)
         // A delayed 401 can arrive after a concurrent request finished rotating the token.
         const updated = this._authActions.getUpdatedAuth?.(authData)

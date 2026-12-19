@@ -6,7 +6,7 @@
  *
  * **Phantom v3 actions** (#216). `ActionsManagerV3` exposes only call /
  * callList / fetchList / callTail / fetchTail / aggregate / batch /
- * batchByChunk / deferredBatch. Any other `actions.v3.<x>` resolves to
+ * batchByChunk / deferredBatch / listWithCount. Any other `actions.v3.<x>` resolves to
  * `undefined` at runtime, so it is flagged wherever it appears. (#164 once
  * had to walk back an `actions.v3.aggregate` that did not exist then.)
  *
@@ -52,7 +52,7 @@ const SNAPSHOT_DIR = process.env.V3_SNAPSHOT_DIR
   ? resolve(process.env.V3_SNAPSHOT_DIR)
   : join(ROOT, 'scripts', 'data')
 
-const V3_ACTIONS = new Set(['call', 'callList', 'fetchList', 'callTail', 'fetchTail', 'aggregate', 'batch', 'batchByChunk', 'deferredBatch'])
+const V3_ACTIONS = new Set(['call', 'callList', 'fetchList', 'callTail', 'fetchTail', 'aggregate', 'listWithCount', 'batch', 'batchByChunk', 'deferredBatch'])
 const REAL_ACTIONS = [...V3_ACTIONS].join(' / ')
 
 const args = new Set(process.argv.slice(2))

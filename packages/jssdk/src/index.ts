@@ -54,6 +54,7 @@ export * from './tools/scroll-size'
 export * from './tools/use-formatters'
 export * from './tools/environment'
 export * from './tools/filter-v3'
+export { convertFilterV2toV3 } from './tools/convert-filter-v2-to-v3'
 export * from './tools/batch-ref-v3'
 
 export * from './hook/index'
