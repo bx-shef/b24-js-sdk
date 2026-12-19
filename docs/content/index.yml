@@ -8,7 +8,7 @@ hero:
       to: /docs/getting-started
       color: 'air-secondary-accent-2'
       iconName: 'PlayLIcon'
-    - { label: 'Перейти с @bitrix24/b24jssdk', to: '/docs/getting-started/migration/from-bitrix24', color: 'air-secondary-accent-2' }
+    - { label: 'Переход с @bitrix24 на @bxshefby', to: '/docs/getting-started/migration/from-bitrix24', color: 'air-secondary-accent-2' }
     - label: Создать приложение с AI
       to: https://b24-ui.bx-shef.by/vibecoding/
       target: _blank
