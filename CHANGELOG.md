@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.7.0](https://github.com/bx-shef/b24-js-sdk/compare/v3.6.0...v3.7.0) (2026-12-19)
+
+
+### Новое
+
+* **sdk:** выбор версии REST и чтение CRM, список с count и конвертация фильтров ([#286](https://github.com/bx-shef/b24-js-sdk/issues/286)) ([9aeb3ce](https://github.com/bx-shef/b24-js-sdk/commit/9aeb3ceaf687a7c95b0e5e65002083610f7ccfa1))
+
 ## [3.6.0](https://github.com/bx-shef/b24-js-sdk/compare/v3.5.0...v3.6.0) (2026-12-17)
 
 
