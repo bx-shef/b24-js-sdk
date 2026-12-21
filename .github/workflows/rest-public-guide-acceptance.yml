@@ -2,6 +2,11 @@ name: REST acceptance from public documentation
 
 on:
   workflow_dispatch:
+    inputs:
+      published_recipe:
+        description: Run the TypeScript block from the public Markdown recipe
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -34,6 +39,40 @@ jobs:
           npm ci --ignore-scripts --omit=dev --no-audit --no-fund --registry=https://registry.npmjs.org
           node -e 'require("node:assert/strict").equal(require("./package-lock.json").packages["node_modules/@bxshefby/b24jssdk"].version, "3.7.0")'
       - name: Run read-only scenario on test portal
+        if: inputs.published_recipe == false
         env:
           B24_HOOK: ${{ secrets.B24_HOOK }}
         run: node "${RUNNER_TEMP}/rest-public-guide/acceptance.mjs"
+      - name: Download and verify the published TypeScript block
+        if: inputs.published_recipe
+        run: |
+          workdir="${RUNNER_TEMP}/rest-public-guide"
+          cd "$workdir"
+          curl --fail --silent --show-error --proto '=https' --max-time 20 --max-filesize 262144 \
+            'https://b24-js-sdk.bx-shef.by/raw/docs/examples/crm-rest-v3-v2-count.md' \
+            --output example.md
+          python3 - <<'PYTHON'
+          import hashlib
+          import re
+          from pathlib import Path
+
+          markdown = Path('example.md').read_bytes()
+          (program,) = re.findall(rb'^```ts[^\n]*\n(.*?)^```[ \t]*$', markdown, re.M | re.S)
+          # Pin only the read-only program reviewed in PR #311 (f692342).
+          expected = 'd3d3af506331b5f62b0ff3eb8463bf7075009f60fb21b27477428c35760d9a6b'
+          if hashlib.sha256(program).hexdigest() != expected:
+              raise SystemExit('The public TypeScript block differs from the reviewed recipe.')
+          Path('crm-rest-v3-v2-count.mts').write_bytes(program)
+          print(f'Public TypeScript block verified: sha256={expected}')
+          PYTHON
+      - name: Run the verified public recipe on test portal
+        if: inputs.published_recipe
+        shell: bash
+        env:
+          B24_HOOK: ${{ secrets.B24_HOOK }}
+        run: |
+          cd "${RUNNER_TEMP}/rest-public-guide"
+          node crm-rest-v3-v2-count.mts | tee recipe-output.txt
+          grep -Fxq 'Список компаний прочитан через v3.' recipe-output.txt
+          grep -Fxq 'После отсутствующего метода v3 список прочитан через v2.' recipe-output.txt
+          grep -Fxq '{"items":0,"count":"0"}' recipe-output.txt
