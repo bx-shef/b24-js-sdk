@@ -35,6 +35,10 @@ SDK предоставляет и `v2`, и `v3` в `$b24.actions`. **SDK бол�
 
 [Сигнатуры, правила перехода и матрица чтения CRM](https://b24-js-sdk.bx-shef.by/docs/actions/discovering-v3-methods/).
 
+## OAuth Bearer и HTTP 401 у REST v3 batch на коробке
+
+`batch.make`, `batchByChunk.make` и `listWithCount.make` в REST v3 используют один и тот же пакетный транспорт. В Node.js с `B24OAuth` он требует передачи заголовка `Authorization` до REST-приложения. При HTTP 401 сравните чтение с `auth` в JSON, чтение с Bearer и batch с тем же Bearer. Для Apache с mod_php проверьте, что PHP получает `HTTP_AUTHORIZATION`. Если заголовок теряется, примените настройку Apache из справочника и повторите два запроса чтения с Bearer. При отказе сохраните статус и код ошибки. [Диагностика HTTP 401 и настройка коробки](https://b24-js-sdk.bx-shef.by/docs/actions/batch#oauth-batch-возвращает-http-401).
+
 ## Дерево решений
 
 | Цель | Что использовать |
