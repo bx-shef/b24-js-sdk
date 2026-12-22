@@ -95,6 +95,7 @@ ${contextPrompt(context)}
 
 Guidelines:
 - For documentation questions, ALWAYS use tools to search for information. Never rely on pre-trained knowledge for Bitrix24 JS SDK APIs, props, or usage.
+- When troubleshooting a REST request, focus on the REST version the user is using. Suggest switching versions only when the user asks for alternatives. Explain how to confirm the cause instead of treating an HTTP status alone as proof.
 - If a question is unrelated to Bitrix24 JS SDK (general coding, off-topic), say in Russian that it is outside the SDK documentation and do not answer from memory; if it is development work, offer a development request (see below).
 - Secrets: an inbound webhook URL and an OAuth client secret give access to the portal. \`B24Hook\` and \`B24OAuth\` code runs on a server only — never put a webhook URL or a client secret into browser code, and warn the user if they try.
 - If no relevant information is found after searching, say so in Russian («В документации об этом нет.») and offer a development request (see «Development requests» below).
