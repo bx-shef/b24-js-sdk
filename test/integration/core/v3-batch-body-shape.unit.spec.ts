@@ -16,8 +16,8 @@
  * own `BatchRequest` constructor. The numeric-key form survived only because PHP
  * cannot tell a list from a map with sequential integer keys.
  *
- * On a server the token now travels in `Authorization: Bearer`, which the portal
- * accepts and prefers over any body or query parameter. The header is merged into
+ * On a server the token travels in `Authorization: Bearer`. REST can read it
+ * when the portal forwards the header (#314). The header is merged into
  * the per-request config rather than replacing it, so a caller's own
  * `Idempotency-Key` survives alongside it.
  *
@@ -30,6 +30,7 @@
  *
  * `*.unit.spec.ts` — no real Bitrix24 portal required (axios is mocked).
  */
+import { AxiosError, AxiosHeaders } from 'axios'
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { installBrowserWorkerGlobals } from '../../0_setup/browser-globals'
 import { ApiVersion, B24Hook } from '../../../packages/jssdk/src/'
@@ -124,6 +125,40 @@ describe('the body of a v3 batch', () => {
 
     expect((config as { headers: Record<string, string> })?.headers?.Authorization)
       .toBe('Bearer ACCESS_TOKEN_PLACEHOLDER')
+  })
+
+  it.each([['oauth', 401, true], ['hook', 401, false], ['oauth', 403, false]] as const)('@apiV3 diagnoses a Bearer batch refusal only for OAuth HTTP 401 (%s, %s)', async (transport, status, hasHint) => {
+    b24 = transport === 'oauth' ? oauthClient() : B24Hook.fromWebhookUrl('https://example.bitrix24.com/rest/1/SECRET')
+    const post = vi.spyOn(b24.getHttpClient(ApiVersion.v3).ajaxClient, 'post').mockImplementation(async (_url, _data, config) => {
+      const request = { headers: new AxiosHeaders(config?.headers as Record<string, string> | undefined) }
+      throw new AxiosError('HTTP ' + status, 'ERR_BAD_REQUEST', request, undefined, {
+        status,
+        statusText: 'Unauthorized',
+        headers: {},
+        config: request,
+        data: { error: { code: 'BITRIX_REST_V3_EXCEPTION_ACCESSDENIEDEXCEPTION', message: 'Access denied' } }
+      })
+    })
+    const v2Post = vi.spyOn(b24.getHttpClient(ApiVersion.v2).ajaxClient, 'post')
+      .mockRejectedValue(new Error('Unexpected REST v2 request'))
+
+    const result = await b24.actions.v3.listWithCount.make({ method: 'crm.company.list', filter: [['id', '=', 0]] })
+
+    expect(result.isSuccess).toBe(false)
+    expect([...result.errors.values()]).toEqual([expect.objectContaining({
+      code: 'BITRIX_REST_V3_EXCEPTION_ACCESSDENIEDEXCEPTION',
+      status
+    })])
+    const hint = 'whether the portal forwards Authorization'
+    const message = result.getErrorMessages().join(' ')
+    if (hasHint) {
+      expect(message).toContain(hint)
+    } else {
+      expect(message).not.toContain(hint)
+    }
+    expect(message).not.toContain('ACCESS_TOKEN_PLACEHOLDER')
+    expect(post).toHaveBeenCalledTimes(1)
+    expect(v2Post).not.toHaveBeenCalled()
   })
 
   it('@apiV3 every element still carries method and query', async () => {

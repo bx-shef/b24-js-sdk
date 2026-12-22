@@ -16,7 +16,7 @@ import type { AuthActions, AuthData } from '../../types/auth'
 import type { AxiosInstance, AxiosRequestConfig } from 'axios'
 import type { Result } from '../result'
 import type { SuccessPayload } from '../../types/payloads'
-import axios, { AxiosError } from 'axios'
+import axios, { AxiosError, AxiosHeaders } from 'axios'
 import { LoggerFactory } from '../../logger'
 import { RequestIdGenerator } from '../request-id-generator'
 import { ParamsFactory } from './limiters/params-factory'
@@ -618,10 +618,18 @@ export abstract class AbstractHttp implements TypeHttp {
     // they have to agree, and when this was written out in both places they did
     // not: neither read `validation[].field` (#423).
     const parsed = parseErrorPayload(axiosError.response?.data, errorCode, errorDescription)
+    let description = parsed?.description ?? errorDescription
+    if (status === 401 && this._version === ApiVersion.v3 && method === 'batch' && Array.isArray(params)
+      && parsed?.code === 'BITRIX_REST_V3_EXCEPTION_ACCESSDENIEDEXCEPTION') {
+      const authorization = AxiosHeaders.from(axiosError.config?.headers).get('Authorization')
+      if (typeof authorization === 'string' && /^Bearer\s/i.test(authorization)) {
+        description += ' REST v3 batch uses an OAuth Authorization header. Verify the token and whether the portal forwards Authorization to the REST application.'
+      }
+    }
 
     return new AjaxError({
       code: parsed?.code ?? errorCode,
-      description: parsed?.description ?? errorDescription,
+      description,
       status,
       validation: parsed?.validation,
       hasConflictingResult: !!parsed && Object.hasOwn(axiosError.response!.data as object, 'result'),
@@ -752,9 +760,8 @@ export abstract class AbstractHttp implements TypeHttp {
     //
     // 1. A webhook authenticates through the URL, so the body can be the array
     //    the portal's grammar describes. Measured live: accepted.
-    // 2. A non-hook transport on a server sends the token in the standard
-    //    header, which the portal accepts and prefers over any body or query
-    //    parameter (`rest/lib/oauth/auth.php`, `getAuthKey()`).
+    // 2. A non-hook transport on a server sends the token in Authorization.
+    //    The portal can read it if the installation forwards it to REST (#314).
     // 3. A non-hook transport **where CORS applies** cannot use that header: the
     //    portal answers the preflight with `Access-Control-Allow-Headers: origin,
     //    content-type, accept` (`CRestUtil::sendHeaders()`), so asking for
