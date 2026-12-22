@@ -70,6 +70,8 @@
 
 OAuth #297 добавляет проверку `ONAPPINSTALL` до сохранения и привязку OAuth к настроенным адресам портала и сервера авторизации и к `memberId`. Совместимость с доверенными облачными и коробочными адресами проверяется на синтетических данных.
 
+Для OAuth batch v3 [SDK #314](https://github.com/bx-shef/b24-js-sdk/issues/314) закрыт после успешной проверки на штатном коробочном стенде. [Bitrix24 #393](https://github.com/bitrix-tools/b24-rest-docs/issues/393) подтвердил контракт Bearer и `?auth=` для облака и коробки. Настройка Apache/mod_php и диагностика Nginx/PHP-FPM описаны в [справочнике Batch](content/docs/2.actions/3.batch.md) и REST Skill.
+
 ## Что дальше
 
 Аудит BX-SHEF 08–09.12 (сопровождение — #237, родитель — bx-shef/b24-ui#304):
