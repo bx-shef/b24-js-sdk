@@ -18,7 +18,7 @@ export default defineNuxtConfig({
    * @see https://nuxt.com/docs/guide/going-further/runtime-config#example
    */
   runtimeConfig: {
-    public: {}
+    public: { restDemoFixture: '' }
   },
 
   devServer: { port: 3001 },
