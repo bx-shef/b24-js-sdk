@@ -6,6 +6,7 @@ import SimpleProfile from '~/components/SimpleProfile.vue'
 import SimpleAppInfo from '~/components/SimpleAppInfo.vue'
 import IssueReproHarness from '~/components/IssueReproHarness.vue'
 import MessengerProbeHarness from '~/components/MessengerProbeHarness.vue'
+import PlacementDialogueHarness from '~/components/PlacementDialogueHarness.vue'
 
 const { $initializeB24Frame } = useNuxtApp()
 
@@ -588,6 +589,8 @@ async function checkUserPassHistoryStorage(arStoragesList: StorageInfoV2[]) {
         </ProseH3>
         <MessengerProbeHarness />
       </div>
+
+      <PlacementDialogueHarness :b24="$b24" />
 
       <!--
         The standalone pages. Each needs its own route — one for the frame

@@ -23,7 +23,13 @@ interface PromiseHandlers {
   resolve: (value: any) => void
   reject: (reason?: any) => void
   timeoutId: any
+  until?: (value: unknown) => ReplyDecision<unknown>
+  removeAbort?: () => void
 }
+
+const FIRST_RESPONSE_TIMEOUT = 5_000
+
+type ReplyDecision<T> = { done: false } | { done: true, value: T }
 
 /**
  * Parent Window Request Parameters
@@ -126,11 +132,7 @@ export class MessageManager {
     window.removeEventListener('message', this.runCallbackHandler)
 
     for (const [key, promise] of this.#callbackPromises) {
-      if (promise.timeoutId) {
-        clearTimeout(promise.timeoutId)
-      }
-
-      this.#callbackPromises.delete(key)
+      this.#deletePromise(key, promise)
       promise.reject(new SdkError({
         code: 'JSSDK_FRAME_DISPOSED',
         description: 'The B24Frame was destroyed before the parent window answered this command.',
@@ -157,23 +159,45 @@ export class MessageManager {
     command: string | MessageCommands,
     params: null | SendParams = null
   ): Promise<any> {
+    return this.#send(command, params)
+  }
+
+  /**
+   * Keep a placement request registered until its terminal reply.
+   * @internal
+   */
+  async sendUntil<T>(
+    command: string,
+    params: SendParams,
+    until: (value: unknown) => ReplyDecision<T>,
+    signal?: AbortSignal
+  ): Promise<T> {
+    return this.#send(command, params, { until, signal })
+  }
+
+  #send(command: string | MessageCommands, params: SendParams | null,
+    stream?: { until: (value: unknown) => ReplyDecision<unknown>, signal?: AbortSignal }): Promise<any> {
     return new Promise((resolve, reject) => {
+      const signal = stream?.signal
+      const aborted = () => new SdkError({ code: 'JSSDK_FRAME_ABORTED', description: 'Waiting for the portal was cancelled.', status: 0 })
+      if (signal?.aborted) {
+        reject(aborted())
+        return
+      }
       let cmd: string | object
       const promiseHandler: PromiseHandlers = {
         resolve,
         reject,
-        timeoutId: null
+        timeoutId: null,
+        until: stream?.until
       }
 
-      const keyPromise = this.#setCallbackPromise(promiseHandler)
+      // The callback key is serialized to the portal, so it cannot be a Symbol.
+      const keyPromise = getUniqId()
       let paramsSend: null | string | Record<string, any> = null
 
       const optionsSend = omit(params || {}, ['singleOption', 'callBack', 'isSafely', 'safelyTime', 'requestId'])
       const { callBack, singleOption, requestId } = params || {}
-      if (callBack) {
-        this.#callbackSingletone.set(keyPromise, callBack)
-      }
-
       if (singleOption) {
         paramsSend = singleOption
       } else if (Object.keys(optionsSend).length > 0) {
@@ -223,7 +247,25 @@ export class MessageManager {
         origin: this.#appFrame.getTargetOrigin()
       }).catch(() => {})
 
-      parent.postMessage(cmd, this.#appFrame.getTargetOrigin())
+      this.#callbackPromises.set(keyPromise, promiseHandler)
+      if (callBack) this.#callbackSingletone.set(keyPromise, callBack)
+      if (stream) {
+        const cancel = () => this.#rejectPromise(keyPromise, aborted())
+        signal?.addEventListener('abort', cancel, { once: true })
+        promiseHandler.removeAbort = () => signal?.removeEventListener('abort', cancel)
+        promiseHandler.timeoutId = window.setTimeout(() => this.#rejectPromise(keyPromise, new SdkError({
+          code: 'JSSDK_FRAME_NO_RESPONSE', description: 'The portal did not answer the placement command.', status: 0
+        })), FIRST_RESPONSE_TIMEOUT)
+      }
+
+      try {
+        parent.postMessage(cmd, this.#appFrame.getTargetOrigin())
+      } catch (error) {
+        this.#deletePromise(keyPromise, promiseHandler)
+        this.#callbackSingletone.delete(keyPromise)
+        reject(error)
+        return
+      }
 
       if (params?.isSafely) {
         const safelyTime = Number.parseInt(String(params?.safelyTime || 900))
@@ -331,13 +373,26 @@ export class MessageManager {
 
       if (this.#callbackPromises.has(cmd.id)) {
         const promise = this.#callbackPromises.get(cmd.id) as PromiseHandlers
-        if (promise.timeoutId) {
-          clearTimeout(promise.timeoutId)
+        let value = cmd.args
+        if (promise.until) {
+          try {
+            const decision = promise.until(value)
+            if (!decision.done) {
+              clearTimeout(promise.timeoutId)
+              promise.timeoutId = null
+              return
+            }
+            value = decision.value
+          } catch (error) {
+            this.#deletePromise(cmd.id, promise)
+            promise.reject(error)
+            return
+          }
         }
 
-        this.#callbackPromises.delete(cmd.id)
+        this.#deletePromise(cmd.id, promise)
 
-        promise.resolve(cmd.args)
+        promise.resolve(value)
         // promise.reject(cmd.args) ////
       } else if (this.#callbackSingletone.has(cmd.id)) {
         const callBack = this.#callbackSingletone.get(cmd.id) as (...args: any[]) => void
@@ -360,25 +415,13 @@ export class MessageManager {
       return
     }
 
-    if (promise.timeoutId) {
-      clearTimeout(promise.timeoutId)
-    }
-
-    this.#callbackPromises.delete(key)
+    this.#deletePromise(key, promise)
     promise.reject(error)
   }
 
-  /**
-   * Storing a promise for a message from the parent window
-   *
-   * @param promiseHandler
-   * @private
-   *
-   * @memo We don't use Symbol here, because we need to pass it to the parent and then find and restore it.
-   */
-  #setCallbackPromise(promiseHandler: PromiseHandlers): string {
-    const key = getUniqId()
-    this.#callbackPromises.set(key, promiseHandler)
-    return key
+  #deletePromise(key: string, promise: PromiseHandlers): void {
+    clearTimeout(promise.timeoutId)
+    promise.removeAbort?.()
+    this.#callbackPromises.delete(key)
   }
 }
