@@ -184,7 +184,7 @@ timeout` — это нормальный исход.
 
 ## Placement — контекст, из которого пользователь открыл ваше приложение
 
-В исходниках SDK доступны типизированные `placement.showAlert({ message, title }, { onShow, signal })` и `placement.showNotification({ message, autoHideDelay }, { signal })` из инициализированного `B24Frame`. Эти методы появятся в npm после 3.7.0. Первый вызов сообщает о показе через `onShow`, а промис возвращает `ok` или `close` при закрытии. Второй возвращает `show` при показе, портал скрывает уведомление сам. Отказ обеих команд приходит как `{ result: 'error', errorCode }`. Для поддержки нужен модуль REST 26.1600.0, команды отсутствуют в `getInterface()`. Подробнее в [справочнике Placement](https://b24-js-sdk.bx-shef.by/docs/entry-points/frame-placement/#showalert-и-shownotification).
+В исходниках SDK доступны типизированные `placement.showAlert({ message, title }, { onShow, signal })` и `placement.showNotification({ message, autoHideDelay }, { signal })` из инициализированного `B24Frame`. В установленном npm 3.7.0 оба свойства отсутствуют во время выполнения, их вызов завершится `TypeError`. До следующего npm-выпуска используйте сборку SDK из `main` с [PR #323](https://github.com/bx-shef/b24-js-sdk/pull/323). Первый вызов сообщает о показе через `onShow`, а промис возвращает `ok` или `close` при закрытии. Второй возвращает `show` при показе, портал скрывает уведомление сам. Отказ обеих команд приходит как `{ result: 'error', errorCode }`. Для поддержки нужен модуль REST 26.1600.0, команды отсутствуют в `getInterface()`. Подробнее в [справочнике Placement](https://b24-js-sdk.bx-shef.by/docs/entry-points/frame-placement/#showalert-и-shownotification).
 
 ```ts
 $b24.placement.title           // string identifier of the placement
