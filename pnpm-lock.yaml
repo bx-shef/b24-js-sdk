@@ -744,8 +744,8 @@ packages:
       zod:
         optional: true
 
-  '@bxshefby/icons-json@0.7.0':
-    resolution: {integrity: sha512-6VxafXskO92F5WRAc18JZ5jBN4i5AAOLDjHvrRmV9iJP+nrgj3/A/OOV6O0JVGMsfHRk+5eq1B9Xl+y7bkjhiw==}
+  '@bxshefby/icons-json@0.7.2':
+    resolution: {integrity: sha512-hSbWVTSJ8T/YZUhYXnkV6wLPB0YlY9zdLSWRiDzLhbZzSB0kRZZjKhVlR5tGXcPD/vZ/YpZGnGjq+Me5jaTjOg==}
 
   '@cacheable/memory@2.2.0':
     resolution: {integrity: sha512-CTLKqLItRCEixEAewD3/j9DB3/o96gpTPD4eJ1v+DGOlxZRZncRQkGYqqnAGCscYd6RNeXfGeiuCphsPtqyIfQ==}
@@ -7908,7 +7908,7 @@ snapshots:
     dependencies:
       '@bitrix24/b24icons-nuxt': 2.0.8(@nuxt/schema@4.6.4)(confbox@0.3.2)(dotenv@18.0.10)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.151.0)(rolldown@1.1.8)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.1.8)(rollup@4.68.8)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))(vue@3.5.46(typescript@6.0.3))
       '@bitrix24/b24icons-vue': 2.0.8(vue@3.5.46(typescript@6.0.3))
-      '@bxshefby/icons-json': 0.7.0
+      '@bxshefby/icons-json': 0.7.2
       '@floating-ui/dom': 1.8.0
       '@iconify/utils': 3.1.7
       '@iconify/vue': 5.0.5(vue@3.5.46(typescript@6.0.3))
@@ -8026,7 +8026,7 @@ snapshots:
       - webpack
       - yjs
 
-  '@bxshefby/icons-json@0.7.0':
+  '@bxshefby/icons-json@0.7.2':
     dependencies:
       '@iconify/types': 2.0.0
 
