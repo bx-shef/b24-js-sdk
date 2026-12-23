@@ -17,6 +17,7 @@
  * Pure logic, no portal — jsSdk:unit.
  */
 import { describe, it, expect } from 'vitest'
+import { FilterV3 } from '../../../packages/jssdk/src/tools/filter-v3'
 import { CallListV3 } from '../../../packages/jssdk/src/core/actions/v3/call-list'
 import { FetchListV3 } from '../../../packages/jssdk/src/core/actions/v3/fetch-list'
 import { SdkError } from '../../../packages/jssdk/src/core/sdk-error'
@@ -167,6 +168,21 @@ describe('#279 v3 list actions reject the v2 object filter', () => {
     // The caller's condition survives, and the cursor condition is appended —
     // which is exactly what the object form could not support.
     expect(seen[0]).toEqual([['stageId', '=', 'NEW'], ['id', '>', 0]])
+  })
+
+  it('preserves the like pattern on subsequent keyset pages', async () => {
+    const { b24, seen } = makeB24()
+    const filter = FilterV3.build(FilterV3.like('title', 'SDK_321%'))
+    await new CallListV3(b24, logger).make({
+      method: 'tasks.task.list',
+      customKeyForResult: 'items',
+      limit: 2,
+      params: { filter }
+    })
+    expect(seen).toEqual([
+      [['title', 'like', 'SDK_321%'], ['id', '>', 0]],
+      [['title', 'like', 'SDK_321%'], ['id', '>', 2]]
+    ])
   })
 
   it('accepts no filter at all', async () => {

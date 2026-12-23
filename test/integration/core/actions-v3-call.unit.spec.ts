@@ -5,6 +5,7 @@
  * HTTP client and let the server validate it. Mock the client; no portal.
  */
 import { describe, it, expect, vi } from 'vitest'
+import { FilterV3 } from '../../../packages/jssdk/src/tools/filter-v3'
 import { CallV3 } from '../../../packages/jssdk/src/core/actions/v3/call'
 import { BatchV3 } from '../../../packages/jssdk/src/core/actions/v3/batch'
 import { ApiVersion } from '../../../packages/jssdk/src/types/b24'
@@ -34,6 +35,16 @@ describe('actions.v3 no longer gates on a method allowlist', () => {
     // The old gate would have thrown JSSDK_CORE_METHOD_NOT_SUPPORT_IN_API_V3 here.
     await expect(new CallV3(b24, makeLogger()).make({ method: 'crm.item.get' })).resolves.toBeDefined()
     expect(call).toHaveBeenCalledWith('crm.item.get', {}, undefined, undefined)
+  })
+
+  it('sends a like condition and returns the original REST failure', async () => {
+    const failure = new Result().addError(new Error('Unsupported field'))
+    const call = vi.fn().mockResolvedValue(failure)
+    const b24 = { getHttpClient: () => ({ call }) } as never
+    const filter = FilterV3.build(FilterV3.like('title', 'SDK_321%'))
+    const result = await new CallV3(b24, makeLogger()).make({ method: 'tasks.task.list', params: { filter } })
+    expect(call).toHaveBeenCalledWith('tasks.task.list', { filter: [['title', 'like', 'SDK_321%']] }, undefined, undefined)
+    expect(result).toBe(failure)
   })
 
   it('BatchV3.make sends off-old-list commands to the v3 batch endpoint (no throw)', async () => {
