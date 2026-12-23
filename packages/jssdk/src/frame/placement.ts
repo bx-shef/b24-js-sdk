@@ -4,10 +4,32 @@ import type { PlacementOptions } from './_placement-options'
 import { normalisePlacementOptions } from './_placement-options'
 import { MessageCommands } from './message'
 import { Type } from '../tools/type'
+import { SdkError } from '../core/sdk-error'
 
 // Re-exported so a consumer can name the type `options` returns; the module
 // itself is internal (`_`-prefixed), like the other shared helpers.
 export type { PlacementOptions } from './_placement-options'
+
+export type PlacementAlertParams = { message: string, title?: string }
+export type PlacementNotificationParams = { message: string, autoHideDelay?: number }
+export type PlacementDialogueError = { result: 'error', errorCode: string }
+export type PlacementAlertResult = { result: 'ok' | 'close' } | PlacementDialogueError
+export type PlacementNotificationResult = { result: 'show' } | PlacementDialogueError
+
+function invalidDialogueReply(): never {
+  throw new SdkError({ code: 'JSSDK_FRAME_BAD_PAYLOAD', description: 'Unexpected portal dialogue reply.', status: 0 })
+}
+
+function dialogueReply(value: unknown): PlacementAlertResult | PlacementNotificationResult {
+  if (!Type.isPlainObject(value)) return invalidDialogueReply()
+  const result: unknown = value['result']
+  if (result === 'show') return { result }
+  if (result === 'ok' || result === 'close') return { result }
+  if (result === 'error' && typeof value['errorCode'] === 'string' && value['errorCode']) {
+    return { result, errorCode: value['errorCode'] }
+  }
+  return invalidDialogueReply()
+}
 
 /**
  * Placement Manager
@@ -166,6 +188,34 @@ export class PlacementManager {
         isRawValue: ['setValue'].includes(command)
       }
     )
+  }
+
+  /** Show an alert, report display once, and wait for OK, dismiss, or a portal error. */
+  showAlert(params: PlacementAlertParams, options?: { onShow?: () => void, signal?: AbortSignal }): Promise<PlacementAlertResult> {
+    let shown = false
+    const { message, title } = params
+    return this.#messageManager.sendUntil<PlacementAlertResult>('showAlert', { message, title }, (value) => {
+      const reply = dialogueReply(value)
+      if (reply.result === 'show') {
+        if (!shown) {
+          shown = true
+          options?.onShow?.()
+        }
+        return { done: false }
+      }
+      if (!shown && reply.result !== 'error') return invalidDialogueReply()
+      return { done: true, value: reply }
+    }, options?.signal)
+  }
+
+  /** Show a notification. The portal acknowledges display or error, but does not report hiding. */
+  showNotification(params: PlacementNotificationParams, options?: { signal?: AbortSignal }): Promise<PlacementNotificationResult> {
+    const { message, autoHideDelay } = params
+    return this.#messageManager.sendUntil<PlacementNotificationResult>('showNotification', { message, autoHideDelay }, (value) => {
+      const reply = dialogueReply(value)
+      if (reply.result !== 'show' && reply.result !== 'error') return invalidDialogueReply()
+      return { done: true, value: reply }
+    }, options?.signal)
   }
 
   /**
