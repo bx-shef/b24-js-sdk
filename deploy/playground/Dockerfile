@@ -2,7 +2,7 @@
 # Ключей и секретов нет: песочница авторизуется через фрейм портала. Запуск на сервере — deploy/playground/run.sh.
 FROM node:22-bookworm-slim AS build
 WORKDIR /src
-RUN corepack enable && corepack prepare pnpm@12.8.1 --activate
+RUN corepack enable && corepack prepare pnpm@12.10.0 --activate
 ENV NUXT_TELEMETRY_DISABLED=1
 COPY . .
 RUN pnpm install --frozen-lockfile \
