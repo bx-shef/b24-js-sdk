@@ -42,7 +42,8 @@ onUnmounted(() => controller?.abort())
     <div class="my-2 flex flex-wrap gap-2">
       <B24Button label="Показать окно" :disabled="busy" @click="run('alert', 'Окно портала')" />
       <B24Button label="Показать уведомление" :disabled="busy" @click="run('notification', 'Уведомление портала')" />
-      <B24Button label="Проверить отказ" :disabled="busy" @click="run('notification', '')" />
+      <B24Button label="Проверить отказ окна" :disabled="busy" @click="run('alert', '')" />
+      <B24Button label="Проверить отказ уведомления" :disabled="busy" @click="run('notification', '')" />
       <B24Button label="Отменить ожидание" :disabled="!busy" @click="controller?.abort()" />
       <label>
         Задержка уведомления, с
