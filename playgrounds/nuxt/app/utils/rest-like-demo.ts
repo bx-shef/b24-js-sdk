@@ -29,25 +29,26 @@ export function readLikeDemoFixture(raw: unknown): LikeDemoFixture | undefined {
     || typeof pattern !== 'string' || !pattern.trim() || pattern.length > 120
     || !positiveIds(syntheticIds) || !positiveIds(matchingIds)
     || matchingIds.length >= syntheticIds.length || !matchingIds.every(id => syntheticIds.includes(id))) return
-  return { method, field, pattern, syntheticIds, matchingIds }
+  // Nuxt's runtime config is reactive. Pass plain arrays to SDK request snapshots.
+  return { method, field, pattern, syntheticIds: [...syntheticIds], matchingIds: [...matchingIds] }
 }
 
-export function likeDemoCount(items: unknown, fixture: LikeDemoFixture): number | undefined {
-  if (!Array.isArray(items) || items.length !== fixture.matchingIds.length) return
+export function likeDemoCount(items: unknown, expectedIds: number[]): number | undefined {
+  if (!Array.isArray(items) || items.length !== expectedIds.length) return
   const matched = new Set<unknown>()
   for (const item of items) {
     const id: unknown = item?.id
-    if (typeof id !== 'number' || !fixture.matchingIds.includes(id) || matched.has(id)) return
+    if (typeof id !== 'number' || !expectedIds.includes(id) || matched.has(id)) return
     matched.add(id)
   }
   return matched.size
 }
 
-export function makeLikeDemoParams(fixture: LikeDemoFixture) {
+export function makeLikeDemoParams(fixture: LikeDemoFixture, includeLike = true) {
   return {
     filter: FilterV3.build(
       FilterV3.in('id', fixture.syntheticIds),
-      FilterV3.like(fixture.field, fixture.pattern)
+      includeLike && FilterV3.like(fixture.field, fixture.pattern)
     ),
     select: ['id'],
     pagination: { limit: fixture.syntheticIds.length }

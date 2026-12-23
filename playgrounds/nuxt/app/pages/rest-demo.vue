@@ -51,13 +51,18 @@ async function readSyntheticRows() {
   busy.value = true
   result.value = ''
   try {
-    const response = await frame.value.actions.v3.call.make<{ items?: unknown }>({
+    const request = {
       method: fixture.method,
       signal: controller.signal,
-      timeout: 12_000,
-      params: makeLikeDemoParams(fixture)
-    })
-    const count = response.isSuccess ? likeDemoCount(response.getData()?.result?.items, fixture) : undefined
+      timeout: 12_000
+    }
+    const control = await frame.value.actions.v3.call.make<{ items?: unknown }>({ ...request, params: makeLikeDemoParams(fixture, false) })
+    if (!control.isSuccess || likeDemoCount(control.getData()?.result?.items, fixture.syntheticIds) === undefined) {
+      result.value = 'Контрольный запрос не подтвердил доступ ко всем синтетическим шаблонам. LIKE не выполнен.'
+      return
+    }
+    const response = await frame.value.actions.v3.call.make<{ items?: unknown }>({ ...request, params: makeLikeDemoParams(fixture) })
+    const count = response.isSuccess ? likeDemoCount(response.getData()?.result?.items, fixture.matchingIds) : undefined
     result.value = count === undefined
       ? 'Проверка шаблона не пройдена. Ответ портала скрыт.'
       : `Совпало: ${count} из ${fixture.syntheticIds.length} синтетических записей. Ожидалось: ${fixture.matchingIds.length}.`
@@ -90,7 +95,7 @@ async function readSyntheticRows() {
         Для запуска настройте проверенный шаблон для <code>tasks.template.list</code>, поле <code>title</code> и синтетические записи.
       </p>
       <template v-else>
-        <p>Запрос на чтение. ID синтетических записей скрыты.</p>
+        <p>Сначала проверяем доступность всех синтетических шаблонов, затем отправляем этот запрос. ID скрыты.</p>
         <pre class="my-3 overflow-auto rounded border p-3" v-text="requestPreview" />
         <B24Button label="Проверить шаблон" :disabled="!frame || busy" @click="readSyntheticRows" />
         <p v-if="result" class="mt-2" role="status">
