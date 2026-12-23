@@ -5,7 +5,7 @@
 
 FROM node:22-bookworm-slim AS build
 WORKDIR /src
-RUN corepack enable && corepack prepare pnpm@12.8.1 --activate
+RUN corepack enable && corepack prepare pnpm@12.10.0 --activate
 # Адрес сайта попадает в sitemap, canonical и og-разметку при сборке.
 ARG SITE_URL=""
 # Номер счётчика Яндекс Метрики (публичный: он и так виден в коде страницы). Пусто — ни Метрики,
