@@ -1,5 +1,24 @@
 # Changelog
 
+## [3.8.0](https://github.com/bx-shef/b24-js-sdk/compare/v3.7.0...v3.8.0) (2026-12-23)
+
+
+### Новое
+
+* **frame:** поддержать системные окна и уведомления портала ([#323](https://github.com/bx-shef/b24-js-sdk/issues/323)) ([3ee29d5](https://github.com/bx-shef/b24-js-sdk/commit/3ee29d5d3dbd212e305aa34bff668633b6980922))
+* **rest:** поддержать оператор like в фильтрах v3 ([#324](https://github.com/bx-shef/b24-js-sdk/issues/324)) ([e1ee423](https://github.com/bx-shef/b24-js-sdk/commit/e1ee423da03fc2a5bd04d55fce4c7b428f7cd5c6))
+
+
+### Исправления
+
+* **deps:** обновить domutils и pnpm для проверки зависимостей ([#325](https://github.com/bx-shef/b24-js-sdk/issues/325)) ([0186fc6](https://github.com/bx-shef/b24-js-sdk/commit/0186fc603ad51bb61b0a191403286facf22934d2))
+* **rest:** уточнить отказ OAuth при пакетном вызове v3 ([#315](https://github.com/bx-shef/b24-js-sdk/issues/315)) ([f0955d2](https://github.com/bx-shef/b24-js-sdk/commit/f0955d213f3831600bf1c8190e0f12c9e3592854))
+
+
+### Документация
+
+* use normalized GitHub icon from B24 Icons 0.7.2 ([#327](https://github.com/bx-shef/b24-js-sdk/issues/327)) ([4057837](https://github.com/bx-shef/b24-js-sdk/commit/4057837d4b247305c48e1b160f91c3bcb0e79fac))
+
 ## [3.7.0](https://github.com/bx-shef/b24-js-sdk/compare/v3.6.0...v3.7.0) (2026-12-19)
 
 
