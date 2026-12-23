@@ -1,13 +1,7 @@
 import { SdkError } from '../core/sdk-error'
 
-/**
- * The eight — and only eight — comparison operators the Bitrix24 REST API v3
- * filter grammar accepts. Anything else is rejected server-side with
- * `UNKNOWNFILTEROPERATOREXCEPTION`.
- */
-export type FilterV3Operator = '=' | '!=' | '>' | '>=' | '<' | '<=' | 'in' | 'between'
-
-const FILTER_V3_OPERATORS: readonly FilterV3Operator[] = ['=', '!=', '>', '>=', '<', '<=', 'in', 'between']
+const FILTER_V3_OPERATORS = ['=', '!=', '>', '>=', '<', '<=', 'in', 'between', 'like'] as const
+export type FilterV3Operator = typeof FILTER_V3_OPERATORS[number]
 
 /**
  * A single condition in short-form: `[field, operator, value]`.
@@ -106,6 +100,17 @@ export const FilterV3 = Object.freeze({
     }
     return condition(field, 'in', values)
   },
+  /** REST 26.1600.0+: the field's DTO must allow pattern searches. */
+  like(field: string, pattern: string): FilterV3Condition {
+    if (typeof pattern !== 'string') {
+      throw new SdkError({
+        code: 'JSSDK_FILTER_V3_INVALID_NODE',
+        description: 'FilterV3.like: pattern must be a string.',
+        status: 400
+      })
+    }
+    return condition(field, 'like', pattern)
+  },
   /** `field between [from, to]` — inclusive range of exactly two defined operands. */
   between(field: string, from: unknown, to: unknown): FilterV3Condition {
     if (from === undefined || from === null || to === undefined || to === null) {
@@ -162,15 +167,24 @@ function isGroup(node: unknown): node is FilterV3Group {
   return !Array.isArray(node) && typeof node === 'object' && node !== null && 'conditions' in node
 }
 
-function assertNode(node: FilterV3Node): void {
-  if (isGroup(node)) {
+function assertNode(node: FilterV3Node, nested = false): void {
+  if (isGroup(node) && Array.isArray(node.conditions)) {
+    for (const child of node.conditions) {
+      assertNode(child, true)
+    }
+    return
+  }
+  // Earlier builders passed nested conditions through to the portal. Preserve
+  // that behavior for every operator predating like.
+  if (nested && (!Array.isArray(node) || node[1] !== 'like' || node.length === 2)) {
     return
   }
   const ok = Array.isArray(node)
     && typeof node[0] === 'string'
     && node[0].length > 0
     && (node.length === 2
-      || (node.length === 3 && FILTER_V3_OPERATORS.includes(node[1] as FilterV3Operator)))
+      || (node.length === 3 && FILTER_V3_OPERATORS.includes(node[1] as FilterV3Operator)
+        && (node[1] !== 'like' || typeof node[2] === 'string')))
   if (!ok) {
     throw new SdkError({
       code: 'JSSDK_FILTER_V3_INVALID_NODE',

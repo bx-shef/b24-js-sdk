@@ -1,5 +1,7 @@
 # Отчёт — набор навыков после миграции 2026-05
 
+> Последняя сверка: 2026-12-23
+
 Этот файл фиксирует состояние набора навыков после ухода с устаревшей поверхности SDK, а также открытые вопросы, о которых стоит знать пользователю.
 
 ## Журнал миграции (2026-05)
@@ -53,7 +55,7 @@ Issue не открывались, записей в SUGGESTED-EXAMPLES.md не�
 | `idKey` по умолчанию — `'ID'` для v2 (заглавными), `'id'` для v3 (строчными) | `core/actions/v2/call-list.ts:72`, `core/actions/v3/call-list.ts:72` |
 | `crm.item.list` — это v2, ответ имеет вид `{ items: [...] }` → нужны `customKeyForResult: 'items'` + `idKey: 'id'` | `test/integration/js-docs/actions-v2.spec.ts:41-65` |
 | У `tasks.task.*` есть форма v3 (add/get/update/delete/list, `result.*`, `*.field.*`) | OpenAPI портала (`rest.documentation.openapi`) |
-| Диалект фильтра v3: массив троек `[field, op, value]` или `[field, value]`; только 8 операторов (`=`, `!=`, `>`, `>=`, `<`, `<=`, `in`, `between`); без `like`/`%` | `skills/b24jssdk-filtering/SKILL.md` (раздел про v3) |
+| Диалект фильтра v3: массив троек `[field, op, value]` или `[field, value]`; операторы сравнения, `in`, `between`; с REST 26.1600.0 также `like` для строковых полей с поддержкой шаблона в DTO | `skills/b24jssdk-filtering/SKILL.md` (раздел про v3) |
 | Диалект фильтра v2: объект с префиксами в ключах — `'>=createdTime'`, `'!stageId'`, `'%title'`, `'=%title'` | `test/integration/js-docs/actions-v2.spec.ts:46-49`, `core/actions/v2/call-list.ts:81-86` |
 | Формат даты: `Text.toB24Format(date)` → `yyyy-MM-dd'T'HH:mm:ssZZ` | `tools/text.ts:213-226` |
 | `AjaxResult.getData()` возвращает `SuccessPayload<T> \| undefined` = `{ result, time } \| undefined` | `types/payloads.ts:68-82`, `core/http/ajax-result.ts:61-72` |

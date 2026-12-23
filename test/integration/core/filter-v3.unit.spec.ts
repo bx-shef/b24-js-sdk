@@ -14,6 +14,17 @@ describe('FilterV3 builder', () => {
     expect(F.le('price', 10)).toEqual(['price', '<=', 10])
   })
 
+  it('passes the like pattern unchanged and validates raw triples', () => {
+    const pattern = 'SDK_321%'
+    expect(F.build(F.like('title', pattern))).toEqual([['title', 'like', pattern]])
+    expect(F.build(['title', 'like', pattern])).toEqual([['title', 'like', pattern]])
+    expect(() => F.build(['title', 'like', 42])).toThrow(/each node/)
+    expect(() => F.build(F.or(['title', 'like', 42]))).toThrow(/each node/)
+    expect(() => F.build({ conditions: null } as never)).toThrow(/each node/)
+    // @ts-expect-error runtime guard for untyped callers
+    expect(() => F.like('title', 42)).toThrow(/pattern/)
+  })
+
   it('in() requires a non-empty array', () => {
     expect(F.in('id', [1, 2, 3])).toEqual(['id', 'in', [1, 2, 3]])
     expect(() => F.in('id', [])).toThrow(/non-empty array/)
