@@ -31,6 +31,10 @@ const FIRST_RESPONSE_TIMEOUT = 5_000
 
 type ReplyDecision<T> = { done: false } | { done: true, value: T }
 
+type ReplyParams = Record<string, unknown> & {
+  [key in 'singleOption' | 'callBack' | 'isSafely' | 'safelyTime' | 'isRawValue' | 'requestId']?: never
+}
+
 /**
  * Parent Window Request Parameters
  * - `isRawValue?: boolean` if true then JSON.stringify will not be executed
@@ -168,7 +172,7 @@ export class MessageManager {
    */
   async sendUntil<T>(
     command: string,
-    params: SendParams,
+    params: ReplyParams,
     until: (value: unknown) => ReplyDecision<T>,
     signal?: AbortSignal
   ): Promise<T> {
@@ -197,7 +201,7 @@ export class MessageManager {
       let paramsSend: null | string | Record<string, any> = null
 
       const optionsSend = omit(params || {}, ['singleOption', 'callBack', 'isSafely', 'safelyTime', 'requestId'])
-      const { callBack, singleOption, requestId } = params || {}
+      const { callBack, singleOption, requestId, isRawValue } = stream ? {} : params || {}
       if (singleOption) {
         paramsSend = singleOption
       } else if (Object.keys(optionsSend).length > 0) {
@@ -216,12 +220,12 @@ export class MessageManager {
         cmd = command.toString()
 
         if (
-          params?.isRawValue !== true
+          isRawValue !== true
           && paramsSend
         ) {
           paramsSend = JSON.stringify(paramsSend)
         } else if (
-          params?.isRawValue === true
+          isRawValue === true
           && paramsSend
           && Type.isPlainObject(paramsSend)
           && paramsSend['value']
@@ -267,7 +271,7 @@ export class MessageManager {
         return
       }
 
-      if (params?.isSafely) {
+      if (!stream && params?.isSafely) {
         const safelyTime = Number.parseInt(String(params?.safelyTime || 900))
         this.#callbackPromises.get(keyPromise)!.timeoutId = window.setTimeout(
           () => {

@@ -115,6 +115,19 @@ describe('portal placement dialogues', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
+  it('ignores legacy completion options on a multi-reply request', async () => {
+    const legacy = vi.fn()
+    const pending = messageManager.sendUntil('showAlert', { isSafely: true, safelyTime: 1, callBack: legacy } as never,
+      value => ({ done: true, value }))
+    expect(vi.getTimerCount()).toBe(1)
+    await vi.advanceTimersByTimeAsync(1)
+    reply(key(), { result: 'show' })
+    await expect(pending).resolves.toEqual({ result: 'show' })
+    reply(key(), { result: 'ok' })
+    expect(legacy).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
   it('cleans up abort and teardown before or after show', async () => {
     const controller = new AbortController()
     const remove = vi.spyOn(controller.signal, 'removeEventListener')
