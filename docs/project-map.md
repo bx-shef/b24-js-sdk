@@ -12,7 +12,7 @@
 
 **Основная функция и её проверка:** вызовы REST API Битрикс24 (`call`, `callList`/`fetchList`, `batch`, `batchByChunk`, `deferredBatch` v3), авторизация (вебхук, фрейм, OAuth), Pull. Проверка — живые тесты на тестовом портале (workflow `live-tests.yml`, ручной запуск из `main`, секрет `B24_HOOK`).
 
-Для [#321](https://github.com/bx-shef/b24-js-sdk/issues/321) подготовлен типизированный фильтр REST v3 `like`. Поле DTO, семантику шаблона и ответ неподдерживаемого поля проверяет [тестовый стенд](https://github.com/bx-shef/toolsai-stand/issues/310).
+В SDK 3.8.0 доступен `FilterV3.like`. [#321](https://github.com/bx-shef/b24-js-sdk/issues/321#issuecomment-8035003222) подтвердил шаблоны, пагинацию и отказ для числового поля. [#306](https://github.com/bx-shef/b24-js-sdk/issues/306#issuecomment-8035022917) подтвердил ранний отказ с ключом во фрейме, сверку после потери ответа и серверный replay.
 
 ## Команды
 
