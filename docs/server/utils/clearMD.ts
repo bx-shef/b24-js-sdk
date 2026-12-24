@@ -12,22 +12,6 @@ function fixBr(content: string): string {
     .replaceAll('%br>%', '\n> ')
 }
 
-function cleanSpacesPreserveCode(text: string): string {
-  const codeBlocks: string[] = []
-  let blockIndex = 0
-
-  const textWithoutCode = text.replace(/```[\s\S]*?```/g, (match) => {
-    codeBlocks.push(match)
-    return `__CODE_BLOCK_${blockIndex++}__`
-  })
-
-  const cleanedText = textWithoutCode.replace(/ {2,}/g, ' ')
-
-  return cleanedText.replace(/__CODE_BLOCK_(\d+)__/g, (_, index) => {
-    return codeBlocks[Number.parseInt(index)] || ''
-  })
-}
-
 function clearTags(content: string): string {
   return content
     .replace(/<card-group[^>]*>/g, '').replace(/<\/card-group>/g, '')
@@ -55,7 +39,7 @@ function clearNewLine(content: string): string {
 }
 
 function clearLangTsType(content: string): string {
-  return content.replace(/\{[^}]*?lang="ts-type"[^}]*\}/g, '').trim()
+  return content.replace(/\{[^}]*?lang="ts-type"[^}]*\}/g, '')
 }
 
 // Таблицы приходят из MDC как HTML. Разбираем их парсером (parse5), а не регулярками: снятие тегов `/<[^>]+>/g`
@@ -201,19 +185,20 @@ export function separateFences(content: string): string {
     }
     out.push(line)
   }
-  return out.join('\n').replace(/\n{3,}/g, '\n\n')
+  return out.join('\n')
+}
+
+function cleanProse(content: string): string {
+  const fixed = clearLangTsType(fixBr(content))
+  return clearNewLine(clearTags(convertHtmlTablesToMarkdown(fixed))).replace(/ {2,}/g, ' ')
 }
 
 export function clearMD(content: string): string {
-  let result = content
-
-  result = fixBr(result)
-  result = clearLangTsType(result)
-  result = convertHtmlTablesToMarkdown(result)
-  result = clearTags(result)
-  result = clearNewLine(result)
-  result = separateFences(result)
-  result = cleanSpacesPreserveCode(result)
-
-  return result
+  // Match whole fence lines. An inline span with three backticks can surround
+  // a type literal and must not consume the opening fence of the next block.
+  const fences = /(^[ \t>]*(?:(?:[-*+]|\d+[.)])[ \t]+)?```[^`\n]*\n[\s\S]*?(?:^[ \t>]*```[ \t]*$|(?![\s\S])))/m
+  return separateFences(content).split(fences)
+    .map((part, index) => index % 2 === 0 ? cleanProse(part) : part)
+    .join('')
+    .trim()
 }

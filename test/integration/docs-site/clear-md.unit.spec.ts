@@ -74,6 +74,12 @@ describe('clearMD: блок кода в пункте списка (#238)', () =>
     expect(clearMD(`Текст\n\n${code}\n\nдальше`)).toBe(`Текст\n\n${code}\n\nдальше`)
   })
 
+  it('сохраняет отступы и пустые строки, даже если перед блоком есть строчный span из трёх кавычек', () => {
+    const code = ['```ts', 'if (ready) {', '    run()', '', '', '    finish()', '}', '```'].join('\n')
+    const span = 'Тип ``` ``value`` ```.'
+    expect(clearMD(`${span}\n\n${code}\n\nКонец.`)).toBe(`${span}\n\n${code}\n\nКонец.`)
+  })
+
   // Те же строки проверяет scripts/__tests__/check-docs-raw-md.test.mjs: предикаты не должны разойтись.
   it('ограждение в цитате и в пункте списка не трогается', () => {
     const quoted = '> Заметка:\n>\n> ```ts\n> const a = 1\n> ```'
