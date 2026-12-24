@@ -8,7 +8,7 @@ const candidates = new Map<string, string[]>([
   ['department.update', ['humanresources.node.edit', 'humanresources.node.move']],
   ['department.get', ['humanresources.node.list', 'humanresources.node.get']],
   ['department.fields', ['humanresources.node.field.list', 'humanresources.node.field.get']],
-  ['department.delete', []]
+  ['department.delete', ['humanresources.node.delete']]
 ])
 
 function hasPost(paths: Record<string, unknown>, method: string): boolean {
