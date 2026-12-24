@@ -56,6 +56,8 @@
 
 ## Где мы
 
+В [историческом руководстве по миграции v0 → v1](https://b24-js-sdk.bx-shef.by/docs/getting-started/migration/v1) зафиксирована версия удаления старых методов REST. В том числе `callBatch` и `callBatchByChunk` удалены в исходном SDK 3.0.0 и отсутствуют в нашем пакете с 3.1.0. Актуальные замены для REST v2 — `actions.v2.batch.make` и `actions.v2.batchByChunk.make`. [#312](https://github.com/bx-shef/b24-js-sdk/issues/312)
+
 | Что | Состояние на 2026-12-10 |
 | --- | --- |
 | Пакеты npm | `@bxshefby/b24jssdk` и `@bxshefby/b24jssdk-nuxt` **3.8.0**, с provenance; в `.release-please-manifest.json` та же версия. Номер в этой строке поднимает PR выпуска release-please <!-- x-release-please-version --> |
