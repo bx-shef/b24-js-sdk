@@ -42,7 +42,8 @@ describe('REST method migration plans', () => {
     ['catalog.productProperty.list', 'catalog.product.property.list'],
     ['department.get', 'humanresources.node.list'],
     ['department.fields', 'humanresources.node.field.get'],
-    ['department.update', 'humanresources.node.move']
+    ['department.update', 'humanresources.node.move'],
+    ['department.delete', 'humanresources.node.delete']
   ])('keeps %s manual even when published', (v2, v3) => {
     const result = plan({ method: v2 }, { ['/' + v3]: { post: {} } })
     expect(result.status).toBe('manual')
@@ -52,7 +53,10 @@ describe('REST method migration plans', () => {
 
   it('distinguishes missing, unrelated and unsupported operations', () => {
     expect(plan({ method: 'catalog.productProperty.list' }, { '/catalog.product.property.field.list': { post: {} } }).status).toBe('unpublished')
-    expect(plan({ method: 'department.delete' }, paths).status).toBe('no-equivalent')
+    expect(plan({ method: 'department.delete' }, paths)).toEqual({
+      status: 'unpublished',
+      matches: [{ method: 'humanresources.node.delete', published: false }]
+    })
     expect(plan({ method: 'constructor' }, paths).status).toBe('unknown')
   })
 })
