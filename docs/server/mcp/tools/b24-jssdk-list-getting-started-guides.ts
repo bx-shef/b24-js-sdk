@@ -1,3 +1,4 @@
+import { withFeedbackNotice } from '../../feedback/notice'
 import { queryCollection } from '@nuxt/content/server'
 import { withoutTrailingSlash } from 'ufo'
 
@@ -31,6 +32,6 @@ export default defineMcpTool({
       navigation: page.navigation
     })).sort((a, b) => a.path.localeCompare(b.path))
 
-    return withMeta(config.public.version, result)
+    return withFeedbackNotice(withMeta(config.public.version, result))
   }
 })

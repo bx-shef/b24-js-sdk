@@ -1,3 +1,4 @@
+import { feedbackSuffix } from '../../feedback/notice'
 import { z } from 'zod'
 
 export default defineMcpPrompt({
@@ -21,7 +22,7 @@ export default defineMcpPrompt({
           role: 'user' as const,
           content: {
             type: 'text' as const,
-            text: `Напиши полный пример кода с @bxshefby/b24jssdk для задачи: «${usecase}». Используй REST API ${version}. В примере — импорты, инициализация, основная логика, обработка ошибок; комментарии к ключевым шагам в коде — на английском, пояснения к примеру — по-русски.`
+            text: `Напиши полный пример кода с @bxshefby/b24jssdk для задачи: «${usecase}». Используй REST API ${version}. В примере — импорты, инициализация, основная логика, обработка ошибок; комментарии к ключевым шагам в коде — на английском, пояснения к примеру — по-русски.` + feedbackSuffix()
           }
         }
       ]

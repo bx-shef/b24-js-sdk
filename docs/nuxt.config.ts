@@ -6,6 +6,7 @@ import pkg from '../package.json'
 import { withoutTrailingSlash } from 'ufo'
 import { rolldownFileUrl } from './build/rolldown-file-url'
 import { buildSkillsIndex } from './build/skills-index'
+import { feedbackGuide } from './shared/mcp-feedback'
 
 const { resolve } = createResolver(import.meta.url)
 
@@ -205,6 +206,12 @@ export default defineNuxtConfig({
     // match the rewritten path. This rule re-applies it on the actual
     // served response.
     '/raw/**': { headers: { Vary: 'Accept, User-Agent' } },
+    // The server guide reflects the runtime setting. Static documentation keeps its normal Markdown export.
+    ...(process.env.NUXT_MCP_ENABLED === 'true'
+      ? {
+          [`/raw${feedbackGuide}.md`]: { prerender: false, headers: { 'Cache-Control': 'no-store' } }
+        }
+      : {}),
     // security headers for API endpoints
     '/api/**': {
       headers: {

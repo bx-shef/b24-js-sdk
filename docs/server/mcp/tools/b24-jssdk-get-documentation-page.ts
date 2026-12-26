@@ -1,3 +1,4 @@
+import { withFeedbackNotice } from '../../feedback/notice'
 import { z } from 'zod'
 
 export default defineMcpTool({
@@ -24,25 +25,25 @@ export default defineMcpTool({
     const config = useRuntimeConfig()
     const pagePath = docPagePath(path, config.public.baseUrl)
     if (!pagePath) {
-      return errorResult('Путь должен выглядеть как /docs/actions/call (якорь #… допустим). Список страниц — b24-jssdk-list-documentation-pages.')
+      return withFeedbackNotice(errorResult('Путь должен выглядеть как /docs/actions/call (якорь #… допустим). Список страниц — b24-jssdk-list-documentation-pages.'))
     }
     try {
       const result = await $fetch<string>(`/raw${pagePath}.md`)
-      return {
+      return withFeedbackNotice({
         content: [{ type: 'text' as const, text: result }],
         // sourceUrl — без слеша на конце, как canonical и как в результатах поиска
         structuredContent: knowledgeMeta(
           config.public.version,
           `${config.public.canonicalUrl}${config.public.baseUrl}${pagePath}`
         )
-      }
+      })
     } catch (error) {
       const status = (error as { statusCode?: number })?.statusCode
       if (status !== 404) {
         console.error('[mcp] get-documentation-page', pagePath, status ?? (error as Error)?.message)
-        return errorResult(`Не удалось получить страницу ${pagePath}: ошибка сервера документации. Повторите позже.`)
+        return withFeedbackNotice(errorResult(`Не удалось получить страницу ${pagePath}: ошибка сервера документации. Повторите позже.`))
       }
-      return errorResult(`Страница ${pagePath} не найдена. Список страниц — b24-jssdk-list-documentation-pages, поиск — b24-jssdk-search-documentation.`)
+      return withFeedbackNotice(errorResult(`Страница ${pagePath} не найдена. Список страниц — b24-jssdk-list-documentation-pages, поиск — b24-jssdk-search-documentation.`))
     }
   }
 })

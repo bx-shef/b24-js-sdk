@@ -1,6 +1,6 @@
-import { feedbackConfig } from '../utils/agentFeedback'
+import { feedbackInstruction } from '../feedback/notice'
 
-export default defineEventHandler((event) => {
-  setResponseHeader(event, 'Cache-Control', 'no-store')
-  return { enabled: Boolean(feedbackConfig()) }
+export default defineEventHandler(() => {
+  const instruction = feedbackInstruction()
+  return { enabled: Boolean(instruction), instruction }
 })

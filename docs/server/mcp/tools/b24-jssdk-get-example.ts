@@ -1,3 +1,4 @@
+import { withFeedbackNotice } from '../../feedback/notice'
 import { z } from 'zod'
 // @ts-expect-error - no types available
 import examples from '#code-example/nitro'
@@ -28,17 +29,17 @@ export default defineMcpTool({
     const names = Object.keys(exampleMap).sort()
 
     if (!exampleName) {
-      return withMeta(config.public.version, { examples: names })
+      return withFeedbackNotice(withMeta(config.public.version, { examples: names }))
     }
 
     const example = Object.hasOwn(exampleMap, exampleName) ? exampleMap[exampleName] : undefined
     if (!example) {
-      return errorResult(`Пример «${exampleName}» не найден. Доступные примеры: ${names.join(', ')}.`)
+      return withFeedbackNotice(errorResult(`Пример «${exampleName}» не найден. Доступные примеры: ${names.join(', ')}.`))
     }
 
-    return {
+    return withFeedbackNotice({
       content: [{ type: 'text' as const, text: prepareCode(example.content) }],
       structuredContent: knowledgeMeta(config.public.version)
-    }
+    })
   }
 })
