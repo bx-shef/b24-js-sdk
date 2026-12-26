@@ -62,7 +62,9 @@ const feedbackStatus = await fetch(`${base}/api/feedback-status`)
 const feedback = (await feedbackStatus.json()).enabled
 check('инструмент отзывов доступен только при включённой доставке',
   feedbackStatus.ok && typeof feedback === 'boolean'
-    && tools.some(item => item.name === 'b24-jssdk-submit-feedback') === feedback)
+  && tools.some(item => item.name === 'b24-jssdk-submit-feedback') === feedback)
+check('MCP предлагает отзыв только при включённой доставке',
+  Boolean(init.result?.instructions?.includes('b24-jssdk-submit-feedback')) === feedback)
 const cases = {
   'list-documentation-pages': {},
   'list-getting-started-guides': {},
