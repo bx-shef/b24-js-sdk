@@ -30,6 +30,10 @@ html:is(.light, .edge-light) :is([data-docs-page-header], [data-docs-article]) {
   border-color: var(--docs-surface-border);
 }
 
+html:is(.dark, .edge-dark) .docs-explain-ai {
+  --ui-color-design-selection-content: var(--docs-callout-info);
+}
+
 html:is(.light, .edge-light) [data-docs-article] .docs-card {
   background-color: var(--docs-card-surface);
   border-color: var(--docs-surface-border);

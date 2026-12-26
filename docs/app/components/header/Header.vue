@@ -59,7 +59,7 @@ defineShortcuts({
   <B24Header
     v-model:open="menuOpen"
     mode="drawer"
-    class="bg-(--ui-color-accent-soft-element-violet)/40 dark:bg-(--ui-color-copilot-bg-content-3)/40 backdrop-blur-md"
+    class="docs-site-header bg-(--ui-color-accent-soft-element-violet)/40 dark:bg-(--ui-color-copilot-bg-content-3)/40 backdrop-blur-md"
     :b24ui="{ container: 'lg:ps-10.5 h-auto', center: open ? 'hidden lg:hidden 2xl:flex' : 'hidden lg:hidden xl:flex', right: 'shrink-0 gap-1 sm:gap-3', toggle: open ? 'lg:inline-flex 2xl:hidden' : 'lg:inline-flex xl:hidden', content: open ? 'lg:flex 2xl:hidden' : 'lg:flex xl:hidden', overlay: open ? 'lg:block 2xl:hidden' : 'lg:block xl:hidden' }"
   >
     <template #left>
@@ -134,3 +134,13 @@ defineShortcuts({
     </template>
   </B24Header>
 </template>
+
+<style>
+@media (width < 640px) {
+  .docs-site-header [data-slot="right"] > button,
+  .docs-site-header button[data-slot="toggle"] {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+}
+</style>
