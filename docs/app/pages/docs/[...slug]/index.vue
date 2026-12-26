@@ -2,7 +2,6 @@
 import type { ContentNavigationItem } from '@nuxt/content'
 import { withoutTrailingSlash, joinURL } from 'ufo'
 import { kebabCase } from 'scule'
-import { feedbackGuide } from '../../../../shared/mcp-feedback'
 
 // const isDev = import.meta.dev
 
@@ -241,7 +240,7 @@ function makeExplain() {
         }"
       >
         <ContentRenderer v-if="page.body" :value="page" data-docs-prose />
-        <McpFeedbackNotice v-if="page.path === feedbackGuide" />
+        <McpFeedbackNotice v-if="page.path === '/docs/getting-started/ai/mcp'" />
 
         <B24Separator v-if="surround?.filter(Boolean).length" class="my-4" />
 
