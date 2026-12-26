@@ -5,6 +5,8 @@ import type { Collections, PageCollectionItemBase } from '@nuxt/content'
 import collections from '#content/manifest'
 import { transformMDC } from '../../utils/transformMDC'
 import { clearMD } from '../../utils/clearMD'
+import { feedbackGuide } from '../../../shared/mcp-feedback'
+import { feedbackSuffix } from '../../feedback/notice'
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
@@ -64,5 +66,6 @@ export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Link', `<${canonicalUrl}>; rel="canonical", <${canonicalUrl}>; rel="alternate"; type="text/html"`)
   // @see docs/server/plugins/llms.ts
   const body = clearMD(stringify({ ...page.body, type: 'minimark' }, { format: 'markdown/html' }))
-  return frontmatter + body + `\n\n## Карта сайта\n\nВсе страницы — в [карте сайта](${config.public.baseUrl}/sitemap.md).\n`
+  const feedback = page.path === feedbackGuide ? feedbackSuffix() : ''
+  return frontmatter + body + feedback + `\n\n## Карта сайта\n\nВсе страницы — в [карте сайта](${config.public.baseUrl}/sitemap.md).\n`
 })

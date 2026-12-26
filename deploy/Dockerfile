@@ -34,6 +34,7 @@ FROM node:22-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 NUXT_TELEMETRY_DISABLED=1
 COPY --from=build --chown=node:node /src/docs/.output ./
+RUN install -d -m 0700 -o node -g node /app/feedback
 EXPOSE 3000
 LABEL org.opencontainers.image.source=https://github.com/bx-shef/b24-js-sdk
 USER node

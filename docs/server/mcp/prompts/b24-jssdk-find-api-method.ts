@@ -1,3 +1,4 @@
+import { feedbackSuffix } from '../../feedback/notice'
 import { z } from 'zod'
 import { queryCollectionSearchSections } from '@nuxt/content/server'
 import { rankSections } from '../../utils/searchDocs'
@@ -25,7 +26,7 @@ export default defineMcpPrompt({
           role: 'user' as const,
           content: {
             type: 'text' as const,
-            text: `Подбери лучший метод JS SDK Битрикс24 или метод REST API для задачи: «${usecase}». Ответь по-русски, со ссылкой на страницу документации. Лучшие разделы документации по задаче (полный текст страницы — инструмент b24-jssdk-get-documentation-page, другой запрос — b24-jssdk-search-documentation): ${JSON.stringify(hits, null, 2)}`
+            text: `Подбери лучший метод JS SDK Битрикс24 или метод REST API для задачи: «${usecase}». Ответь по-русски, со ссылкой на страницу документации. Лучшие разделы документации по задаче (полный текст страницы — инструмент b24-jssdk-get-documentation-page, другой запрос — b24-jssdk-search-documentation): ${JSON.stringify(hits, null, 2)}` + feedbackSuffix()
           }
         }
       ]
