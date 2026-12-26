@@ -15,7 +15,7 @@
 # Перед первой правкой default.conf кладёт копию в /home/bitrix/b24-proxy/.backup-default.conf.<время>
 # и при любом сбое дальше возвращает её; renew-certs.sh — тоже с копией.
 #
-# Запуск: bash install-server.sh   (от пользователя bitrix, с доступом к docker)
+# Запуск от bitrix: bash install-server.sh — установка, --update — обновление, --check-feedback — диагностика.
 set -Eeuo pipefail
 D=${DOMAIN:-b24-js-sdk.bx-shef.by}
 [[ $D =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ ]] || { echo "!! недопустимый DOMAIN: $D"; exit 1; }
@@ -26,6 +26,111 @@ CONF=$P/conf.d/default.conf
 RENEW=$P/renew-certs.sh
 RAW=https://raw.githubusercontent.com/bx-shef/b24-js-sdk/main/deploy/docker-compose.prod.yml
 STAMP=$(date +%F-%H%M%S)
+
+check_public_llms() {
+  local llms
+  if ! llms=$(curl -fsS --max-time 15 "https://$D/llms.txt"); then
+    echo "С сервера не удалось загрузить https://$D/llms.txt — проверьте снаружи."
+  elif grep -qF -- "$D" <<< "$llms"; then
+    echo "https://$D/llms.txt — 200, адрес сайта совпадает."
+  else
+    echo "В llms.txt нет $D — проверьте DOCS_SITE_URL образа."
+  fi
+}
+
+site_from_proxy() {
+  local attempt
+  for attempt in 1 2 3 4 5; do
+    docker exec proxy wget -T 5 -qO /dev/null "http://$NAME:3000/" >/dev/null 2>&1 && return 0
+    sleep 2
+  done
+  return 1
+}
+
+update_site() (
+  cd "$DIR"
+  [[ -f .env && -f docker-compose.prod.yml ]] || { echo "!! нет существующей установки в $DIR" >&2; exit 1; }
+  umask 077
+  local next backup old_image restore=''
+  old_image=$(docker inspect --format '{{.Image}}' "$NAME")
+  [[ $old_image =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "!! не определён образ текущего контейнера" >&2; exit 1; }
+  next=$(mktemp .compose-update.XXXXXX)
+  trap 'rm -f -- "$next"; if [[ -n "$restore" ]]; then rm -f -- "$restore"; fi' EXIT
+  curl -fsSL --max-time 30 -o "$next" "$RAW"
+  local -a candidate=(docker compose --env-file .env -f "$next")
+  # Ошибка разбора .env может содержать значение строки, поэтому выводим только этап сбоя.
+  "${candidate[@]}" config --quiet >/dev/null 2>&1 || { echo "!! проверьте синтаксис Compose и .env" >&2; exit 1; }
+  echo 'Загрузка образа sdk-docs'
+  "${candidate[@]}" pull sdk-docs >/dev/null 2>&1 || { echo "!! не удалось загрузить образ sdk-docs" >&2; exit 1; }
+  backup=$(mktemp "docker-compose.prod.yml.backup.$STAMP.XXXXXX")
+  cp docker-compose.prod.yml "$backup"
+  mv "$next" docker-compose.prod.yml
+  echo 'Обновление контейнера sdk-docs'
+  if ! { docker compose --env-file .env -f docker-compose.prod.yml up -d --no-deps --wait --wait-timeout 90 sdk-docs >/dev/null 2>&1 && site_from_proxy; }; then
+    cp "$backup" docker-compose.prod.yml
+    restore=$(mktemp .compose-rollback.XXXXXX)
+    printf 'services:\n  sdk-docs:\n    image: "%s"\n' "$old_image" > "$restore"
+    if docker compose --env-file .env -f docker-compose.prod.yml -f "$restore" up -d --no-deps --pull never --wait --wait-timeout 90 sdk-docs >/dev/null 2>&1 && site_from_proxy; then
+      echo "!! обновление не прошло. Прежний Compose и локальный образ восстановлены" >&2
+    else
+      echo "!! не удалось запустить прежний образ. Файл Compose восстановлен из $backup" >&2
+    fi
+    exit 1
+  fi
+  echo 'Сайт отвечает через сеть прокси'
+  check_public_llms
+)
+
+check_feedback() {
+  local volume volume_label=''
+  volume=$(docker inspect --format '{{range .Mounts}}{{if and (eq .Destination "/app/feedback") (eq .Type "volume") (eq .RW true)}}{{.Name}}{{end}}{{end}}' "$NAME")
+  if [[ -n "$volume" ]]; then
+    volume_label=$(docker volume inspect --format '{{index .Labels "com.docker.compose.volume"}}' "$volume")
+  fi
+  docker exec -i "$NAME" node - "$volume_label" <<'NODE'
+const { accessSync, constants, existsSync, mkdtempSync, rmSync } = require('node:fs')
+const { dirname, join } = require('node:path')
+const checks = {
+  FEEDBACK_ENABLED: process.env.FEEDBACK_ENABLED === 'true',
+  FEEDBACK_GITHUB_REPOSITORY: process.env.FEEDBACK_GITHUB_REPOSITORY === 'bx-shef/b24-js-sdk',
+  FEEDBACK_GITHUB_TOKEN: Boolean(process.env.FEEDBACK_GITHUB_TOKEN?.trim()),
+  persistentVolume: process.argv[2] === 'sdk-feedback',
+  sqliteWritable: false
+}
+let probe, db
+try {
+  const { DatabaseSync } = require('node:sqlite')
+  const path = process.env.FEEDBACK_DB_PATH
+  if (checks.persistentVolume && path === '/app/feedback/feedback.sqlite') {
+    if (existsSync(path)) {
+      accessSync(path, constants.R_OK | constants.W_OK)
+      db = new DatabaseSync(path, { readOnly: true })
+      db.prepare('PRAGMA schema_version').get()
+      db.close()
+      db = undefined
+    }
+    probe = mkdtempSync(join(dirname(path), '.sqlite-check-'))
+    db = new DatabaseSync(join(probe, 'probe.sqlite'))
+    db.exec('CREATE TABLE probe (id INTEGER); INSERT INTO probe VALUES (1)')
+    checks.sqliteWritable = db.prepare('SELECT id FROM probe').get().id === 1
+  }
+} catch {
+  checks.sqliteWritable = false
+} finally {
+  db?.close()
+  if (probe) rmSync(probe, { recursive: true, force: true })
+}
+console.log(JSON.stringify(checks, null, 2))
+process.exitCode = Object.values(checks).every(Boolean) ? 0 : 1
+NODE
+}
+
+case "${1:-}" in
+  --update) update_site; exit ;;
+  --check-feedback) check_feedback; exit ;;
+  '') ;;
+  *) echo "Использование: bash install-server.sh [--update | --check-feedback]" >&2; exit 2 ;;
+esac
 
 for v in b24-ui_certs b24_letsencrypt b24-ui_html; do
   docker volume inspect "$v" >/dev/null 2>&1 || { echo "!! нет тома $v — это не тот сервер или прокси устроен иначе"; exit 1; }
@@ -194,5 +299,6 @@ if ! in_list; then
 fi
 grep '^DOMAINS=' "$RENEW"
 
+check_public_llms
 echo "== 6. Готово. Проверьте снаружи: https://$D/ , https://$D/llms.txt (200), https://$D/mcp/ (405 на GET — нормально)."
 echo "   С самого сервера его внешний адрес может не открываться (curl даёт 000) — это не ошибка."
