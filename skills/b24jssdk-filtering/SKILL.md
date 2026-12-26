@@ -279,6 +279,34 @@ const response = await $b24.actions.v2.callList.make<TaskItem>({
 })
 ```
 
+### v3 — шаблоны задач через `like`
+
+Для `tasks.template.list` нужен scope `tasks`. Метод возвращает записи в
+`result.items`, поэтому в `fetchList.make` укажите `customKeyForResult: 'items'`.
+Передайте ID заранее подготовленных тестовых шаблонов. SDK сохраняет фильтр
+с `like` на каждой странице и добавляет условие по курсору.
+
+```ts
+import { FilterV3, type TypeB24 } from '@bxshefby/b24jssdk'
+
+async function listTestTemplates(b24: TypeB24, testIds: number[]) {
+  const filter = FilterV3.build(
+    FilterV3.in('id', testIds),
+    FilterV3.like('title', '%отчет%')
+  )
+  const ids: number[] = []
+  for await (const page of b24.actions.v3.fetchList.make<{ id: number }>({
+    method: 'tasks.template.list',
+    params: { select: ['id'], filter },
+    customKeyForResult: 'items',
+    limit: 2
+  })) {
+    ids.push(...page.map(row => row.id))
+  }
+  return ids
+}
+```
+
 ### v3 — журнал событий за последние 6 месяцев
 
 ```ts
