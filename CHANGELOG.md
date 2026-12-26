@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.8.1](https://github.com/bx-shef/b24-js-sdk/compare/v3.8.0...v3.8.1) (2026-12-26)
+
+
+### Исправления
+
+* **actions:** уточнить соответствия методов REST v2 и v3 ([#330](https://github.com/bx-shef/b24-js-sdk/issues/330)) ([e0800a3](https://github.com/bx-shef/b24-js-sdk/commit/e0800a355a694619a6d04c7f41720c44a78e63ca))
+* **docs:** сохранить формат примеров Markdown и различимость ссылок ([#333](https://github.com/bx-shef/b24-js-sdk/issues/333)) ([049eb34](https://github.com/bx-shef/b24-js-sdk/commit/049eb34550bdca625929509e0803497117d098dd))
+
 ## [3.8.0](https://github.com/bx-shef/b24-js-sdk/compare/v3.7.0...v3.8.0) (2026-12-23)
 
 
