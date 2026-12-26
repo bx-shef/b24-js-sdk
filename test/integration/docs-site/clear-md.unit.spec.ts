@@ -74,6 +74,12 @@ describe('clearMD: блок кода в пункте списка (#238)', () =>
     expect(clearMD(`Текст\n\n${code}\n\nдальше`)).toBe(`Текст\n\n${code}\n\nдальше`)
   })
 
+  it('сохраняет отступы и пустые строки, даже если перед блоком есть строчный span из трёх кавычек', () => {
+    const code = ['```ts', 'if (ready) {', '    run()', '', '', '    finish()', '}', '```'].join('\n')
+    const span = 'Тип ``` ``value`` ```.'
+    expect(clearMD(`${span}\n\n${code}\n\nКонец.`)).toBe(`${span}\n\n${code}\n\nКонец.`)
+  })
+
   // Те же строки проверяет scripts/__tests__/check-docs-raw-md.test.mjs: предикаты не должны разойтись.
   it('ограждение в цитате и в пункте списка не трогается', () => {
     const quoted = '> Заметка:\n>\n> ```ts\n> const a = 1\n> ```'
@@ -83,6 +89,32 @@ describe('clearMD: блок кода в пункте списка (#238)', () =>
 
   it('в цитате ограждение после текста уходит на свою строку и остаётся в цитате', () => {
     expect(separateFences('> Текст:```ts\n> a\n> ```')).toBe('> Текст:\n>\n> ```ts\n> a\n> ```')
+  })
+
+  it('сохраняет буквальный знак цитаты в блоке кода списка', () => {
+    const code = '- ```text\n  >foo\n    two\n  ```'
+    expect(clearMD(`${code}\n\n<card-group>After</card-group>`)).toBe(`${code}\n\nAfter`)
+  })
+
+  it('сохраняет ограждение с четырьмя пробелами внутри блока', () => {
+    const code = '```md\nIntro\n    ```\n    example\n```'
+    expect(clearMD(`${code}\n\n<table><tr><td>Cell</td></tr></table>`))
+      .toBe(`${code}\n\n| Cell |\n| --- |`)
+  })
+
+  it('не закрывает внешний блок ограждением из примера цитаты', () => {
+    const code = '```md\n> ```ts\n> const item = true\n> ```\n```'
+    expect(clearMD(`${code}\n\n<table><tr><td><em>Cell</em></td></tr></table>`))
+      .toBe(`${code}\n\n| Cell |\n| --- |`)
+  })
+
+  it.each([
+    '> ```md\n> Example',
+    '- ```md\n  Example',
+    '> > ```md\n> > Example'
+  ])('очищает таблицу после выхода из контейнера с незакрытым ограждением', (prefix) => {
+    const source = `${prefix}\n\n<table><tr><td><em>Cell</em></td></tr></table>\n\n## Next`
+    expect(clearMD(source)).toBe(`${prefix}\n\n| Cell |\n| --- |\n\n## Next`)
   })
 
   it('строчный код из двойных кавычек в начале строки — не ограждение', () => {

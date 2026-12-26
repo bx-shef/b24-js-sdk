@@ -104,6 +104,8 @@ $b24.destroy()
 
 Полная документация: [https://b24-js-sdk.bx-shef.by/](https://b24-js-sdk.bx-shef.by/)
 
+[Демо «Доска сделок»](https://b24-js-sdk.bx-shef.by/docs/examples/deal-board-ui) показывает, как открыть Nuxt playground во фрейме Битрикс24 и загрузить сделки через SDK.
+
 ## Для AI-агентов
 
 - **MCP-сервер документации:** `https://b24-js-sdk.bx-shef.by/mcp/` — агент сам находит нужные страницы и примеры. Подключение для Claude Code, Cursor, VS Code и Windsurf — [страница «MCP-сервер»](https://b24-js-sdk.bx-shef.by/docs/getting-started/ai/mcp/). Claude Code:

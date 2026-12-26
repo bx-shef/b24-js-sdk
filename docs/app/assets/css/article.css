@@ -112,3 +112,13 @@ html:is(.light, .edge-light) [data-docs-article] .docs-table {
 [data-docs-prose] > :is(.rest-api-ver2-only, .rest-api-ver3-only):has(pre) {
   margin-block: 1.25rem;
 }
+
+[data-docs-prose] :is(p, li, td, th) a:not(.ui-btn) {
+  text-decoration-line: underline;
+  text-underline-offset: 0.15em;
+}
+
+.docs-code-tabs [role="tab"],
+[data-docs-article] [data-slot="linkDescription"] {
+  color: var(--docs-text);
+}
