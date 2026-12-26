@@ -10,6 +10,12 @@ const input = ref('')
 
 const config = useRuntimeConfig()
 const appConfig = useAppConfig()
+const { data: feedbackStatus } = useFetch<{ enabled: boolean }>(
+  `${config.public.baseUrl}/api/feedback-status`,
+  { server: false }
+)
+const agentFeedback = useCookie<boolean>('b24-sdk-agent-feedback', { default: () => false })
+
 const toast = useToast()
 const { track } = useAnalytics()
 const { open, messages, queue, getQuestionContext, ask } = useChat()
@@ -24,7 +30,10 @@ const chat = new Chat({
     api: `${config.public.baseUrl}/api/ai`,
     // api: '/api/ai',
     // Версия REST — отдельным полем от фреймворка (#134); тему UI не шлём: сервер её не читает, а тело ограничено
-    body: () => ({ ...getQuestionContext() })
+    body: () => ({
+      ...getQuestionContext(),
+      agentFeedback: feedbackStatus.value?.enabled === true && agentFeedback.value === true
+    })
   }),
   onError: (error) => {
     let message = error.message
@@ -114,6 +123,7 @@ function getToolMessage(state: ToolState, toolName: string, input: Record<string
     'b24-ui-search-components': done ? 'Поискал компоненты Bitrix24 UI' : 'Ищу компоненты Bitrix24 UI…',
     'b24-ui-get-component': done ? `Прочитал компонент${input.componentName ? ` «${input.componentName}»` : ''}` : `Читаю компонент${input.componentName ? ` «${input.componentName}»` : ''}…`,
     'b24-ui-search-icons': done ? `Поискал иконки${input.query ? ` «${input.query}»` : ''}` : `Ищу иконки${input.query ? ` «${input.query}»` : ''}…`,
+    'b24-jssdk-submit-feedback': done ? 'Получен результат отправки отзыва' : 'Отправляю отзыв…',
     'request_development': done ? 'Подготовил заявку на разработку' : state === 'output-error' ? 'Не удалось подготовить заявку' : 'Готовлю заявку на разработку…',
     'b24-jssdk-get-example': done ? `Прочитал пример${input.exampleName ? ` «${input.exampleName}»` : ''}` : `Читаю пример${input.exampleName ? ` «${input.exampleName}»` : ''}…`
   }[toolName] || (done ? 'Поискал в документации' : 'Ищу в документации…')
@@ -336,6 +346,13 @@ function closeChat() {
     </B24Theme>
 
     <template #footer>
+      <div v-if="feedbackStatus?.enabled" class="px-3 py-2">
+        <B24Switch
+          v-model="agentFeedback"
+          label="Разрешить обезличенные отзывы в публичном GitHub"
+          :disabled="busy"
+        />
+      </div>
       <B24ChatPrompt
         v-model="input"
         v-model:queue="queue"

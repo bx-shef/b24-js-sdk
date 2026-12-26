@@ -1,4 +1,5 @@
 // @memo we not use jsonSchema
+import { createHash } from 'node:crypto'
 import { streamText, convertToModelMessages, smoothStream, stepCountIs, jsonSchema } from 'ai'
 import { createDeepSeek } from '@ai-sdk/deepseek'
 import { assistantGuard, assertMessages, chargeAssistant, trimToolOutputs, chatErrorText, logChatError, readJsonBody, abortOnDisconnect } from '../../modules/bx-assistant/runtime/server/utils/guard'
@@ -7,6 +8,7 @@ import { tools as mcpToolDefinitions } from '#nuxt-mcp-toolkit/tools.mjs'
 import { parseChatContext, contextPrompt } from '../utils/chatContext'
 import { requestDevelopmentTool } from '../utils/devRequestTool'
 import { createUiTools } from '../utils/chatUiTools'
+import { feedbackConfig, feedbackToolName } from '../utils/agentFeedback'
 
 /**
  * @docs https://ai-sdk.dev/providers/ai-sdk-providers/deepseek
@@ -35,7 +37,17 @@ const maxStepCount = 8
 //   return await httpClient.tools()
 // }
 
-function mcpToolsToAiTools() {
+function chatFeedbackReportId(messages: unknown[]): string | undefined {
+  const last = messages.findLast((message): message is { role: 'user', id?: unknown } =>
+    typeof message === 'object' && message !== null && 'role' in message && message.role === 'user'
+  )
+  if (typeof last?.id !== 'string' || !last.id || last.id.length > 128) return undefined
+  // A regenerated answer to the same chat message must keep the same UUID.
+  const hash = createHash('sha256').update('sdk-feedback-chat:' + last.id).digest('hex')
+  return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`
+}
+
+function mcpToolsToAiTools(feedbackReportId?: string) {
   const aiTools: Record<string, { description: string, inputSchema: ReturnType<typeof jsonSchema>, execute: (args: any) => Promise<any> }> = {}
 
   for (const def of mcpToolDefinitions as any[]) {
@@ -43,10 +55,11 @@ function mcpToolsToAiTools() {
     const name = def.name || (filename
       ? filename.replace(/\.(ts|js|mts|mjs)$/, '').replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/[_\s]+/g, '-').toLowerCase()
       : null)
-    if (!name) continue
+    if (!name || (name === feedbackToolName && !feedbackReportId)) continue
 
-    const schema = def.inputSchema
-      ? z.toJSONSchema(z.object(def.inputSchema)) as Record<string, unknown>
+    const input = def.inputSchema && z.object(def.inputSchema)
+    const schema = input
+      ? z.toJSONSchema(name === feedbackToolName ? input.omit({ reportId: true }) : input) as Record<string, unknown>
       : { type: 'object' as const, properties: {} }
 
     aiTools[name] = {
@@ -54,7 +67,7 @@ function mcpToolsToAiTools() {
       inputSchema: jsonSchema(schema),
       execute: async (args: any) => {
         try {
-          const result = await def.handler(args, {})
+          const result = await def.handler(name === feedbackToolName ? { ...args, reportId: feedbackReportId } : args, {})
           // Поиск дублирует JSON для клиентов MCP. Чату достаточно прежнего текстового результата.
           if (name === 'b24-jssdk-search-documentation' && result.structuredContent) return { content: result.content }
           return result
@@ -79,7 +92,11 @@ export default defineEventHandler(async (event) => {
 
   const context = parseChatContext(body)
 
-  const mcpTools = mcpToolsToAiTools()
+  const feedbackReportId = body.agentFeedback === true && feedbackConfig() ? chatFeedbackReportId(messages) : undefined
+  const mcpTools = mcpToolsToAiTools(feedbackReportId)
+  const feedbackInstruction = feedbackReportId
+    ? 'A user has enabled anonymous feedback. Only submit feedback when the user explicitly asks you to send it. Use the feedback tool with its listed categories. Never include text from the conversation.'
+    : 'Do not ask for or offer to submit feedback about SDK usage.'
 
   const deepseek = createDeepSeek({
     apiKey: (process.env.DEEPSEEK_API_KEY ?? '').trim()
@@ -92,6 +109,8 @@ export default defineEventHandler(async (event) => {
 The documentation is in Russian. Always answer in Russian, whatever language the question is in; keep code, identifiers and REST method names as they are. Do not narrate tool use (no "I'll look up…", "Let me search…") in any language: the reader sees only the answer, so start straight with it.
 
 ${contextPrompt(context)}
+
+${feedbackInstruction}
 
 Guidelines:
 - For documentation questions, ALWAYS use tools to search for information. Never rely on pre-trained knowledge for Bitrix24 JS SDK APIs, props, or usage.

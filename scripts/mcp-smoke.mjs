@@ -58,6 +58,11 @@ const proto = await rpc('tools/call', { name: 'b24-jssdk-get-example', arguments
 check('имя constructor — понятный отказ, без сбоя', proto.result?.isError === true && /нет|не найден/i.test(textOf(proto.result)), JSON.stringify(proto).slice(0, 200))
 
 const tools = (await rpc('tools/list')).result.tools
+const feedbackStatus = await fetch(`${base}/api/feedback-status`)
+const feedback = (await feedbackStatus.json()).enabled
+check('инструмент отзывов доступен только при включённой доставке',
+  feedbackStatus.ok && typeof feedback === 'boolean'
+    && tools.some(item => item.name === 'b24-jssdk-submit-feedback') === feedback)
 const cases = {
   'list-documentation-pages': {},
   'list-getting-started-guides': {},
