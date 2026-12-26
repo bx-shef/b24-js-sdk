@@ -155,37 +155,77 @@ export function gluedFence(line: string): { before: string, quote: string, fence
   return { before, quote, fence: glued[2]! }
 }
 
-export function separateFences(content: string): string {
+function indentWidth(prefix: string): number {
+  let columns = 0
+  for (const char of prefix) columns += char === '\t' ? 4 - columns % 4 : 1
+  return columns
+}
+
+function formatFences(content: string, formatProse: (prose: string) => string): string {
   const out: string[] = []
-  const quoteOf = (line: string) => /^(?:\s*>)*/.exec(line)![0]
-  const isBlank = (line: string) => line.replace(/^(?:\s*>)*/, '').trim() === ''
-  let inCode = false
-  let codeQuote = ''
-  for (const line of content.split('\n')) {
-    if (inCode) {
-      out.push(line)
-      if (/^\s*(?:>\s*)*```\s*$/.test(line)) {
-        inCode = false
-        // В цитате пустую строку не ставим: «>» продлил бы цитату на следующий абзац, а «» оборвал бы её.
-        if (!codeQuote) out.push('')
+  let prose: string[] = []
+  let code: string[] = []
+  let codeQuoteDepth = 0
+  let codeListIndent = 0
+  let maxClosingIndent = 0
+  const flushProse = () => {
+    if (prose.length) out.push(formatProse(prose.join('\n')))
+    prose = []
+  }
+  const flushCode = () => {
+    out.push(code.join('\n'))
+    code = []
+  }
+
+  const lines = content.split('\n')
+  for (const [index, line] of lines.entries()) {
+    const quote = /^(?:[ \t]*>)*/.exec(line)![0]
+    const quoteMarkers = quote.match(/[ \t]*>/g) ?? []
+    const quoteDepth = quoteMarkers.length
+    const body = line.slice(quote.length)
+
+    // An unclosed fence ends at the boundary of its containing quote or list.
+    if (code.length) {
+      const container = quoteMarkers.slice(0, codeQuoteDepth).join('')
+      const codeBody = line.slice(container.length)
+      const codeIndent = indentWidth(/^[ \t]*/.exec(codeBody)![0])
+      if (quoteDepth < codeQuoteDepth || (codeBody.trim() && codeIndent < codeListIndent)) flushCode()
+    }
+    if (code.length) {
+      code.push(line)
+      const closingIndent = indentWidth(/^[ \t]*/.exec(body)![0])
+      if (quoteDepth === codeQuoteDepth && closingIndent <= maxClosingIndent && /^\s*```\s*$/.test(body)) {
+        flushCode()
+        if (!codeQuoteDepth && lines[index + 1]?.trim() !== '') prose.push('')
       }
       continue
     }
+
     const glued = gluedFence(line)
-    if (glued) {
-      out.push(glued.before, glued.quote ? glued.quote.trimEnd() : '', glued.quote ? `${glued.quote} ${glued.fence}` : glued.fence)
-      inCode = true
-      codeQuote = glued.quote
+    const opener = /^[ \t]*(?:([-*+]|\d+[.)])[ \t]+)?```[^`]*$/.exec(body)
+    if (!glued && !opener) {
+      prose.push(line)
       continue
     }
-    if (/^[\s>]*(?:(?:[-*+]|\d+[.)])\s+)?```[^`]*$/.test(line)) {
-      codeQuote = quoteOf(line)
-      if (out.length > 0 && !isBlank(out[out.length - 1]!)) out.push(codeQuote.trimEnd())
-      inCode = true
-    }
-    out.push(line)
+
+    if (glued) prose.push(glued.before)
+    const previous = prose.at(-1)
+    if (previous !== undefined && previous.replace(/^(?:[ \t]*>)*/, '').trim()) prose.push(quote)
+    flushProse()
+    code.push(glued ? `${quote ? quote + ' ' : ''}${glued.fence}` : line)
+    codeQuoteDepth = quoteDepth
+    codeListIndent = opener?.[1] ? indentWidth(opener[0].slice(0, opener[0].indexOf('```'))) : 0
+    // body starts after the final '>' and includes its optional separator space.
+    maxClosingIndent = (codeListIndent || Number(quoteDepth > 0)) + 3
   }
+
+  if (code.length) flushCode()
+  flushProse()
   return out.join('\n')
+}
+
+export function separateFences(content: string): string {
+  return formatFences(content, prose => prose)
 }
 
 function cleanProse(content: string): string {
@@ -194,11 +234,5 @@ function cleanProse(content: string): string {
 }
 
 export function clearMD(content: string): string {
-  // Match whole fence lines. An inline span with three backticks can surround
-  // a type literal and must not consume the opening fence of the next block.
-  const fences = /(^[ \t>]*(?:(?:[-*+]|\d+[.)])[ \t]+)?```[^`\n]*\n[\s\S]*?(?:^[ \t>]*```[ \t]*$|(?![\s\S])))/m
-  return separateFences(content).split(fences)
-    .map((part, index) => index % 2 === 0 ? cleanProse(part) : part)
-    .join('')
-    .trim()
+  return formatFences(content, cleanProse).trim()
 }

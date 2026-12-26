@@ -91,6 +91,32 @@ describe('clearMD: блок кода в пункте списка (#238)', () =>
     expect(separateFences('> Текст:```ts\n> a\n> ```')).toBe('> Текст:\n>\n> ```ts\n> a\n> ```')
   })
 
+  it('сохраняет буквальный знак цитаты в блоке кода списка', () => {
+    const code = '- ```text\n  >foo\n    two\n  ```'
+    expect(clearMD(`${code}\n\n<card-group>After</card-group>`)).toBe(`${code}\n\nAfter`)
+  })
+
+  it('сохраняет ограждение с четырьмя пробелами внутри блока', () => {
+    const code = '```md\nIntro\n    ```\n    example\n```'
+    expect(clearMD(`${code}\n\n<table><tr><td>Cell</td></tr></table>`))
+      .toBe(`${code}\n\n| Cell |\n| --- |`)
+  })
+
+  it('не закрывает внешний блок ограждением из примера цитаты', () => {
+    const code = '```md\n> ```ts\n> const item = true\n> ```\n```'
+    expect(clearMD(`${code}\n\n<table><tr><td><em>Cell</em></td></tr></table>`))
+      .toBe(`${code}\n\n| Cell |\n| --- |`)
+  })
+
+  it.each([
+    '> ```md\n> Example',
+    '- ```md\n  Example',
+    '> > ```md\n> > Example'
+  ])('очищает таблицу после выхода из контейнера с незакрытым ограждением', (prefix) => {
+    const source = `${prefix}\n\n<table><tr><td><em>Cell</em></td></tr></table>\n\n## Next`
+    expect(clearMD(source)).toBe(`${prefix}\n\n| Cell |\n| --- |\n\n## Next`)
+  })
+
   it('строчный код из двойных кавычек в начале строки — не ограждение', () => {
     const line = '`` `x-${id}` `` уже является ключом, поэтому\nключ стабилен'
     expect(separateFences(line)).toBe(line)
