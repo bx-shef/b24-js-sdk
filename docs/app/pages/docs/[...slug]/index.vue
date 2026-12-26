@@ -197,6 +197,7 @@ function makeExplain() {
           v-if="showExplainWithAi"
           :icon="explainIcon"
           label="Объяснить с AI"
+          class="docs-explain-ai"
           color="air-selection"
           size="sm"
           @click="makeExplain"
