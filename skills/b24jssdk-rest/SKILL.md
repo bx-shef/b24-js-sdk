@@ -130,7 +130,67 @@ const task = response.getData()!.result.item
 
 ### Записи, которые не должны дублироваться (`restApi:v3`)
 
-Для метода v3, который **создаёт, изменяет или удаляет**, передавайте `idempotencyKey`.
+#### Запись Note из B24Frame
+
+Для браузерного `B24Frame` и клиентского `B24OAuth` выполняйте вызов без
+`idempotencyKey`. SDK отклоняет этот параметр до отправки с
+`JSSDK_HTTP_IDEMPOTENCY_KEY_BROWSER`. Для записи с дедупликацией по ключу
+выполняйте вызов на доверенном сервере с правами текущего пользователя.
+
+Для прямой записи из браузера отключите транспортные повторы. Перед записью
+сохраните уникальную метку операции. При потере ответа проверяйте документ
+по этой метке. Пустая выборка оставляет исход записи неизвестным, поэтому
+автоматически отправлять её повторно нельзя.
+
+Пример для приложения со scope `note` и небольшой отдельной коллекции.
+`operationTitle` должен быть уникальным для коллекции и храниться до отправки.
+Настройку передайте при первой инициализации фрейма. Функцию вызывайте
+только для первой попытки операции. Если исход уже неизвестен, выполняйте
+только сверку.
+
+```ts
+import { initializeB24Frame } from '@bxshefby/b24jssdk'
+
+async function createNoteOnce(collectionId: number, operationTitle: string, markdown: string) {
+  const b24 = await initializeB24Frame({
+    restrictionParams: { retryOnNetworkError: false }
+  })
+
+  try {
+    const response = await b24.actions.v3.call.make<{ item: { id: number } }>({
+      method: 'note.document.add',
+      params: { fields: { collectionId, title: operationTitle, markdown } }
+    })
+    const saved = response.getData()?.result?.item
+    if (response.isSuccess && saved) return saved.id
+    throw new Error(response.getErrorMessages().join('; ') || 'Исход записи неизвестен')
+  } catch (error) {
+    const check = await b24.actions.v3.call.make<{
+      items: Array<{ id: number, title: string }>
+      nextCursor: string | null
+    }>({
+      method: 'note.document.list',
+      params: { select: ['id', 'title'], filter: [['collectionId', '=', collectionId]] }
+    })
+    const page = check.getData()?.result
+    if (check.isSuccess && page?.nextCursor === null) {
+      const matches = page.items.filter(item => item.title === operationTitle)
+      if (matches.length === 1) return matches[0]!.id
+    }
+    throw error
+  }
+}
+```
+
+Для коллекции с несколькими страницами продолжайте чтение через
+`pagination.afterCursor` до `nextCursor: null`, даже если очередная страница пуста.
+Сверку считайте успешной при единственном совпадении по всей коллекции.
+На [стенде](https://github.com/bx-shef/b24-js-sdk/issues/306#issuecomment-8035022917)
+при потере ответа документ был найден чтением после одного POST.
+
+#### Запись с ключом на сервере
+
+На сервере передавайте `idempotencyKey` для записи v3, если метод поддерживает этот заголовок. Для той же операции повторяйте тот же ключ и то же тело.
 Портал хранит успешный ответ по ключу 24 часа и
 воспроизводит его вместо повторной записи — это покрывает дубликат, который политика
 повторов не может предотвратить: упавший воркер, повторно запускающий своё задание, или исходящее
@@ -655,6 +715,6 @@ const hasNotes = Boolean(doc?.paths?.['/note.collection.list'])
 
 ## Перекрёстные ссылки
 
-Модуль REST 26.1600.0 добавляет оператор `like` для строковых полей, у которых в DTO включён поиск по шаблону. Уточните поддержку для поля выбранного метода. SDK передаёт строку шаблона без преобразований. Ошибка портала при неподдерживаемом операторе или поле возвращается обычным путём REST. Автоматическая конвертация шаблонов v2 в v3 не поддерживается. В SDK с #321 используйте `FilterV3.like(field, pattern)`, в 3.7.0 передавайте тройку напрямую.
+Модуль REST 26.1600.0 добавляет оператор `like` для строковых полей, у которых в DTO включён поиск по шаблону. Уточните поддержку для поля выбранного метода. SDK передаёт строку шаблона без преобразований. Ошибка портала при неподдерживаемом операторе или поле возвращается обычным путём REST. Автоматическая конвертация шаблонов v2 в v3 не поддерживается. Начиная с SDK 3.8.0 используйте `FilterV3.like(field, pattern)`. Для `tasks.template.list` проверены `title`, шаблоны `%` и `_`, экранирование обратной косой чертой и пагинация. [Контракт и пример](https://b24-js-sdk.bx-shef.by/docs/actions/filtering#поиск-по-шаблону-с-filterv3like).
 
 О диалекте фильтров v3, сортировке и обработке NULL см. навык `b24jssdk-filtering`.

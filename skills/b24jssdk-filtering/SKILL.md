@@ -73,7 +73,7 @@ filter: [
 =   !=   >   >=   <   <=   in   between   like
 ```
 
-Модуль REST 26.1600.0 добавляет оператор `like` для строковых полей, у которых в DTO включён поиск по шаблону. Уточните поддержку для поля выбранного метода. SDK передаёт строку шаблона без преобразований. Ошибка портала при неподдерживаемом операторе или поле возвращается обычным путём REST. Автоматическая конвертация шаблонов v2 в v3 не поддерживается. Используйте `FilterV3.build(FilterV3.like(field, pattern))` в сборке с #321. Для npm 3.7.0 передавайте `params.filter: [[field, 'like', pattern]]` напрямую, без приведения `as never`. Официальный пример для `tasks.template.list` использует `["title", "like", "%отчет%"]`. Для тестового чтения добавьте условие `in` по ID синтетических шаблонов. [Документация метода](https://apidocs.bitrix24.ru/api-reference/tasks/template/tasks-template-list-rest-v3.html#primery-koda).
+Модуль REST 26.1600.0 добавляет оператор `like` для строковых полей, у которых в DTO включён поиск по шаблону. Уточните поддержку для поля выбранного метода. SDK передаёт строку шаблона без преобразований. Ошибка портала при неподдерживаемом операторе или поле возвращается обычным путём REST. Автоматическая конвертация шаблонов v2 в v3 не поддерживается. В SDK 3.8.0 и новее используйте `FilterV3.build(FilterV3.like(field, pattern))`. В живом прогоне REST 26.1600.0 для `tasks.template.list` по `title` символ `%` совпал с нулём или несколькими символами, `_` — с одним. Для буквальных символов передайте обратную косую черту, например JS-строку `'a\\%z'`. Поле `creatorId` вернуло HTTP 400 при `like`. Для тестового чтения передайте `in` по ID синтетических шаблонов и используйте исходное условие `like` на каждой странице. [Пример SDK и протокол](https://b24-js-sdk.bx-shef.by/docs/actions/filtering).
 
 Значение `between` должно быть массивом из двух элементов: `[min, max]`.
 Значение `in` должно быть массивом.
@@ -277,6 +277,34 @@ const response = await $b24.actions.v2.callList.make<TaskItem>({
   cursorIdKey: 'ID',             // ...but sorts / filters by uppercase ID
   customKeyForResult: 'tasks'
 })
+```
+
+### v3 — шаблоны задач через `like`
+
+Для `tasks.template.list` нужен scope `tasks`. Метод возвращает записи в
+`result.items`, поэтому в `fetchList.make` укажите `customKeyForResult: 'items'`.
+Передайте ID заранее подготовленных тестовых шаблонов. SDK сохраняет фильтр
+с `like` на каждой странице и добавляет условие по курсору.
+
+```ts
+import { FilterV3, type TypeB24 } from '@bxshefby/b24jssdk'
+
+async function listTestTemplates(b24: TypeB24, testIds: number[]) {
+  const filter = FilterV3.build(
+    FilterV3.in('id', testIds),
+    FilterV3.like('title', '%отчет%')
+  )
+  const ids: number[] = []
+  for await (const page of b24.actions.v3.fetchList.make<{ id: number }>({
+    method: 'tasks.template.list',
+    params: { select: ['id'], filter },
+    customKeyForResult: 'items',
+    limit: 2
+  })) {
+    ids.push(...page.map(row => row.id))
+  }
+  return ids
+}
 ```
 
 ### v3 — журнал событий за последние 6 месяцев
