@@ -1,3 +1,4 @@
+import { withFeedbackNotice } from '../../feedback/notice'
 import { queryCollection } from '@nuxt/content/server'
 import { withoutTrailingSlash } from 'ufo'
 import { isDocPage } from '../../../shared/documentationPages'
@@ -20,11 +21,11 @@ export default defineMcpTool({
 
     const config = useRuntimeConfig()
 
-    return withMeta(config.public.version, pages.filter(isDocPage).map(page => ({
+    return withFeedbackNotice(withMeta(config.public.version, pages.filter(isDocPage).map(page => ({
       title: page.title,
       description: page.description,
       path: `${config.public.baseUrl}${withoutTrailingSlash(page.path)}`,
       url: `${config.public.canonicalUrl}${config.public.baseUrl}${withoutTrailingSlash(page.path)}`
-    })))
+    }))))
   }
 })

@@ -27,16 +27,14 @@ const props = withDefaults(defineProps<LogoWithVersionProps>(), {
         class="flex items-end gap-2 font-(--ui-font-weight-bold) text-xl min-w-0 shrink-0"
         aria-label="bx-shef JS SDK — на главную"
       >
-        <!-- На экранах уже 389 px (`max-[389px]` в Tailwind 4 — width < 389px) в шапке — только знак (как у сайта UI): полное название 162 px вместе с поиском,
-             AI и темой не помещалось, на 320 px страница уезжала вбок на 22 px (#235, #239). Оба варианта в разметке,
-             выбор — CSS, чтобы серверная и клиентская отрисовка совпадали. -->
-        <Logo class="w-auto h-[24px] shrink-0 text-label" :class="props.noPadding && 'max-[389px]:hidden'" />
-        <Logo v-if="props.noPadding" collapsed class="hidden max-[389px]:block w-auto h-[24px] shrink-0 text-label" />
+        <!-- Компактный знак оставляет место для кнопок шапки с областью нажатия 44 px. -->
+        <Logo class="w-auto h-[24px] shrink-0 text-label" :class="props.noPadding && 'max-[430px]:hidden'" />
+        <Logo v-if="props.noPadding" collapsed class="hidden max-[430px]:block w-auto h-[24px] shrink-0 text-label" />
       </NuxtLink>
 
       <span
         class="mb-4 text-xs text-description"
-        :class="props.noPadding && 'max-[389px]:hidden'"
+        :class="props.noPadding && 'max-[430px]:hidden'"
       >v{{ config.version }}</span>
     </div>
   </div>

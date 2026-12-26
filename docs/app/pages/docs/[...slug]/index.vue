@@ -196,6 +196,7 @@ function makeExplain() {
           v-if="showExplainWithAi"
           :icon="explainIcon"
           label="Объяснить с AI"
+          class="docs-explain-ai"
           color="air-selection"
           size="sm"
           @click="makeExplain"
@@ -239,6 +240,7 @@ function makeExplain() {
         }"
       >
         <ContentRenderer v-if="page.body" :value="page" data-docs-prose />
+        <McpFeedbackNotice v-if="page.path === '/docs/getting-started/ai/mcp'" />
 
         <B24Separator v-if="surround?.filter(Boolean).length" class="my-4" />
 

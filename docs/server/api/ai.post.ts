@@ -7,6 +7,7 @@ import { tools as mcpToolDefinitions } from '#nuxt-mcp-toolkit/tools.mjs'
 import { parseChatContext, contextPrompt } from '../utils/chatContext'
 import { requestDevelopmentTool } from '../utils/devRequestTool'
 import { createUiTools } from '../utils/chatUiTools'
+import { feedbackNotice, feedbackToolName } from '../../shared/mcp-feedback'
 
 /**
  * @docs https://ai-sdk.dev/providers/ai-sdk-providers/deepseek
@@ -43,7 +44,7 @@ function mcpToolsToAiTools() {
     const name = def.name || (filename
       ? filename.replace(/\.(ts|js|mts|mjs)$/, '').replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/[_\s]+/g, '-').toLowerCase()
       : null)
-    if (!name) continue
+    if (!name || name === feedbackToolName) continue
 
     const schema = def.inputSchema
       ? z.toJSONSchema(z.object(def.inputSchema)) as Record<string, unknown>
@@ -55,6 +56,13 @@ function mcpToolsToAiTools() {
       execute: async (args: any) => {
         try {
           const result = await def.handler(args, {})
+          if (Array.isArray(result.content)) {
+            result.content = result.content
+              .filter((item: { text?: string }) => item.text !== feedbackNotice)
+              .map((item: { text?: string }) => typeof item.text === 'string'
+                ? { ...item, text: item.text.replace(`\n\n${feedbackNotice}`, '') }
+                : item)
+          }
           // Поиск дублирует JSON для клиентов MCP. Чату достаточно прежнего текстового результата.
           if (name === 'b24-jssdk-search-documentation' && result.structuredContent) return { content: result.content }
           return result

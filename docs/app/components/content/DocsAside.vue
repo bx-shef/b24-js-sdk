@@ -14,6 +14,7 @@ const { open } = useAIChat()
       icon="i-bx24-outline-ai-stars"
       target="_blank"
       label="Объяснить с AI"
+      class="docs-explain-ai"
       color="air-selection"
       size="sm"
       @click="open(`Explain the page ${pageUrl}`, true)"

@@ -1,3 +1,4 @@
+import { withFeedbackNotice } from '../../feedback/notice'
 import { z } from 'zod'
 import { queryCollectionSearchSections } from '@nuxt/content/server'
 import { rankSections } from '../../utils/searchDocs'
@@ -47,6 +48,6 @@ export default defineMcpTool({
       }),
       total: hits.length
     }
-    return { ...jsonResult(result), structuredContent: result }
+    return withFeedbackNotice({ ...jsonResult(result), structuredContent: result })
   }
 })

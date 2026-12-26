@@ -19,7 +19,10 @@ async function rpc(method, params = {}) {
   return JSON.parse(json)
 }
 const call = async (name, args = {}) => (await rpc('tools/call', { name, arguments: args })).result
-const textOf = result => result?.content?.map(c => c.text).join('\n') ?? ''
+const textOf = result => result?.content?.[0]?.text ?? ''
+const feedbackTool = 'b24-jssdk-submit-feedback'
+const feedbackUri = 'b24jssdk://docs/feedback'
+const hasFeedbackNotice = text => typeof text === 'string' && text.includes(feedbackTool)
 
 function check(title, ok, detail = '') {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${title}${ok || !detail ? '' : ` — ${detail}`}`)
@@ -58,6 +61,18 @@ const proto = await rpc('tools/call', { name: 'b24-jssdk-get-example', arguments
 check('имя constructor — понятный отказ, без сбоя', proto.result?.isError === true && /нет|не найден/i.test(textOf(proto.result)), JSON.stringify(proto).slice(0, 200))
 
 const tools = (await rpc('tools/list')).result.tools
+const feedbackStatus = await fetch(`${base}/api/feedback-status`)
+const feedback = (await feedbackStatus.json()).enabled
+check('инструмент отзывов доступен только при включённой доставке',
+  feedbackStatus.ok && typeof feedback === 'boolean'
+  && tools.some(item => item.name === 'b24-jssdk-submit-feedback') === feedback)
+check('MCP предлагает отзыв только при включённой доставке', hasFeedbackNotice(init.result?.instructions) === feedback)
+const feedbackCall = await rpc('tools/call', { name: feedbackTool, arguments: {} })
+check('невалидный или отключённый вызов отзыва отклонён', !!feedbackCall.error || feedbackCall.result?.isError === true)
+const feedbackGuide = await fetch(`${base}/raw/docs/getting-started/ai/mcp.md`)
+check('справочник предлагает отзыв только при включённом сборе', feedbackGuide.ok && hasFeedbackNotice(await feedbackGuide.text()) === feedback)
+const examplePrompt = await rpc('prompts/get', { name: 'b24-jssdk-generate-example', arguments: { usecase: 'прочитать список' } })
+check('промпт предлагает отзыв только при включённом сборе', examplePrompt.result?.messages?.some(message => hasFeedbackNotice(message.content?.text)) === feedback)
 const cases = {
   'list-documentation-pages': {},
   'list-getting-started-guides': {},
@@ -71,10 +86,16 @@ for (const [suffix, args] of Object.entries(cases)) {
   const result = await call(name, args)
   check(name + ' публикует схему метаданных', tool?.outputSchema?.required?.includes('product') && tool.outputSchema.required.includes('version'))
   check(name + ' возвращает метаданные SDK', !result?.isError && result?.structuredContent?.version === version && result.structuredContent.product === '@bxshefby/b24jssdk')
+  check(name + ' сохраняет основной ответ и управляет подсказкой', result?.content?.slice(1).some(item => hasFeedbackNotice(item.text)) === feedback)
 }
 const search = await call('b24-jssdk-search-documentation', { query: 'fetchList' })
 check('структура поиска совпадает с JSON в тексте', JSON.stringify(search.structuredContent) === JSON.stringify(JSON.parse(textOf(search))))
 const resources = (await rpc('resources/list')).result.resources
+check('ресурс обратной связи доступен только при включённом сборе', resources.some(resource => resource.uri === feedbackUri) === feedback)
+const feedbackResource = await rpc('resources/read', { uri: feedbackUri })
+check('ресурс обратной связи следует настройке', feedback
+  ? hasFeedbackNotice(feedbackResource.result?.contents[0]?.text)
+  : !!feedbackResource.error)
 const prefix = new URL(base).pathname.replace(/\/$/, '')
 const pageCatalog = JSON.parse(textOf(await call('b24-jssdk-list-documentation-pages')) || '[]')
 const pagePaths = pageCatalog.map(page => page.path.startsWith(`${prefix}/`) ? page.path.slice(prefix.length) : page.path).sort()
