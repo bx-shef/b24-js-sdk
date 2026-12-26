@@ -154,7 +154,8 @@ overrides:
   # inherited executable DOM attributes. Reaches us only through the docs app
   # (`@bxshefby/b24ui-nuxt`), which is still a dev dependency that executes
   # during the docs build in CI.
-  '@tiptap/core': '>=3.30.4 <4'
+  '@tiptap/core': '>=3.35.3 <4'
+  '@tiptap/pm': '>=3.35.3 <4'
   # nuxt 4.5.1's `@nuxt/vite-builder` declares `vite: ^8.1.5` and imports
   # `transformWithOxc`, which only vite 8 exports — on vite 7 the builder fails to
   # load with `SyntaxError: The requested module 'vite' does not provide an export

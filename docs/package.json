@@ -16,7 +16,7 @@
     "@ai-sdk/vue": "^4.0.179",
     "@bxshefby/b24jssdk": "workspace:*",
     "@bxshefby/b24jssdk-nuxt": "workspace:*",
-    "@bxshefby/b24ui-nuxt": "^2.22.0",
+    "@bxshefby/b24ui-nuxt": "3.2.0",
     "@comark/vue": "^0.7.0",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@nuxt/a11y": "1.0.0-alpha.1",
