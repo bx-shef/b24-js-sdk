@@ -31,8 +31,7 @@ html:is(.light, .edge-light) :is([data-docs-page-header], [data-docs-article]) {
 }
 
 html:is(.dark, .edge-dark) .docs-explain-ai {
-  --b24ui-color: var(--docs-callout-info);
-  --b24ui-icon: var(--docs-callout-info);
+  --ui-color-design-selection-content: var(--docs-callout-info);
 }
 
 html:is(.light, .edge-light) [data-docs-article] .docs-card {
