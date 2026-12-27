@@ -63,6 +63,18 @@ try {
   await search.focus()
   await page.keyboard.press('Enter')
   await page.waitForFunction(() => document.activeElement?.matches('input[placeholder^="Поиск по документации"]'))
+
+  const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  await desktop.goto(site)
+  const bar = desktop.locator('header').first()
+  const desktopGithub = bar.getByRole('link', { name: 'bx-shef JS SDK на GitHub' })
+  const magnifier = bar.getByRole('button', { name: /Поиск/ })
+  // При сенсорном вводе min-size скрывает разницу между обычной и маленькой кнопкой.
+  const appearance = async action => action.evaluate((el) => {
+    const icon = el.querySelector('[data-slot="leadingIcon"]')
+    return [el.offsetWidth, el.offsetHeight, icon.getBoundingClientRect().width, getComputedStyle(icon).color, getComputedStyle(el).backgroundColor]
+  })
+  assert.deepEqual(await appearance(desktopGithub), await appearance(magnifier))
 } finally {
   await browser.close()
 }
