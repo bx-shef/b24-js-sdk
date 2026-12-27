@@ -1,3 +1,4 @@
+// Для проверки полной шапки запустите стенд с NUXT_PUBLIC_BX_ASSISTANT_ENABLED=true.
 // PLAYWRIGHT_CORE=/path/to/playwright-core CHROME_PATH=/usr/bin/chromium node test/integration/docs-site/header.smoke.mjs <url>
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -15,6 +16,9 @@ try {
   const home = header.getByRole('link', { name: /bx-shef JS SDK/ }).first()
   const version = header.getByText(/^v\d+\.\d+\.\d+$/).first()
   const search = header.getByRole('button', { name: /Поиск/ })
+  const assistant = header.getByRole('button', { name: 'Спросить AI' })
+  const theme = header.getByRole('button', { name: /Переключить.*тему/ })
+  await assistant.waitFor()
   await version.waitFor()
   await page.evaluate(() => document.fonts.ready)
 
@@ -28,7 +32,10 @@ try {
       const menu = await header.locator('[data-slot="toggle"]').boundingBox()
       assert.equal(menu.x + menu.width / 2, 26)
       assert.equal(logo.x, 52)
-      assert.ok(first.width >= 44 && first.height >= 44)
+      for (const action of [search, assistant, theme]) {
+        const box = await action.boundingBox()
+        assert.ok(box && box.width >= 44 && box.height >= 44, `Малая или скрытая кнопка на ${width}px: ${action}`)
+      }
     }
     for (const action of await header.locator('button:visible, a:visible').all()) {
       const box = await action.boundingBox()
