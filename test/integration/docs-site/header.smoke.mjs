@@ -17,7 +17,9 @@ try {
   const version = header.getByText(/^v\d+\.\d+\.\d+$/).first()
   const search = header.getByRole('button', { name: /Поиск/ })
   const assistant = header.getByRole('button', { name: 'Спросить AI' })
-  const theme = header.getByRole('button', { name: /Переключить.*тему/ })
+  // Конкретная тема в подписи появляется только после монтирования обработчиков.
+  const theme = header.getByRole('button', { name: /Переключить на .* тему/ })
+  await theme.waitFor()
   await assistant.waitFor()
   await version.waitFor()
   await page.evaluate(() => document.fonts.ready)
