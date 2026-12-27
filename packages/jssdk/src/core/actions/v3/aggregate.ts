@@ -78,6 +78,7 @@ export type ActionAggregateV3 = {
   select: AggregateSelectV3
   params?: Pick<TypeCallParamsV3, 'filter'>
   requestId?: string
+  signal?: AbortSignal
 }
 
 /**
@@ -105,6 +106,7 @@ export class AggregateV3 extends AbstractAction {
    *     - `select: AggregateSelectV3` - per-function field selection (`sum`/`avg`/`min`/`max`/`count`/`countDistinct`).
    *     - `params?: { filter }` - optional v3 filter (array-of-triples; use `FilterV3` to build it).
    *     - `requestId?: string` - tracking id.
+   *     - `signal?: AbortSignal` - cancel this request.
    *
    * @returns {Promise<Result<AggregateResultV3>>} buckets keyed by function then field name.
    *
@@ -191,7 +193,8 @@ export class AggregateV3 extends AbstractAction {
     const response: AjaxResult<unknown> = await this._b24.actions.v3.call.make<unknown>({
       method: options.method,
       params,
-      requestId: options.requestId
+      requestId: options.requestId,
+      signal: options.signal
     })
 
     if (!response.isSuccess) {

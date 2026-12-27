@@ -67,6 +67,12 @@
 оканчивающиеся на `.aggregate`, чтобы убедиться, что конечная точка существует;
 иначе сводите `callList` на стороне клиента.
 
+Для страницы и счётчика в сборках с [PR #345](https://github.com/bx-shef/b24-js-sdk/pull/345) используйте
+`actions.v3.listWithCount.make({ method, filter, order, limit, offset, signal })`.
+Фильтр общий, сортировка относится только к списку. После проверки `isSuccess` читайте строку `count` и массив `items` из `getData()`.
+Для отдельного `actions.v3.aggregate.make` передавайте `signal` рядом с `method`.
+Отмена отклоняет промис с кодом `JSSDK_CALL_ABORTED`. В 3.8.1 этих дополнительных параметров нет.
+
 Для [метаданных полей](https://b24-js-sdk.bx-shef.by/docs/actions/discovering-entity-fields/) вызывайте
 `actions.v3.fieldList.make({ method: 'crm.deal.field.list', select: ['name', 'filterable', 'sortable'], signal })`.
 После проверки `isSuccess` читайте `getData()?.result?.items`. Сохраняйте точное имя `UF_CRM_…`.

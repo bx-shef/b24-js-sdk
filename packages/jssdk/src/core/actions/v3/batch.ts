@@ -14,9 +14,11 @@ import type {
 import { AbstractBatch } from '../abstract-batch'
 import { ApiVersion } from '../../../types/b24'
 
+type BatchOptionsV3 = IB24BatchOptions & { signal?: AbortSignal }
+
 export type ActionBatchV3 = {
   calls: BatchCommandsArrayUniversal | BatchCommandsObjectUniversal | BatchNamedCommandsUniversal
-  options?: IB24BatchOptions
+  options?: BatchOptionsV3
 }
 
 /**
@@ -99,22 +101,22 @@ export class BatchV3 extends AbstractBatch {
    */
   public async make<T = unknown>(options: {
     calls: BatchNamedCommandsUniversal
-    options: IB24BatchOptions & { returnAjaxResult: true }
+    options: BatchOptionsV3 & { returnAjaxResult: true }
   }): Promise<BatchResultByNameDetailed<T>>
 
   public async make<T = unknown>(options: {
     calls: BatchNamedCommandsUniversal
-    options?: IB24BatchOptions & { returnAjaxResult?: false }
+    options?: BatchOptionsV3 & { returnAjaxResult?: false }
   }): Promise<BatchResultByName<T>>
 
   public async make<T = unknown>(options: {
     calls: BatchCommandsArrayUniversal | BatchCommandsObjectUniversal
-    options: IB24BatchOptions & { returnAjaxResult: true }
+    options: BatchOptionsV3 & { returnAjaxResult: true }
   }): Promise<BatchResultByIndexDetailed<T>>
 
   public async make<T = unknown>(options: {
     calls: BatchCommandsArrayUniversal | BatchCommandsObjectUniversal
-    options?: IB24BatchOptions & { returnAjaxResult?: false }
+    options?: BatchOptionsV3 & { returnAjaxResult?: false }
   }): Promise<BatchResultByIndex<T>>
 
   public async make<T = unknown>(options: ActionBatchV3): Promise<CallBatchResult<T>>
@@ -122,7 +124,7 @@ export class BatchV3 extends AbstractBatch {
   public async make<T = unknown>(options: ActionBatchV3): Promise<CallBatchResult<T>> {
     this._warnMisplacedOptions(
       options,
-      ['isHaltOnError', 'returnAjaxResult', 'requestId'],
+      ['isHaltOnError', 'returnAjaxResult', 'requestId', 'signal'],
       'options'
     )
 
