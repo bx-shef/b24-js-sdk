@@ -59,11 +59,19 @@ defineShortcuts({
   <B24Header
     v-model:open="menuOpen"
     mode="drawer"
-    class="docs-site-header bg-(--ui-color-accent-soft-element-violet)/40 dark:bg-(--ui-color-copilot-bg-content-3)/40 backdrop-blur-md"
-    :b24ui="{ container: 'lg:ps-10.5 h-auto', center: open ? 'hidden lg:hidden 2xl:flex' : 'hidden lg:hidden xl:flex', right: 'shrink-0 gap-1 sm:gap-3', toggle: open ? 'lg:inline-flex 2xl:hidden' : 'lg:inline-flex xl:hidden', content: open ? 'lg:flex 2xl:hidden' : 'lg:flex xl:hidden', overlay: open ? 'lg:block 2xl:hidden' : 'lg:block xl:hidden' }"
+    class="bg-(--ui-color-accent-soft-element-violet)/40 dark:bg-(--ui-color-copilot-bg-content-3)/40 backdrop-blur-md"
+    :b24ui="{
+      container: 'lg:ps-10.5 h-auto max-sm:gap-1',
+      left: 'max-sm:gap-1',
+      right: 'shrink-0 gap-1 max-[360px]:gap-0 sm:gap-3 max-sm:-me-3',
+      center: open ? 'hidden lg:hidden 2xl:flex' : 'hidden lg:hidden xl:flex',
+      toggle: ['max-sm:size-11 max-sm:-ms-3', open ? 'lg:inline-flex 2xl:hidden' : 'lg:inline-flex xl:hidden'],
+      content: open ? 'lg:flex 2xl:hidden' : 'lg:flex xl:hidden',
+      overlay: open ? 'lg:block 2xl:hidden' : 'lg:block xl:hidden'
+    }"
   >
     <template #left>
-      <LogoWithVersion no-padding />
+      <LogoWithVersion />
       <!-- Переключатель продуктов (#134, #178) — на всех ширинах от lg, как у UI. В шапке четыре пункта, поэтому
            он помещается и рядом с меню, и при открытой панели чата; на телефоне — вверху шторки (HeaderBody). -->
       <div class="hidden lg:block ms-1">
@@ -88,11 +96,12 @@ defineShortcuts({
 
     <template #right>
       <!-- Порядок кнопок — как у UI (#178): поиск, AI, тема, GitHub -->
-      <B24ContentSearchButton />
+      <B24ContentSearchButton class="max-sm:size-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11" />
       <!-- @memo @memo this for NUXT.UI.docs -->
       <B24Tooltip text="Спросить AI">
         <B24Button
           v-if="isAssistantEnabled"
+          class="max-sm:size-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
           color="air-selection"
           icon="i-bx24-outline-ai-stars"
           aria-label="Спросить AI"
@@ -101,6 +110,7 @@ defineShortcuts({
       </B24Tooltip>
 
       <B24Button
+        class="max-sm:size-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
         color="air-tertiary-no-accent"
         :icon="isDarkMode ? 'i-bx24-outline-moon' : 'i-bx24-outline-sun'"
         :aria-label="!mounted ? 'Переключить тему' : isDarkMode ? 'Переключить на светлую тему' : 'Переключить на тёмную тему'"
@@ -114,6 +124,7 @@ defineShortcuts({
           :to="config.public.gitUrl"
           target="_blank"
           size="sm"
+          class="pointer-coarse:min-h-11 pointer-coarse:min-w-11"
           :b24ui="{ baseLine: '[--ui-btn-icon-size:16px]' }"
         />
       </div>
@@ -134,13 +145,3 @@ defineShortcuts({
     </template>
   </B24Header>
 </template>
-
-<style>
-@media (width < 640px) {
-  .docs-site-header [data-slot="right"] > button,
-  .docs-site-header button[data-slot="toggle"] {
-    min-inline-size: 44px;
-    min-block-size: 44px;
-  }
-}
-</style>
