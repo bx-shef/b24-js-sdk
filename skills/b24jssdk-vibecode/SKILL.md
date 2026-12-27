@@ -7,6 +7,8 @@ description: Приложение Битрикс24 с AI-агентом — на
 
 ## Соглашение для новых интеграций (#349)
 
+[Руководство SDK и пример с постраничным чтением](https://b24-js-sdk.bx-shef.by/docs/entry-points/vibe-frame) · [Gateway](https://vibecode.bitrix24.tech/docs/infra/app-runtime) · [Секреты приложения](https://vibecode.bitrix24.tech/docs/applications/app-secrets) · [Поиск сделок](https://vibecode.bitrix24.tech/docs/entities/deals/search)
+
 - Сначала проверьте публичные экспорты установленной версии SDK. Для собственного обработчика Битрикс24 используйте B24Frame. Для приложения за Gateway Вайбкода с поддержкой экспериментального API используйте `initializeB24VibeFrame` и переменную `b24VibeCode` (или `b24`, если контекст однозначен).
 - Сохраняйте форму `b24.actions.vibecode.call.make({ method, params })` и стандартный `Result`. Проверяйте `isSuccess` перед `getData()`, обрабатывайте `getErrors()`. Смотрите `examples/vibe-starter` и `docs/content/docs/3.entry-points/35.vibe-frame.md`.
 - Сейчас поддержан только поиск `{entity}.search` с параметром `offset`. Для сущностей с одинаковым контрактом расширяйте серверный список `entities` с правами и полями. Не добавляйте в SDK отдельные методы на каждую сущность. Прикладные типы и бизнес-правила держите в приложении. Новый формат запроса требует отдельной проверки совместимости и тестов.
