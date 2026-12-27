@@ -65,20 +65,27 @@ describe('per-call controls', () => {
     expect(second.v3).toHaveBeenCalledTimes(1)
   })
 
-  it('stops waiting for backoff and prevents a retry', async () => {
+  it.each(['call', 'aggregate', 'listWithCount'] as const)('stops %s during backoff and prevents a retry', async (action) => {
     vi.useFakeTimers()
     const manager = new RestrictionManager({ maxRetries: 3 })
     vi.spyOn(manager, 'handleError').mockResolvedValue(5000)
-    const { b24, v2 } = client(manager)
-    v2.mockRejectedValueOnce(new AxiosError('network failure', 'ECONNRESET'))
+    const { b24, v2, v3 } = client(manager)
+    const post = action === 'call' ? v2 : v3
+    post.mockRejectedValueOnce(new AxiosError('network failure', 'ECONNRESET'))
     const controller = new AbortController()
-    const pending = b24.actions.v2.call.make({ method: 'demo.get', signal: controller.signal })
+    const { signal } = controller
+    const run = {
+      call: () => b24.actions.v2.call.make({ method: 'demo.get', signal }),
+      aggregate: () => b24.actions.v3.aggregate.make({ method: 'demo.row.aggregate', select: { count: ['id'] }, signal }),
+      listWithCount: () => b24.actions.v3.listWithCount.make({ method: 'demo.row.list', signal })
+    }
+    const pending = run[action]()
     await vi.advanceTimersByTimeAsync(1)
     expect(manager.handleError).toHaveBeenCalledOnce()
     controller.abort()
     await expect(pending).rejects.toMatchObject({ code: 'JSSDK_CALL_ABORTED' })
     await vi.advanceTimersByTimeAsync(6000)
-    expect(v2).toHaveBeenCalledTimes(1)
+    expect(post).toHaveBeenCalledTimes(1)
   })
 
   it('leaves a shared 401 refresh running for the other call only', async () => {

@@ -173,7 +173,8 @@ describe('opt-in REST v3/v2 contracts', () => {
       ? b24.actions.v3.listWithCount.make({ ...listOptions, signal })
       : b24.actions.v3.aggregate.make({ method: 'demo.row.aggregate', select: { count: ['id'] }, signal })
 
-    const aborted = { code: 'JSSDK_CALL_ABORTED' }
+    v3.mockResolvedValue(response({ result: {} }))
+    const aborted = { code: 'JSSDK_CALL_ABORTED', status: 499 }
     await expect(run(AbortSignal.abort())).rejects.toMatchObject(aborted)
     expect(v3).not.toHaveBeenCalled()
 
