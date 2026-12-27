@@ -1,8 +1,14 @@
+import { AxiosError } from 'axios'
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { ApiVersion, B24Hook, type ActionFieldListV3, type AjaxResult, type FieldDescriptorV3, type FieldListResultV3 } from '../../../packages/jssdk/src'
 
 function response(data: unknown, status = 200) {
   return { status, statusText: '', headers: {}, config: {} as never, data }
+}
+
+function restError(status: number, code: string) {
+  return new AxiosError('HTTP ' + status, 'ERR_BAD_REQUEST', undefined, undefined,
+    response({ error: { code, message: 'Unavailable' } }, status))
 }
 
 describe('v3.fieldList', () => {
@@ -51,10 +57,18 @@ describe('v3.fieldList', () => {
     [400, 'BITRIX_REST_V3_EXCEPTION_UNKNOWNDTOPROPERTYEXCEPTION']
   ] as const)('keeps REST error %s %s', async (status, code) => {
     const post = setup()
-    post.mockResolvedValue(response({ error: { code, message: 'Unavailable' } }, status))
+    post.mockRejectedValue(restError(status, code))
     const result = await b24.actions.v3.fieldList.make({ method })
     expect(result.isSuccess).toBe(false)
     expect([...result.getErrors()]).toEqual([expect.objectContaining({ code })])
+    expect(post).toHaveBeenCalledOnce()
+  })
+
+  it('rejects a missing OAuth scope', async () => {
+    const post = setup()
+    const code = 'BITRIX_REST_V3_EXCEPTION_INSUFFICIENTSCOPEEXCEPTION'
+    post.mockRejectedValue(restError(403, code))
+    await expect(b24.actions.v3.fieldList.make({ method })).rejects.toMatchObject({ code })
     expect(post).toHaveBeenCalledOnce()
   })
 
