@@ -70,3 +70,7 @@ export * from './helper/helper-manager'
 export * from './helper/use-b24-helper'
 export * from './pullClient/index'
 export * from './loader-b24frame'
+
+export type { VibeCallOptions, VibeContext, VibePage, VibeFrameOptions, VibeHandlerOptions } from './types/vibe'
+export { B24VibeFrame, initializeB24VibeFrame } from './vibe/frame'
+export { createVibeHandler } from './vibe/server'

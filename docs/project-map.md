@@ -4,6 +4,8 @@
 
 Срез: что это, как проверить, где мы, что дальше, что ждёт владельца. Цели экосистемы — [bx-shef/ecosystem](https://github.com/bx-shef/ecosystem) (`GOALS.md`, `ROADMAP.md`); здесь только этот репозиторий. Вопросы владельцу — `.claude/owner-questions.md`. С соседями — только через issue в их репозиториях.
 
+В разработке [B24VibeFrame #349](https://github.com/bx-shef/b24-js-sdk/issues/349). Пример Starter находится в `examples/vibe-starter`. Проверка на портале с двумя сотрудниками и оценка нативного REST остаются открытыми.
+
 ## Что это
 
 Форк [bitrix24/b24jssdk](https://github.com/bitrix24/b24jssdk) — JS/TS SDK для REST API Битрикс24 — со своими пакетами в npm, русской документацией, сайтом, MCP-сервером и навыками для AI-агентов. С родителем синхронизируемся по одному коммиту (`.sync/`); свои правки держат сторожевые тесты (`scripts/__tests__/fork-guards.test.mjs`).
