@@ -154,6 +154,40 @@ describe('opt-in REST v3/v2 contracts', () => {
     method: 'demo.row.list', customKeyForResult: 'items', filter: FilterV3.build(FilterV3.eq('active', true)),
     select: ['id'], limit: 3, offset: 6
   }
+  it('orders only the list and keeps the signal out of both commands', async () => {
+    const { v3 } = setup()
+    const order = { title: 'ASC', id: 'DESC' }
+    const signal = new AbortController().signal
+    v3.mockResolvedValue(response({ result: [{ items: [{ id: 2 }] }, { result: { count: { id: '7' } } }] }))
+    const result = await b24.actions.v3.listWithCount.make({ ...listOptions, order, signal })
+    expect(result.getData()).toEqual({ items: [{ id: 2 }], count: '7' })
+    expect(v3.mock.calls[0]![1]).toEqual([
+      expect.objectContaining({ query: { filter: listOptions.filter, select: ['id'], order, pagination: { limit: 3, offset: 6 } } }),
+      expect.objectContaining({ query: { filter: listOptions.filter, select: { count: ['id'] } } })
+    ])
+  })
+
+  it.each(['listWithCount', 'aggregate'] as const)('cancels %s before dispatch and in flight', async (action) => {
+    const { v3 } = setup()
+    const run = (signal: AbortSignal) => action === 'listWithCount'
+      ? b24.actions.v3.listWithCount.make({ ...listOptions, signal })
+      : b24.actions.v3.aggregate.make({ method: 'demo.row.aggregate', select: { count: ['id'] }, signal })
+
+    const aborted = { code: 'JSSDK_CALL_ABORTED' }
+    await expect(run(AbortSignal.abort())).rejects.toMatchObject(aborted)
+    expect(v3).not.toHaveBeenCalled()
+
+    const controller = new AbortController()
+    v3.mockImplementationOnce(() => new Promise(() => {}))
+    const pending = run(controller.signal)
+    await vi.waitFor(() => expect(v3).toHaveBeenCalledOnce())
+    const [, body, config] = v3.mock.calls[0]!
+    expect(JSON.stringify(body)).not.toContain('"signal"')
+    controller.abort()
+    await expect(pending).rejects.toMatchObject(aborted)
+    expect(config?.signal?.aborted).toBe(true)
+  })
+
   it.each(['0', '9007199254740993', 12])('keeps count %s distinct from the size of an empty page', async (count) => {
     const { v3 } = setup()
     v3.mockResolvedValue(response({ result: [{ items: [] }, { result: { count: { id: count } } }] }))

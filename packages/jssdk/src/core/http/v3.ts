@@ -42,7 +42,7 @@ export class HttpV3 extends AbstractHttp implements TypeHttp {
   // region batch ////
   public async batch<T = unknown>(
     calls: BatchCommandsArrayUniversal | BatchCommandsObjectUniversal | BatchNamedCommandsUniversal,
-    options?: ICallBatchOptions
+    options?: ICallBatchOptions & { signal?: AbortSignal }
   ): Promise<Result<ICallBatchResult<T>>> {
     const opts = {
       isHaltOnError: true,
@@ -96,7 +96,8 @@ export class HttpV3 extends AbstractHttp implements TypeHttp {
       // call params on this path either, and the cast is what bridges that until
       // `call` distinguishes the two. See BatchRequestEnvelopeV2 for the v2 side.
       interactionBatch.getCommandsForCall() as TypeCallParams,
-      requestId
+      requestId,
+      opts.signal === undefined ? undefined : { signal: opts.signal }
     )
 
     const response = await interactionBatch.prepareResponse<T>(responseBatch)

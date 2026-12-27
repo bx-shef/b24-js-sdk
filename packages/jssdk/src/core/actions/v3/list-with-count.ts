@@ -10,6 +10,10 @@ type ListWithCountOptions = {
   method: string
   filter?: TypeFilterV3
   select?: string[]
+  /** Applies only to the page, never to the aggregate. */
+  order?: TypeCallParams['order']
+  /** Cancel the entire batch request. */
+  signal?: AbortSignal
   limit?: number
   offset?: number
   customKeyForResult?: string
@@ -28,6 +32,9 @@ export class ListWithCountV3 extends AbstractAction {
       throw new SdkError({ code: 'JSSDK_LIST_WITH_COUNT_OPTIONS', description: 'Specify a list method, a rows key and a count field.', status: 400 })
     }
     const listParams: TypeCallParams = { filter, select }
+    if (options.order !== undefined) {
+      listParams.order = options.order
+    }
     if (limit !== undefined || offset !== undefined) {
       listParams.pagination = { limit, offset }
     }
@@ -39,7 +46,7 @@ export class ListWithCountV3 extends AbstractAction {
         list: { method, params: listParams },
         count: { method: method.slice(0, -5) + '.aggregate', params: aggregateParams }
       },
-      options: { returnAjaxResult: true, requestId }
+      options: { returnAjaxResult: true, requestId, signal: options.signal }
     })
     const result = new Result<{ items: T[], count: string }>()
     const parts = batch.getData()
