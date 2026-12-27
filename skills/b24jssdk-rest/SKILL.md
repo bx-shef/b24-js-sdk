@@ -615,6 +615,8 @@ const more: boolean = response.isMore()     // restApi:v2 only
 
 Для счётчика в v3 используйте `actions.v3.aggregate.make` с `select: { count: ['id'] }` для метода, у которого есть действие `*.aggregate`. Счётчик приходит **строкой** (`'18'`), с ключом по функции, затем по полю — `getData()?.count?.id` — поэтому преобразуйте его через `Text.toNumber()`. Действие помечено `@experimental`. Если портал не публикует нужный `*.aggregate`, подсчитайте записи после обхода всех страниц. Для страницы и счётчика одним запросом используйте `actions.v3.listWithCount.make`.
 
+Для [метаданных полей](https://b24-js-sdk.bx-shef.by/docs/actions/discovering-entity-fields/) в сборках с #347 используйте `actions.v3.fieldList.make({ method: 'crm.deal.field.list', select: ['name', 'filterable', 'sortable', 'editable'], signal })`. В 3.8.1 используйте `actions.v3.call.make` с `params: { select }`. В CRM пагинация полей не нужна. Проверьте `isSuccess` и `getErrors()` до чтения `getData()?.result?.items`. Сохраняйте точное имя `UF_*`. Флаги независимы, пропуск означает неизвестное значение. Не выводите права из `editable`.
+
 **Каждое агрегируемое поле должно быть фильтруемым**, что не то же самое, что выбираемое. `<entity>.field.list` сообщает флаг `filterable` для каждого поля; агрегировать можно только поля, где он `true` — в `tasks.task` это одно поле из девяноста пяти, поэтому ничего не предполагайте, а спрашивайте. Выбираемое, но не фильтруемое поле отвечает **мягким** `BITRIX_REST_V3_EXCEPTION_VALIDATION_REQUESTVALIDATIONEXCEPTION` с его названием в `validation[].field` — измерено. Сопоставляйте по коду и полю, никогда по сообщению: оно локализовано.
 
 ## Null в результате передаётся как есть
