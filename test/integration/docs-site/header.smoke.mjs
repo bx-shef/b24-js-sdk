@@ -39,6 +39,13 @@ try {
         assert.ok(box && box.width >= 44 && box.height >= 44, `Малая или скрытая кнопка на ${width}px: ${action}`)
       }
     }
+    if (width >= 640) {
+      const github = header.getByRole('link', { name: 'bx-shef JS SDK на GitHub' })
+      assert.equal(await github.getAttribute('href'), 'https://github.com/bx-shef/b24-js-sdk')
+      assert.equal(await github.getAttribute('target'), '_blank')
+      const box = await github.boundingBox()
+      assert.ok(box && box.width >= 44 && box.height >= 44)
+    }
     for (const action of await header.locator('button:visible, a:visible').all()) {
       const box = await action.boundingBox()
       assert.ok(box.x >= 0 && box.x + box.width <= width, `Действие за краем на ${width}px`)

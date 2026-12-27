@@ -120,13 +120,12 @@ defineShortcuts({
 
       <div class="hidden sm:flex flex-nowrap flex-row items-center justify-end gap-3">
         <B24Button
-          aria-label="Исходный код на GitHub"
+          aria-label="bx-shef JS SDK на GitHub"
           icon="i-bx24-social-github"
-          :to="config.public.gitUrl"
+          :to="config.public.gitUrl || 'https://github.com/bx-shef/b24-js-sdk'"
           target="_blank"
-          size="sm"
+          color="air-tertiary-no-accent"
           class="pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-          :b24ui="{ baseLine: '[--ui-btn-icon-size:16px]' }"
         />
       </div>
     </template>
