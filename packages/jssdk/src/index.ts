@@ -7,6 +7,7 @@ export * from './tools/text'
 export * from './tools/browser'
 
 export * from './types/http'
+export type { ActionFieldListV3, FieldDescriptorV3, FieldListResultV3 } from './types/field-list'
 export * from './types/limiters'
 export * from './types/b24'
 export * from './types/auth'

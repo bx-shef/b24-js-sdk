@@ -66,6 +66,12 @@
 действие `*.aggregate` — проверьте `rest.documentation.openapi` и найдите пути,
 оканчивающиеся на `.aggregate`, чтобы убедиться, что конечная точка существует;
 иначе сводите `callList` на стороне клиента.
+
+Для [метаданных полей](https://b24-js-sdk.bx-shef.by/docs/actions/discovering-entity-fields/) вызывайте
+`actions.v3.fieldList.make({ method: 'crm.deal.field.list', select: ['name', 'filterable', 'sortable'], signal })`.
+После проверки `isSuccess` читайте `getData()?.result?.items`. Сохраняйте точное имя `UF_CRM_…`.
+Отсутствующие признаки неизвестны. Права проверяет портал. В 3.8.1 используйте `actions.v3.call.make` с `params: { select }`.
+
 **Каждое агрегируемое поле должно быть `filterable`**, а это не то же самое, что
 доступное для выборки: поле, которое `list` спокойно возвращает, всё равно
 отклоняется в `select` агрегации, если `<entity>.field.list` не сообщает для него
