@@ -59,13 +59,14 @@ defineShortcuts({
   <B24Header
     v-model:open="menuOpen"
     mode="drawer"
+    :toggle="{ class: 'max-sm:size-11 max-sm:-ms-3' }"
     class="bg-(--ui-color-accent-soft-element-violet)/40 dark:bg-(--ui-color-copilot-bg-content-3)/40 backdrop-blur-md"
     :b24ui="{
       container: 'lg:ps-10.5 h-auto max-sm:gap-1',
       left: 'max-sm:gap-1',
       right: 'shrink-0 gap-1 max-[360px]:gap-0 sm:gap-3 max-sm:-me-3',
       center: open ? 'hidden lg:hidden 2xl:flex' : 'hidden lg:hidden xl:flex',
-      toggle: ['max-sm:size-11 max-sm:-ms-3', open ? 'lg:inline-flex 2xl:hidden' : 'lg:inline-flex xl:hidden'],
+      toggle: open ? 'lg:inline-flex 2xl:hidden' : 'lg:inline-flex xl:hidden',
       content: open ? 'lg:flex 2xl:hidden' : 'lg:flex xl:hidden',
       overlay: open ? 'lg:block 2xl:hidden' : 'lg:block xl:hidden'
     }"
