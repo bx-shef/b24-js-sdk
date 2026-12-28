@@ -62,6 +62,25 @@ describe('VibeFrame', () => {
     expect(fetch).toHaveBeenCalledTimes(2)
   })
 
+  it('reads the next offset and accepts an empty final page', async () => {
+    browser()
+    const offsets: number[] = []
+    vi.stubGlobal('fetch', async (url: URL | string, init: RequestInit) => {
+      if (url instanceof URL) return handler(request(url.search.slice(1)))
+      if (url.endsWith('/me')) return me()
+      const { offset } = JSON.parse(String(init.body))
+      offsets.push(offset)
+      const data = offset === 0 ? [{ id: 1, title: 'First' }] : []
+      return Response.json({ success: true, data, meta: { hasMore: offset === 0 } })
+    })
+    const frame = await initializeB24VibeFrame({ endpoint })
+    const first = await frame.actions.vibecode.call.make<{ id: number }[]>({ method: 'deals.search', params: { offset: 0 } })
+    expect(first.getData()).toEqual({ result: [{ id: 1, title: 'First' }], hasMore: true })
+    const last = await frame.actions.vibecode.call.make({ method: 'deals.search', params: { offset: first.getData()!.result.length } })
+    expect(last.getData()).toEqual({ result: [], hasMore: false })
+    expect(offsets).toEqual([0, 1])
+  })
+
   it('ignores broken options and disables unconfigured features', async () => {
     browser('?placement_options=broken')
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(me()))
@@ -75,6 +94,7 @@ describe('VibeFrame', () => {
     const denied = await frame.actions.vibecode.call.make({ method: 'deals.search' })
     expect([...denied.getErrors()]).toMatchObject([{ status: 403 }])
     await expect(initializeB24VibeFrame({ endpoint: '//other.test' })).rejects.toMatchObject({ status: 400 })
+    await expect(initializeB24VibeFrame({ endpoint: 'https://[' })).rejects.toMatchObject({ code: 'JSSDK_VIBE_INVALID_ENDPOINT', status: 400 })
   })
 
   it('rejects missing sessions and unexpected operations before dispatch', async () => {
@@ -123,6 +143,26 @@ describe('VibeFrame', () => {
     const results = await Promise.all(['one', 'two'].map(session => handler(request('op=search&entity=deals', session))))
     expect(results.map(r => r.status)).toEqual([200, 403])
     expect(fetch).toHaveBeenCalledTimes(3)
+  })
+
+  it('returns each employee’s own records when both sessions have CRM scope', async () => {
+    const sessions = ['Bearer vibe_session_one', 'Bearer vibe_session_two']
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      const employee = sessions.indexOf(new Headers(init.headers).get('Authorization')!) + 1
+      expect(employee).toBeGreaterThan(0)
+      if (url.endsWith('/me')) {
+        return Response.json({ success: true, data: {
+          type: 'oauth_app', currentUser: { bitrixUserId: employee }, portal: 'portal.example', scopes: ['crm']
+        } })
+      }
+      return Response.json({ success: true, data: [{ id: employee }], meta: { hasMore: false } })
+    })
+    await Promise.all(['one', 'two'].map(async (session, index) => {
+      const info = await handler(request('op=context', session))
+      expect(await info.json()).toMatchObject({ bitrixUserId: String(index + 1) })
+      const items = await handler(request('op=search&entity=deals', session))
+      expect(await items.json()).toEqual({ result: [{ id: index + 1 }], hasMore: false })
+    }))
   })
 
   it('treats HTTP 200 with a business error as a failure', async () => {

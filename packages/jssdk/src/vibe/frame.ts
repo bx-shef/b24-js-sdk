@@ -45,7 +45,12 @@ export class B24VibeFrame {
 
   static async initialize(options: VibeFrameOptions): Promise<B24VibeFrame> {
     if (typeof window === 'undefined') throw new SdkError({ code: 'JSSDK_VIBE_BROWSER_REQUIRED', status: 400 })
-    const url = new URL(options.endpoint, window.location.origin)
+    let url: URL
+    try {
+      url = new URL(options.endpoint, window.location.origin)
+    } catch {
+      throw new SdkError({ code: 'JSSDK_VIBE_INVALID_ENDPOINT', status: 400 })
+    }
     if (url.origin !== window.location.origin || url.search || url.hash || url.username || url.password) {
       throw new SdkError({ code: 'JSSDK_VIBE_INVALID_ENDPOINT', status: 400 })
     }
