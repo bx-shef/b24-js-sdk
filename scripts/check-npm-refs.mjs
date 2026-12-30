@@ -63,7 +63,7 @@ function files(path) {
 async function published(name) {
   for (let attempt = 1; ; attempt++) {
     try {
-      const res = await fetch(`https://registry.npmjs.org/${name.replace('/', '%2F')}`, { signal: AbortSignal.timeout(20_000) })
+      const res = await fetch(`https://registry.npmjs.org/${encodeURIComponent(name)}`, { signal: AbortSignal.timeout(20_000) })
       if (res.status === 404) return null
       if (res.ok) return Object.keys((await res.json()).versions ?? {})
       if (res.status !== 429 && res.status < 500) throw new Error(`npm: ${name} — HTTP ${res.status}`)
