@@ -108,7 +108,7 @@ overrides:
   'undici@>=8.0.0 <9': '>=8.10.2 <9'
   # GHSA-rgw5-rvv9-x895 — DoS via unbounded intermediate arrays (bypasses the
   # CVE-2026-14257 mitigation)
-  brace-expansion: '>=5.0.9 <6'
+  brace-expansion: '>=5.1.6 <6'
   # …but v5 dropped the callable default export, and `minimatch` below v10 still
   # declares `^2.0.x` and calls it that way — under the tree-wide v5 above, every
   # brace pattern throws (`expand is not a function` on minimatch 5.x,
@@ -275,7 +275,9 @@ overrides:
   'zod@<4.6.6': '>=4.6.6 <5'
   # GHSA-g3hv-75wg-m249 — minimatch ReDoS via globparts amplification
   # (nuxt > nitropack > archiver > readdir-glob > minimatch).
-  'readdir-glob>minimatch': '>=11.0.1 <12'
+  'readdir-glob>minimatch': '>=11.0.25 <12'
+  # GHSA-p9q2-3w37-w9wr affects minimatch 11 releases before 11.0.25.
+  'minimatch@>=11.0.0 <11.0.25': '>=11.0.25 <12'
   # GHSA-238p-pmpm-9mq7 (katex <0.18.2, low) — the vulnerable copy comes only through markdownlint
   # (dev, docs linting: micromark-extension-math, markdownlint never renders). Kept scoped to that path:
   # @comark/vue (chat) declares katex as an optional peer `^0.17`, so a global override would force a
