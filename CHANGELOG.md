@@ -1,5 +1,25 @@
 # Changelog
 
+## [3.9.0](https://github.com/bx-shef/b24-js-sdk/compare/v3.8.1...v3.9.0) (2026-12-30)
+
+
+### Новое
+
+* **sdk:** добавить типизированное чтение метаданных полей REST v3 ([#348](https://github.com/bx-shef/b24-js-sdk/issues/348)) ([ecd5cc9](https://github.com/bx-shef/b24-js-sdk/commit/ecd5cc9cc41f78e7e703c15251ae2ec0459c8ecb)), closes [#347](https://github.com/bx-shef/b24-js-sdk/issues/347)
+* **sdk:** поддержать order и signal в listWithCount и signal в aggregate ([#345](https://github.com/bx-shef/b24-js-sdk/issues/345)) ([a5fe450](https://github.com/bx-shef/b24-js-sdk/commit/a5fe45029b64e685d0fc0e352210cba42b956b27)), closes [#343](https://github.com/bx-shef/b24-js-sdk/issues/343)
+
+
+### Исправления
+
+* **docs:** обновить B24 UI для клавиатурной прокрутки таблиц ([#339](https://github.com/bx-shef/b24-js-sdk/issues/339)) ([1d3bbc0](https://github.com/bx-shef/b24-js-sdk/commit/1d3bbc09dda7aabd6af85f4fcf0105dba52b2b57))
+
+
+### Зависимости
+
+* bump hono from 4.13.20 to 4.13.28 ([#326](https://github.com/bx-shef/b24-js-sdk/issues/326)) ([829fbbc](https://github.com/bx-shef/b24-js-sdk/commit/829fbbc38ca5b9f8b7ec6079fd95f8ca53c00406))
+* bump tar from 8.0.4 to 8.2.3 ([#353](https://github.com/bx-shef/b24-js-sdk/issues/353)) ([27f06aa](https://github.com/bx-shef/b24-js-sdk/commit/27f06aae02bc0dd21a2f7865f6cac583ee753e36))
+* update minimatch to clear the release audit ([#354](https://github.com/bx-shef/b24-js-sdk/issues/354)) ([e22e89c](https://github.com/bx-shef/b24-js-sdk/commit/e22e89c982c43cd1599309035e1a7ad69433b55b))
+
 ## [3.8.1](https://github.com/bx-shef/b24-js-sdk/compare/v3.8.0...v3.8.1) (2026-12-26)
 
 
