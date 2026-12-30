@@ -23,14 +23,21 @@
  */
 (function (w, d) {
   'use strict'
-  var VERSION = '1.4.0'
+  var VERSION = '1.4.1'
   if (w.BxConsent) return
 
   var NAME = 'cookie_consent'
   var YEAR = 365 * 24 * 3600
   var me = d.currentScript
   var policyAttr = me && me.getAttribute('data-policy')
-  var policy = policyAttr && /^(https?:|\/(?!\/))/.test(policyAttr) ? policyAttr : 'https://offer.bx-shef.by/privacy'
+  var policy = 'https://offer.bx-shef.by/privacy'
+  if (policyAttr && /^(https?:\/\/|\/(?!\/))/i.test(policyAttr)) {
+    try {
+      var url = new URL(policyAttr, w.location.origin)
+      if ((url.protocol === 'https:' || url.protocol === 'http:')
+        && (policyAttr[0] !== '/' || url.origin === w.location.origin)) policy = url.href
+    } catch (_) { /* Keep the default policy URL. */ }
+  }
   var services = (me && me.getAttribute('data-services'))
     || 'Яндекс Метрику (статистика и запись действий на странице) и метки формы Битрикс24'
   var exclude = me && me.getAttribute('data-exclude')
@@ -143,14 +150,14 @@
     box.innerHTML = '<p><span class="bxcc__long">Обязательные cookie нужны для работы сайта. С вашего согласия включим '
       + '<span class="bxcc__svc"></span>. Подробнее — </span>'
       + '<span class="bxcc__short">Обязательные cookie — для работы сайта, аналитика — с вашего согласия. </span>'
-      + '<a target="_blank" rel="noopener"></a><span class="bxcc__long">.</span></p>'
+      + '<a target="_blank" rel="noopener"><span class="bxcc__long">в политике cookie</span>'
+      + '<span class="bxcc__short">Подробнее</span></a><span class="bxcc__long">.</span></p>'
       + '<div class="bxcc__row"><button type="button" class="bxcc__no">Отказаться<span class="bxcc__more"> от всех</span></button>'
       + '<button type="button" class="bxcc__cfg">Настроить</button>'
       + '<button type="button" class="bxcc__yes">Принять<span class="bxcc__more"> все</span></button></div>'
     box.querySelector('.bxcc__svc').textContent = services
     var a = box.querySelector('a')
     a.href = policy
-    a.innerHTML = '<span class="bxcc__long">в политике cookie</span><span class="bxcc__short">Подробнее</span>'
     box.querySelector('.bxcc__yes').onclick = function () { choose('granted') }
     box.querySelector('.bxcc__no').onclick = function () { choose('denied') }
     box.querySelector('.bxcc__cfg').onclick = function () { settings() }
