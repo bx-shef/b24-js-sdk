@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.9.1](https://github.com/bx-shef/b24-js-sdk/compare/v3.9.0...v3.9.1) (2026-12-31)
+
+
+### Документация
+
+* показать фильтр сделок и компаний B24 UI с SDK 3.9.0 ([#357](https://github.com/bx-shef/b24-js-sdk/issues/357)) ([9db30cd](https://github.com/bx-shef/b24-js-sdk/commit/9db30cd9f4993a74d792167cd1eeb7d4493fc2fc))
+
 ## [3.9.0](https://github.com/bx-shef/b24-js-sdk/compare/v3.8.1...v3.9.0) (2026-12-30)
 
 
